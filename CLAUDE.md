@@ -27,6 +27,28 @@ Contraintes d'architecture à garder en tête :
 - Tous les noms (variables, méthodes, classes, tests) sont en **anglais**.
 - Back (Java / Spring Boot) : respecter les principes du **Clean Code** (noms explicites, fonctions courtes, une seule responsabilité) et les bonnes pratiques d'**Effective Java** (3e édition, Joshua Bloch).
 
+### Front (Angular)
+
+Inspiré de l'article « Best Practices for Architecting Large-Scale Angular Applications » (wslisam, Medium), adapté : l'état est géré par des services à base de **signals Angular**.
+
+- **Architecture modulaire** : découper l'app en *features* autonomes, chacune responsable d'un domaine (ex. pantry, recipes, preferences). Les features restent faiblement couplées et testables isolément.
+- **Dossiers** (`src/app/`) :
+  - `core/` : services singletons, configuration globale, logique transverse. Chargé une seule fois, jamais importé ailleurs.
+  - `shared/` : composants, pipes et directives réutilisables par plusieurs features (sans logique métier).
+  - `features/<feature>/` : composants, services et routes propres à la feature.
+  - `assets/` et `environments/` (configuration par environnement).
+- **Lazy loading** : chaque feature est chargée à la demande via `loadChildren` / `loadComponent` (jamais d'import eager d'une feature dans les routes racine).
+- **Architecture orientée services** : les composants ne font que le rendu et les interactions utilisateur (composants « dumb »). La logique métier et les appels HTTP vivent dans des services.
+  - Service global : `providedIn: 'root'` (dans `core/`).
+  - Service propre à une feature : fourni au niveau de la feature (routes) pour rester encapsulé.
+- **Gestion d'état par services à signals** :
+  - Un service d'état par feature, source de vérité unique de son état.
+  - État privé en `signal()`, exposé en lecture seule (`asReadonly()`) ; valeurs dérivées avec `computed()` ; effets de bord avec `effect()` uniquement si nécessaire.
+  - Mutations uniquement via des méthodes du service (`set` / `update`), jamais depuis les composants.
+  - Pour des états simples et locaux, `@Input()` / `@Output()` suffisent (pas de service d'état inutile).
+- **Performance** : tree shaking et compilation AOT (par défaut au build), lazy loading, et stratégie de préchargement (`PreloadAllModules`) à envisager après le chargement initial.
+- **Tests** : tests unitaires des composants, services et pipes ; tests d'intégration/e2e des parcours utilisateur ;
+
 ## Gestion de versions
 
 - Les agents ne doivent **jamais commiter sans la permission explicite de leur utilisateur** (cela vaut aussi pour les sous-agents).
