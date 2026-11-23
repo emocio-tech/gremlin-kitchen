@@ -44,7 +44,7 @@ Quand le générateur répond avec un format invalide (texte non structuré, cha
 
 ---
 
-### User Story 3 - Changer de générateur sans toucher au reste (Priority: P2)
+### User Story 3 - Changer de générateur sans toucher au reste (Priority: P3)
 
 Un développeur remplace le générateur de test par un autre (autre modèle, autre fournisseur) en ne modifiant que ce qui concerne le générateur, et tous les tests automatisés continuent d'utiliser le générateur de test sans réseau.
 
