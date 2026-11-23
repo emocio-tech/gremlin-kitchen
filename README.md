@@ -25,11 +25,59 @@ Ce projet utilise [GitHub spec-kit](https://github.com/github/spec-kit) pour un 
 
 Les artefacts générés (constitution, specs, plans, tâches) sont stockés dans `.specify/`.
 
+## Skills Superpowers vendorisées
+
+En complément de spec-kit, 7 skills du plugin [Superpowers](https://github.com/obra/superpowers) sont vendorisées dans `.claude/skills/` pour que toute l'équipe puisse les utiliser sans installer le plugin :
+
+| Skill | Rôle |
+| --- | --- |
+| `using-git-worktrees` | Isoler un développement dans un worktree Git dédié |
+| `subagent-driven-development` | Exécuter un plan multi-tâches via un contrôleur qui délègue un subagent implémenteur + un subagent relecteur par tâche |
+| `dispatching-parallel-agents` | Répartir 2 problèmes indépendants ou plus sur des agents concurrents |
+| `test-driven-development` | Développer en TDD (test avant code) |
+| `systematic-debugging` | Déboguer de façon méthodique avant de proposer un correctif |
+| `verification-before-completion` | Vérifier par des preuves avant d'annoncer qu'un travail est terminé |
+| `finishing-a-development-branch` | Décider comment intégrer une branche une fois le développement terminé |
+
+Les 4 dernières sont vendorisées car elles sont invoquées par nom depuis `subagent-driven-development` pendant son déroulement et doivent pouvoir fonctionner de façon autonome.
+
+### Comment utiliser ces skills
+
+Ce sont des skills Claude Code : tu n'as pas besoin de les invoquer explicitement par leur nom, Claude les déclenche lui-même quand le contexte de la conversation correspond à leur description. Tu peux aussi les nommer directement pour forcer leur usage, par exemple :
+
+```
+Utilise la skill using-git-worktrees pour isoler ce développement, puis implémente la fonctionnalité en suivant subagent-driven-development.
+```
+
+Quelques exemples concrets sur ce projet :
+
+| Tu dis | Skill déclenchée | Ce qu'elle fait |
+| --- | --- | --- |
+| « Implémente le plan dans `.specify/.../tasks.md` » | `subagent-driven-development` | Découpe le plan en tâches, délègue chaque tâche à un subagent implémenteur puis à un subagent relecteur, et fait une revue finale sur toute la branche |
+| « Corrige le bug d'authentification sur l'API » | `systematic-debugging` | Cherche la cause racine avant de proposer un correctif, plutôt que de patcher le symptôme |
+| « Ajoute l'endpoint de calcul de recette » (sans test existant) | `test-driven-development` | Écrit le test en échec avant d'écrire le code qui le fait passer |
+| « Corrige ces 3 tests qui échouent dans 3 modules différents » | `dispatching-parallel-agents` | Lance un agent par échec indépendant, en parallèle |
+| « C'est bon, la fonctionnalité est prête » | `verification-before-completion` | Exige de lancer les tests/vérifications et d'en montrer le résultat avant d'affirmer que c'est fait |
+| « La fonctionnalité est terminée, que fait-on de la branche ? » | `finishing-a-development-branch` | Vérifie les tests, détecte l'environnement (PR, merge direct...) et propose les options d'intégration |
+
+### Cycle de développement sur le projet
+
+Le cycle recommandé combine le workflow spec-kit (que documenter/spécifier) et les skills Superpowers (comment développer) :
+
+1. **Spécifier** : `/speckit-specify` pour décrire la fonctionnalité, puis `/speckit-plan` et `/speckit-tasks` pour produire le plan et la liste de tâches dans `.specify/`.
+2. **Isoler** : `using-git-worktrees` crée un worktree Git dédié pour ne pas polluer la branche de travail en cours.
+3. **Implémenter** : `subagent-driven-development` exécute `tasks.md` tâche par tâche, en appliquant `test-driven-development` (test avant code) sur chaque tâche et `systematic-debugging` dès qu'un test échoue de façon inattendue.
+4. **Paralléliser si besoin** : pour des tâches vraiment indépendantes (ex. plusieurs bugs dans des modules différents), `dispatching-parallel-agents` permet de les traiter en même temps.
+5. **Vérifier** : avant d'annoncer la fonctionnalité terminée, `verification-before-completion` impose de lancer les tests et de montrer leur résultat.
+6. **Clôturer** : `finishing-a-development-branch` vérifie une dernière fois les tests et propose comment intégrer la branche (pull request, merge, etc.).
+
+`/speckit-converge` et `/speckit-analyze` peuvent être utilisés en complément pour vérifier la cohérence entre les artefacts spec-kit et le code produit.
+
 ## Structure du dépôt
 
 ```
 .
-├── .claude/       # Skills Claude Code (dont les skills spec-kit)
+├── .claude/       # Skills Claude Code (dont les skills spec-kit et les skills Superpowers vendorisées)
 ├── .specify/      # Templates, scripts et mémoire du workflow spec-kit
 └── .gitignore
 ```
