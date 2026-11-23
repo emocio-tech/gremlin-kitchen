@@ -73,11 +73,24 @@ Le cycle recommandé combine le workflow spec-kit (que documenter/spécifier) et
 
 `/speckit-converge` et `/speckit-analyze` peuvent être utilisés en complément pour vérifier la cohérence entre les artefacts spec-kit et le code produit.
 
+## Hooks Claude Code automatiques
+
+Deux hooks sont configurés dans `.claude/settings.json` (scripts dans `.claude/hooks/`) pour éviter les oublis récurrents en review :
+
+| Hook | Déclencheur | Rôle |
+| --- | --- | --- |
+| `format-after-edit.sh` | `PostToolUse` sur `Write`/`Edit` | Formate automatiquement le fichier modifié : `mvn spotless:apply` côté Java (si un `pom.xml` est trouvé en remontant depuis le fichier), `prettier --write` puis `ng lint --fix` côté Angular (si un `angular.json` est trouvé) |
+| `block-sensitive-commit.sh` | `PreToolUse` sur `Bash` | Bloque un `git commit` si l'index contient un fichier `.env`, une clé/certificat (`.pem`, `.key`, `id_rsa`...), un fichier d'identifiants (`credentials*.json`, `.npmrc`, `.netrc`...), ou un fichier normalement ignoré par `.gitignore` mais ajouté en force |
+
+Le hook de formatage ne fait rien tant que le squelette technique (backend/frontend) n'existe pas : il s'activera automatiquement dès que `pom.xml` et `angular.json` seront créés, au jalon 24h.
+
 ## Structure du dépôt
 
 ```
 .
-├── .claude/       # Skills Claude Code (dont les skills spec-kit et les skills Superpowers vendorisées)
+├── .claude/
+│   ├── hooks/     # Scripts des hooks Claude Code (formatage auto, blocage des commits sensibles)
+│   └── ...        # Skills Claude Code (dont les skills spec-kit et les skills Superpowers vendorisées)
 ├── .specify/      # Templates, scripts et mémoire du workflow spec-kit
 └── .gitignore
 ```
