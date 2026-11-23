@@ -20,5 +20,33 @@
       "Bash(grep * .env*)",
       "Bash(rg * .env*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/format-after-edit.sh",
+            "timeout": 60,
+            "statusMessage": "Formatage automatique (spotless/prettier)..."
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/block-sensitive-commit.sh",
+            "timeout": 15,
+            "statusMessage": "Verification des fichiers sensibles avant commit..."
+          }
+        ]
+      }
+    ]
   }
 }
