@@ -70,8 +70,10 @@ backend et un test d'affichage d'état frontend (FR-009).
 # Backend : un seul test d'une classe
 cd backend && ./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy
 
-# Frontend : un seul fichier de spec (Vitest, derrière Angular CLI)
-cd frontend && npx vitest run src/app/features/home/home.component.spec.ts
+# Frontend : un seul fichier de spec (passer par le builder CLI, pas npx vitest run directement :
+# Angular 22 injecte sa config/ses globals de test via `ng test`, `npx vitest run` seul échoue
+# avec "describe is not defined")
+cd frontend && ng test --watch=false --include=src/app/features/home/home.component.spec.ts
 ```
 
 **Résultat attendu** : seule la cible indiquée s'exécute et passe (Acceptance Scenario US2.3).

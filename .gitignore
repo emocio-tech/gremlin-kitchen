@@ -74,3 +74,6 @@ Thumbs.db
 
 # ---- Git worktrees ----
 .worktrees/
+
+# ---- Backend (H2 local) ----
+backend/data/

@@ -4,7 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du dépôt
 
-Pour l'instant, le dépôt ne contient **aucun code applicatif** : ni projet Spring Boot, ni projet Angular, ni commandes de build/test. Il ne contient que le cahier des charges (`CAHIER_DES_CHARGES.md`), le README et l'outillage spec-kit. Le squelette technique (backend + frontend) est prévu au jalon 24h. Quand il existera, ajouter ici les commandes de build, de lint et de test (dont l'exécution d'un test seul).
+Le squelette technique (backend Spring Boot + frontend Angular) est en place : voir `specs/001-technical-skeleton/`. Détails et procédure complète dans `quickstart.md` de cette feature ; résumé des commandes ci-dessous.
+
+### Backend (`backend/`, Java 25, Spring Boot 4.1.x, Maven avec wrapper)
+
+- Build : `./mvnw clean package` (depuis `backend/`)
+- Lancement : `./mvnw spring-boot:run` → `http://localhost:8080` (vérification : `curl http://localhost:8080/api/health`)
+- Tests (suite complète) : `./mvnw test`
+- Test seul : `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`)
+
+### Frontend (`frontend/`, Angular 22, Node.js 24 LTS)
+
+- Installation : `npm install` (une fois, depuis `frontend/`)
+- Build : `ng build`
+- Lancement : `ng serve` → `http://localhost:4200`
+- Tests (suite complète) : `ng test --watch=false`
+- Test seul : `ng test --watch=false --include=chemin/vers/le.spec.ts` (ex. `ng test --watch=false --include=src/app/features/home/home.component.spec.ts`). **Attention** : `npx vitest run <chemin>` ne fonctionne pas directement avec le builder `@angular/build:unit-test` d'Angular 22 (erreur `describe is not defined`, car Vitest doit être invoqué via le builder CLI qui injecte sa config et les globals de test) — toujours passer par `ng test --include=...`.
+
+Aucune commande de lint n'est encore outillée (pas de `ng lint`/ESLint ni Checkstyle configurés à ce stade).
 
 ## Projet
 

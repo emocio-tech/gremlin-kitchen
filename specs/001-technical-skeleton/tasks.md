@@ -32,10 +32,10 @@ Application web à deux projets séparés à la racine du dépôt : `backend/` (
 
 **Purpose**: Initialisation des deux projets
 
-- [ ] T001 Générer le squelette Spring Boot dans `backend/` (Java 25, Maven avec wrapper `mvnw`/`mvnw.cmd`, groupe `com.gremlinkitchen.backend`, classe `backend/src/main/java/com/gremlinkitchen/backend/BackendApplication.java`) via Spring Initializr/CLI, per plan.md (Project Structure, Primary Dependencies)
-- [ ] T002 [P] Ajouter les dépendances `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-actuator` et le pilote H2 dans `backend/pom.xml`, version Spring Boot 4.1.x (research.md, "Versions et outillage backend")
-- [ ] T003 [P] Générer le squelette Angular 22 dans `frontend/` (`ng new frontend --standalone --routing`, composants standalone, zoneless/OnPush par défaut, Vitest conservé) via Angular CLI, per research.md ("Versions et outillage frontend")
-- [ ] T004 [P] Ajouter `backend/data/` au `.gitignore` racine (fichier H2 local à ne pas versionner, FR-011)
+- [x] T001 Générer le squelette Spring Boot dans `backend/` (Java 25, Maven avec wrapper `mvnw`/`mvnw.cmd`, groupe `com.gremlinkitchen.backend`, classe `backend/src/main/java/com/gremlinkitchen/backend/BackendApplication.java`) via Spring Initializr/CLI, per plan.md (Project Structure, Primary Dependencies)
+- [x] T002 [P] Ajouter les dépendances `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-actuator` et le pilote H2 dans `backend/pom.xml`, version Spring Boot 4.1.x (research.md, "Versions et outillage backend")
+- [x] T003 [P] Générer le squelette Angular 22 dans `frontend/` (`ng new frontend --standalone --routing`, composants standalone, zoneless/OnPush par défaut, Vitest conservé) via Angular CLI, per research.md ("Versions et outillage frontend")
+- [x] T004 [P] Ajouter `backend/data/` au `.gitignore` racine (fichier H2 local à ne pas versionner, FR-011)
 
 **Checkpoint**: Les deux projets s'initialisent et se construisent (build par défaut du générateur) avant toute configuration métier.
 
@@ -47,9 +47,9 @@ Application web à deux projets séparés à la racine du dépôt : `backend/` (
 
 **⚠️ CRITICAL**: Aucune tâche de user story ne démarre avant la fin de cette phase
 
-- [ ] T005 Configurer `backend/src/main/resources/application.properties` pour H2 en mode fichier (`jdbc:h2:file:./backend/data/gremlin-kitchen`, `spring.jpa.hibernate.ddl-auto=update`), per research.md ("Base de données embarquée")
-- [ ] T006 [P] Créer la structure de dossiers `frontend/src/app/core/`, `frontend/src/app/shared/` et `frontend/src/app/features/` conformément à CLAUDE.md (découpage core/shared/features)
-- [ ] T007 [P] Configurer `frontend/src/app/app.routes.ts` avec une route racine chargeant `features/home` en lazy loading (`loadComponent`), per plan.md (Project Structure) et CLAUDE.md ("Lazy loading")
+- [x] T005 Configurer `backend/src/main/resources/application.properties` pour H2 en mode fichier (`jdbc:h2:file:./backend/data/gremlin-kitchen`, `spring.jpa.hibernate.ddl-auto=update`), per research.md ("Base de données embarquée")
+- [x] T006 [P] Créer la structure de dossiers `frontend/src/app/core/`, `frontend/src/app/shared/` et `frontend/src/app/features/` conformément à CLAUDE.md (découpage core/shared/features)
+- [x] T007 [P] Configurer `frontend/src/app/app.routes.ts` avec une route racine chargeant `features/home` en lazy loading (`loadComponent`), per plan.md (Project Structure) et CLAUDE.md ("Lazy loading")
 
 **Checkpoint**: Fondation prête — l'implémentation des user stories peut commencer.
 
@@ -68,15 +68,15 @@ constater le passage à « indisponible » en moins de 5 s.
 
 > **NOTE: écrire ces tests d'abord, vérifier qu'ils ÉCHOUENT avant l'implémentation**
 
-- [ ] T008 [P] [US1] Test `returnsUpWhenServerIsHealthy` (200, `{"status":"UP"}`) dans `backend/src/test/java/com/gremlinkitchen/backend/health/HealthControllerTest.java`, per contracts/health-check.md ("Réponse — succès")
-- [ ] T009 [P] [US1] Tests du composant `HomeComponent` pour les trois états affichés (`checking`, `up`, `down`) dans `frontend/src/app/features/home/home.component.spec.ts`, per data-model.md (`healthState`)
+- [x] T008 [P] [US1] Test `returnsUpWhenServerIsHealthy` (200, `{"status":"UP"}`) dans `backend/src/test/java/com/gremlinkitchen/backend/health/HealthControllerTest.java`, per contracts/health-check.md ("Réponse — succès")
+- [x] T009 [P] [US1] Tests du composant `HomeComponent` pour les trois états affichés (`checking`, `up`, `down`) dans `frontend/src/app/features/home/home.component.spec.ts`, per data-model.md (`healthState`)
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Implémenter `HealthController` exposant `GET /api/health` (200 `{"status":"UP"}` quand opérationnel, 503 `{"status":"DOWN"}` sinon) dans `backend/src/main/java/com/gremlinkitchen/backend/health/HealthController.java`, citant data-model.md (`Statut du serveur.status`) et déléguant à l'état Actuator sans exposer son format verbeux, per contracts/health-check.md (dépend de T001, T002, T005)
-- [ ] T011 [US1] Implémenter `HealthService` (`providedIn: 'root'`) exposant un signal en lecture seule `healthState` à trois valeurs (`checking`, `up`, `down`), appelant `GET /api/health` via `HttpClient` avec un timeout de 3 s basculant sur `down` en cas d'absence de réponse, dans `frontend/src/app/core/health/health.service.ts`, citant data-model.md (`Statut du serveur.healthState`), per research.md ("Gestion de l'état...") (dépend de T006, T007)
-- [ ] T012 [US1] Implémenter `HomeComponent` (composant « dumb », `features/home/`) affichant la page d'accueil Gremlin Kitchen et l'état exposé par `HealthService` (vérification en cours / disponible / indisponible) dans `frontend/src/app/features/home/home.component.ts` et `home.component.html` (dépend de T011)
-- [ ] T013 [US1] Vérifier que l'interface reste affichée sans plantage ni écran vide quand le serveur est arrêté (FR-005), par relecture du template `home.component.html` et du traitement d'erreur HTTP dans `health.service.ts` (dépend de T011, T012)
+- [x] T010 [US1] Implémenter `HealthController` exposant `GET /api/health` (200 `{"status":"UP"}` quand opérationnel, 503 `{"status":"DOWN"}` sinon) dans `backend/src/main/java/com/gremlinkitchen/backend/health/HealthController.java`, citant data-model.md (`Statut du serveur.status`) et déléguant à l'état Actuator sans exposer son format verbeux, per contracts/health-check.md (dépend de T001, T002, T005)
+- [x] T011 [US1] Implémenter `HealthService` (`providedIn: 'root'`) exposant un signal en lecture seule `healthState` à trois valeurs (`checking`, `up`, `down`), appelant `GET /api/health` via `HttpClient` avec un timeout de 3 s basculant sur `down` en cas d'absence de réponse, dans `frontend/src/app/core/health/health.service.ts`, citant data-model.md (`Statut du serveur.healthState`), per research.md ("Gestion de l'état...") (dépend de T006, T007)
+- [x] T012 [US1] Implémenter `HomeComponent` (composant « dumb », `features/home/`) affichant la page d'accueil Gremlin Kitchen et l'état exposé par `HealthService` (vérification en cours / disponible / indisponible) dans `frontend/src/app/features/home/home.component.ts` et `home.component.html` (dépend de T011)
+- [x] T013 [US1] Vérifier que l'interface reste affichée sans plantage ni écran vide quand le serveur est arrêté (FR-005), par relecture du template `home.component.html` et du traitement d'erreur HTTP dans `health.service.ts` (dépend de T011, T012)
 
 **Checkpoint**: User Story 1 fonctionnelle et testable de façon indépendante (SC-001, SC-006).
 
@@ -92,10 +92,10 @@ seul) sur un clone propre et obtenir un succès à chaque étape.
 
 ### Implementation for User Story 2
 
-- [ ] T014 [P] [US2] Documenter dans `CLAUDE.md` (section "État du dépôt") les commandes de build (`./mvnw clean package`, `ng build`), de lancement (`./mvnw spring-boot:run`, `ng serve`), de test (`./mvnw test`, `ng test --watch=false`) et de test seul (`./mvnw test -Dtest=NomClasse#nomTest`, `npx vitest run chemin/vers/le.spec.ts`), per FR-013 et plan.md (Technical Context, Testing)
-- [ ] T015 [P] [US2] Documenter dans le `README.md` racine les prérequis (Java 25, Maven wrapper, Node.js 24 LTS, Angular CLI 22) et la procédure de lancement par partie, per FR-007 et quickstart.md (Prérequis)
-- [ ] T016 [US2] Vérifier sur un clone propre que les commandes de build des deux parties (`./mvnw clean package`, `ng build`) réussissent sans accès réseau externe (FR-010, SC-003) (dépend de T001-T013)
-- [ ] T017 [US2] Vérifier que la suite de tests complète de chaque partie passe (`./mvnw test`, `ng test --watch=false`) puis qu'un test seul s'exécute isolément avec succès (`./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`, `npx vitest run frontend/src/app/features/home/home.component.spec.ts`) (SC-004) (dépend de T008, T009, T016)
+- [x] T014 [P] [US2] Documenter dans `CLAUDE.md` (section "État du dépôt") les commandes de build (`./mvnw clean package`, `ng build`), de lancement (`./mvnw spring-boot:run`, `ng serve`), de test (`./mvnw test`, `ng test --watch=false`) et de test seul (`./mvnw test -Dtest=NomClasse#nomTest`, `npx vitest run chemin/vers/le.spec.ts`), per FR-013 et plan.md (Technical Context, Testing)
+- [x] T015 [P] [US2] Documenter dans le `README.md` racine les prérequis (Java 25, Maven wrapper, Node.js 24 LTS, Angular CLI 22) et la procédure de lancement par partie, per FR-007 et quickstart.md (Prérequis)
+- [x] T016 [US2] Vérifier sur un clone propre que les commandes de build des deux parties (`./mvnw clean package`, `ng build`) réussissent sans accès réseau externe (FR-010, SC-003) (dépend de T001-T013)
+- [x] T017 [US2] Vérifier que la suite de tests complète de chaque partie passe (`./mvnw test`, `ng test --watch=false`) puis qu'un test seul s'exécute isolément avec succès (`./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`, `npx vitest run frontend/src/app/features/home/home.component.spec.ts`) (SC-004) (dépend de T008, T009, T016)
 
 **Checkpoint**: User Stories 1 et 2 fonctionnent de façon indépendante.
 
@@ -111,9 +111,9 @@ confirmer l'absence de secret versionné.
 
 ### Implementation for User Story 3
 
-- [ ] T018 [P] [US3] Confirmer que `.env.example` existe à la racine du dépôt et qu'il est référencé comme convention pour les secrets locaux futurs dans `CLAUDE.md`/`README.md`, per research.md ("Secrets et configuration locale")
-- [ ] T019 [US3] Vérifier via `git ls-files | grep -iE '\.env$|secret|credentials'` qu'aucun secret n'est versionné (seul `.env.example` peut apparaître), per quickstart.md §7 (SC-005, FR-011) (dépend de T004, T018)
-- [ ] T020 [US3] Confirmer que le lancement, le build et les tests des deux parties fonctionnent hors-ligne, sans conteneur ni service cloud (relecture de `application.properties`, `pom.xml`, `package.json` pour écarter toute dépendance réseau externe), per FR-010 (dépend de T016, T017)
+- [x] T018 [P] [US3] Confirmer que `.env.example` existe à la racine du dépôt et qu'il est référencé comme convention pour les secrets locaux futurs dans `CLAUDE.md`/`README.md`, per research.md ("Secrets et configuration locale")
+- [x] T019 [US3] Vérifier via `git ls-files | grep -iE '\.env$|secret|credentials'` qu'aucun secret n'est versionné (seul `.env.example` peut apparaître), per quickstart.md §7 (SC-005, FR-011) (dépend de T004, T018)
+- [x] T020 [US3] Confirmer que le lancement, le build et les tests des deux parties fonctionnent hors-ligne, sans conteneur ni service cloud (relecture de `application.properties`, `pom.xml`, `package.json` pour écarter toute dépendance réseau externe), per FR-010 (dépend de T016, T017)
 
 **Checkpoint**: Les trois user stories fonctionnent de façon indépendante.
 
@@ -123,8 +123,8 @@ confirmer l'absence de secret versionné.
 
 **Purpose**: Validation finale transverse
 
-- [ ] T021 Exécuter intégralement `quickstart.md` de bout en bout sur un clone propre et confirmer chaque résultat attendu (SC-001 à SC-006) (dépend de T001-T020)
-- [ ] T022 [P] Relire `CLAUDE.md` et `README.md` pour confirmer que FR-013 est satisfait (commandes de build, lint si outillé, test documentées) (dépend de T014, T015)
+- [x] T021 Exécuter intégralement `quickstart.md` de bout en bout sur un clone propre et confirmer chaque résultat attendu (SC-001 à SC-006) (dépend de T001-T020)
+- [x] T022 [P] Relire `CLAUDE.md` et `README.md` pour confirmer que FR-013 est satisfait (commandes de build, lint si outillé, test documentées) (dépend de T014, T015)
 
 ---
 
