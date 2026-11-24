@@ -1,0 +1,112 @@
+{
+  "recipes": [
+    {
+      "title": "Omelette aux champignons et au fromage",
+      "servings": 2,
+      "prepTimeMinutes": 10,
+      "cookTimeMinutes": 8,
+      "ingredients": [
+        {
+          "name": "œuf",
+          "quantity": 4,
+          "unit": "unit"
+        },
+        {
+          "name": "champignon de Paris",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "gruyère râpé",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "beurre",
+          "quantity": 1,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": [
+        "Émincer les champignons.",
+        "Faire fondre le beurre dans une poêle et y faire revenir les champignons pendant 4 minutes.",
+        "Battre les œufs, les verser dans la poêle et laisser prendre à feu doux.",
+        "Parsemer de gruyère, plier l'omelette et servir aussitôt."
+      ]
+    },
+    {
+      "title": "Gratin de pâtes crémeux",
+      "servings": 4,
+      "prepTimeMinutes": 15,
+      "cookTimeMinutes": 25,
+      "ingredients": [
+        {
+          "name": "pâtes",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "crème fraîche",
+          "quantity": 200,
+          "unit": "ml"
+        },
+        {
+          "name": "lait",
+          "quantity": 0.25,
+          "unit": "l"
+        },
+        {
+          "name": "gruyère râpé",
+          "quantity": 100,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Préchauffer le four à 200 °C.",
+        "Cuire les pâtes al dente puis les égoutter.",
+        "Mélanger la crème, le lait et la moitié du fromage, puis verser sur les pâtes dans un plat.",
+        "Couvrir du reste de fromage et enfourner 20 minutes jusqu'à ce que le dessus soit doré."
+      ],
+      "difficulty": "facile"
+    },
+    {
+      "title": "Soupe de légumes d'été",
+      "servings": 3,
+      "prepTimeMinutes": 20,
+      "cookTimeMinutes": 30,
+      "ingredients": [
+        {
+          "name": "courgette",
+          "quantity": 2,
+          "unit": "unit"
+        },
+        {
+          "name": "pomme de terre",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "huile d'olive",
+          "quantity": 1,
+          "unit": "tbsp"
+        },
+        {
+          "name": "sel",
+          "quantity": 1.5,
+          "unit": "tsp"
+        },
+        {
+          "name": "eau",
+          "quantity": 1,
+          "unit": "l"
+        }
+      ],
+      "steps": [
+        "Éplucher et couper les légumes en dés.",
+        "Faire chauffer l'huile d'olive dans une cocotte et y faire suer les légumes 5 minutes.",
+        "Ajouter l'eau et le sel, puis laisser mijoter 25 minutes.",
+        "Mixer la soupe jusqu'à obtenir une texture lisse."
+      ]
+    }
+  ]
+}
