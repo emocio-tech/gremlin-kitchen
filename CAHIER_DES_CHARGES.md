@@ -39,7 +39,7 @@ Les recettes sont générées par un LLM. Aucune API de catalogue de recettes (T
 ### Jalon 24h - MVP1 « ça génère »
 - Squelette technique : projet Angular, projet Spring Boot, base de données embarquée, lancement local simple.
 - Garde-manger : jeu de départ en dur (ingrédients et quantités).
-- Génération : un endpoint envoie le garde-manger au LLM et renvoie des recettes en JSON structuré. L'appel LLM passe par une interface, avec un stub pour les tests.
+- Génération : un endpoint envoie le garde-manger au LLM et renvoie des recettes en JSON structuré. L'appel LLM passe par une interface ; les tests automatisés simulent cette interface par des mocks et n'appellent jamais le vrai LLM.
 - Écran : un bouton de génération et la liste des recettes.
 - Règles communes posées : CLAUDE.md partagé, agents et skills sdd, convention de tests.
 - **État de l'appli** : fonctionne en local, garde-manger non modifiable, aucune préférence.

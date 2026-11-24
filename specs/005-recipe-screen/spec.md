@@ -16,7 +16,7 @@ L'utilisateur, sur la page principale, voit son garde-manger puis un bouton « G
 
 **Why this priority**: c'est la démonstration du critère de sortie du MVP1 : « un clic produit des recettes cohérentes avec le contenu des placards ».
 
-**Independent Test**: ouvrir la page, cliquer sur le bouton et vérifier l'affichage complet des recettes renvoyées (avec le générateur de test).
+**Independent Test**: ouvrir la page, cliquer sur le bouton et vérifier l'affichage complet des recettes renvoyées (avec une réponse simulée conforme aux exemples du contrat).*
 
 **Acceptance Scenarios**:
 
@@ -32,7 +32,7 @@ Pendant la génération, qui peut durer plusieurs secondes, l'utilisateur voit u
 
 **Why this priority**: la génération par modèle de langage est lente ; sans retour visuel, l'utilisateur croit que l'application est bloquée et clique plusieurs fois.
 
-**Independent Test**: déclencher une génération avec un générateur de test lent et vérifier la présence de l'indicateur et l'impossibilité de relancer.
+**Independent Test**: déclencher une génération avec une réponse simulée lente et vérifier la présence de l'indicateur et l'impossibilité de relancer.
 
 **Acceptance Scenarios**:
 
@@ -48,7 +48,7 @@ Quand la génération échoue (génération impossible, réponse du modèle inva
 
 **Why this priority**: les échecs sont fréquents avec un modèle de langage ; l'expérience reste acceptable si l'utilisateur sait quoi faire.
 
-**Independent Test**: provoquer chacune des trois erreurs du contrat avec le générateur de test et vérifier le message affiché et la possibilité de réessayer.
+**Independent Test**: provoquer chacune des trois erreurs du contrat avec des réponses d'erreur simulées et vérifier le message affiché et la possibilité de réessayer.
 
 **Acceptance Scenarios**:
 
@@ -97,7 +97,7 @@ Quand la génération échoue (génération impossible, réponse du modèle inva
 
 - **SC-001**: L'utilisateur obtient des recettes en un seul clic, sans autre saisie ni étape intermédiaire.
 - **SC-002**: L'indicateur de chargement apparaît en moins d'une seconde après le clic et disparaît à la fin de la génération dans 100 % des essais.
-- **SC-003**: Avec le générateur de test, 100 % des champs de recette définis par le contrat sont visibles à l'écran.
+- **SC-003**: Avec une réponse simulée conforme au contrat, 100 % des champs de recette définis par le contrat sont visibles à l'écran.
 - **SC-004**: Dans 100 % des essais, un double clic rapide ne déclenche qu'une seule génération.
 - **SC-005**: Chacune des trois erreurs du contrat produit un message distinct et compréhensible, et l'utilisateur peut relancer d'un clic.
 - **SC-006**: Les 4 états (prêt, chargement, succès, erreur) ainsi que les cas « garde-manger vide » et « réponse non conforme » sont chacun couverts par un test automatisé.

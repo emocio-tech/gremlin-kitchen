@@ -12,11 +12,10 @@ Source : `CAHIER_DES_CHARGES.md` §4 (jalon 24h). Chaque feature ci-dessous est 
 | 001 | Squelette technique et lancement local | - | Une page affiche l'état du serveur |
 | 002 | Contrat d'échange entre l'interface et le serveur | 001 | Contrat figé et validé par des exemples |
 | 003 | Garde-manger de départ affiché | 001, 002 | La page liste les ingrédients et quantités |
-| 004 | Génération de recettes (avec LLM de test) | 002, 003 | Un appel renvoie des recettes valides |
+| 004 | Génération de recettes par LLM | 002, 003 | Un appel renvoie des recettes valides produites par un vrai modèle |
 | 005 | Écran de génération de recettes | 003, 004 | Un clic affiche les recettes |
-| 006 | Connexion au vrai LLM | 004 | Les recettes viennent d'un vrai modèle |
 
-Parallélisation possible à 3 : après 002, une personne sur 003+005 (front), une sur 004 (back), une sur 006 dès que l'accès au LLM est confirmé.
+Parallélisation possible à 2 ou 3 : après 002, une personne sur 003+005 (front) et une sur 004 (back, génération et connexion au LLM).
 
 Hors spec-kit (pas de feature à spécifier) : la constitution est déjà posée ; les « règles communes » du jalon (CLAUDE.md partagé, agents et skills, convention de tests) sont couvertes par la constitution, `CLAUDE.md` et `.claude/`. Seul reste à faire : compléter `CLAUDE.md` avec les commandes de build/test dès que 001 existe.
 
@@ -42,7 +41,7 @@ Hors spec-kit (pas de feature à spécifier) : la constitution est déjà posée
 **Description** :
 > Définir et figer le contrat d'échange entre l'interface et le serveur pour le MVP1, afin que le front et le back puissent être développés en parallèle. Le contrat décrit : la lecture du garde-manger (liste d'ingrédients avec nom, quantité et unité) ; la demande de génération de recettes ; la réponse de génération, composée de recettes structurées (titre, nombre de couverts, temps de préparation et de cuisson, ingrédients avec quantités, étapes) ; et le format des erreurs (génération impossible, réponse du modèle invalide, service indisponible). Le contrat est écrit dans un document partagé, accompagné d'exemples de réponses valides et invalides, et toute modification ultérieure doit être explicite et documentée.
 
-**Critères de sortie attendus** : un document de contrat versionné ; des exemples réutilisables par les tests des deux côtés (dont des exemples servant de réponses du LLM de test).
+**Critères de sortie attendus** : un document de contrat versionné ; des exemples réutilisables par les tests des deux côtés (dont des exemples servant de réponses simulées du modèle dans les tests).
 
 **Points à trancher dans la spec** : unités de quantité autorisées ; champs obligatoires d'une recette ; forme exacte des erreurs.
 
@@ -61,16 +60,16 @@ Hors spec-kit (pas de feature à spécifier) : la constitution est déjà posée
 
 ---
 
-## 004 - Génération de recettes (avec LLM de test)
+## 004 - Génération de recettes par LLM
 
 **Short name** : `recipe-generation`
 
 **Description** :
-> L'application génère des recettes réalisables avec le contenu du garde-manger. Sur demande, le serveur envoie le garde-manger à un générateur de recettes et renvoie à l'interface une liste de recettes structurées conformes au contrat. Le générateur est interchangeable : l'application ne dépend pas d'un modèle précis, et un générateur de test, déterministe et sans réseau, est fourni pour tous les tests automatisés. Les réponses du générateur sont considérées comme non fiables : leur structure est validée, une nouvelle tentative est faite si la réponse est invalide, puis une erreur claire est renvoyée si les tentatives échouent. Une recette qui utilise un ingrédient absent du garde-manger ou une quantité supérieure à celle disponible n'est pas proposée. Seul un modèle de langage produit les recettes : aucun catalogue de recettes externe n'est utilisé.
+> L'application génère des recettes réalisables avec le contenu du garde-manger. Sur demande, le serveur envoie le garde-manger à un modèle de langage réel et renvoie à l'interface une liste de recettes structurées conformes au contrat. L'appel au modèle passe par une interface dédiée : l'application ne dépend pas d'un modèle précis et changer de modèle ne demande aucune modification du reste de l'application. Le fournisseur, la clé d'accès et les paramètres se configurent hors du code, et la clé n'est jamais versionnée. Les réponses du modèle sont considérées comme non fiables : leur structure est validée, une nouvelle tentative est faite si la réponse est invalide, puis une erreur claire est renvoyée si les tentatives échouent. Une recette qui utilise un ingrédient absent du garde-manger ou une quantité supérieure à celle disponible n'est pas proposée. Les erreurs du fournisseur (clé invalide, quota dépassé, indisponibilité, délai dépassé) sont traduites en erreurs claires pour l'utilisateur. Seul un modèle de langage produit les recettes (Nova Lite a priori, modèle non définitif) : aucun catalogue de recettes externe n'est utilisé. Les tests automatisés n'appellent jamais le vrai fournisseur.
 
-**Critères de sortie attendus** : avec le générateur de test, la demande renvoie des recettes valides ; une réponse invalide déclenche une nouvelle tentative puis une erreur claire ; une recette incohérente avec le garde-manger est écartée ; aucun test automatisé n'appelle un vrai modèle.
+**Critères de sortie attendus** : critère de sortie du MVP1 atteint : un clic produit des recettes cohérentes avec les placards, produites par un vrai modèle ; une réponse invalide déclenche une nouvelle tentative puis une erreur claire ; une recette incohérente avec le garde-manger est écartée ; sans clé valide l'application démarre et la génération renvoie « service indisponible » ; aucun test automatisé n'appelle un vrai modèle (mocks de l'interface de génération).
 
-**Points à trancher dans la spec** : nombre de recettes par demande ; nombre de tentatives ; tolérance sur les ingrédients de base (sel, eau, huile) non listés ; durée maximale d'attente.
+**Points à trancher dans la spec** : nombre de recettes par demande ; nombre de tentatives ; tolérance sur les ingrédients de base (sel, eau, huile) non listés ; durée maximale d'attente ; limite de générations par durée.
 
 ---
 
@@ -84,19 +83,6 @@ Hors spec-kit (pas de feature à spécifier) : la constitution est déjà posée
 **Critères de sortie attendus** : parcours complet démontrable (ouvrir la page, cliquer, lire les recettes) ; états chargement, succès, erreur et liste vide couverts par des tests.
 
 **Points à trancher dans la spec** : affichage replié/déplié des recettes ; texte des messages d'erreur.
-
----
-
-## 006 - Connexion au vrai LLM
-
-**Short name** : `real-llm-provider`
-
-**Description** :
-> Brancher un vrai modèle de langage derrière l'interface de génération de recettes, pour que les recettes proposées soient réellement produites par un modèle (Nova Lite a priori, modèle non définitif). Le fournisseur, la clé d'accès et les paramètres se configurent hors du code, la clé n'est jamais versionnée, et l'application démarre avec le générateur de test si aucune clé n'est configurée. Le modèle reçoit le contenu du garde-manger et doit répondre dans le format structuré attendu. Changer de modèle ne demande aucune modification du reste de l'application. Les erreurs du fournisseur (clé invalide, quota dépassé, indisponibilité, délai dépassé) sont traduites en erreurs claires pour l'utilisateur. Les tests automatisés n'appellent jamais ce fournisseur.
-
-**Critères de sortie attendus** : critère de sortie du MVP1 atteint : un clic produit des recettes cohérentes avec les placards, produites par un vrai modèle.
-
-**Bloquant à lever avant** (cahier §5 et §6) : fournisseur et mode d'accès exact à Nova Lite sans AWS, propriétaire de la clé, budget et quota. Tant que ce point n'est pas tranché, 006 reste en attente et 001 à 005 avancent avec le générateur de test.
 
 ---
 
