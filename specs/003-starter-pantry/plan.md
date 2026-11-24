@@ -82,7 +82,7 @@ backend/
 
 frontend/src/
 ├── app/
-│   ├── app.routes.ts                   # + /pantry (loadComponent), '' → redirectTo 'pantry'
+│   ├── app.routes.ts                   # + /pantry et /health (loadComponent), '' → redirectTo 'pantry'
 │   └── features/pantry/
 │       ├── pantry.model.ts             # Unit, PantryIngredient, PantryResponse, PantryStatus
 │       ├── pantry-api.service.ts       # HTTP seul ; PANTRY_URL, timeout
@@ -90,7 +90,7 @@ frontend/src/
 │       ├── ingredient-quantity.pipe.ts # « 500 g », « 1,5 kg », « 1 L », « 6 »
 │       ├── pantry.component.{ts,html,css} # rendu des 4 états, aucune logique métier
 │       └── *.spec.ts                   # api, state, pipe, composant (4 états, aucun contrôle d'écriture)
-└── styles.css                          # variables CSS (tokens Emocio) + police de repli
+└── styles.css                          # variables CSS (tokens Emocio), police par défaut
 ```
 
 **Structure Decision**: application web existante (`backend/` + `frontend/`). Back en package par fonctionnalité `…backend.pantry` (comme `…backend.health`) ; front en `features/pantry/` calqué sur `core/health` (API + état + composant simple), avec lazy loading `loadComponent`.
@@ -108,10 +108,10 @@ Chaque étape reste démontrable séparément (curl pour le back, page pour le f
 ## Points ouverts (à confirmer par l'équipe)
 
 1. **`application.properties` non lu** (lecture interdite aux agents) : vérifier la config H2 (en mémoire ou fichier) et `ddl-auto` ; ajouter `spring.jpa.defer-datasource-initialization=true` (et `spring.sql.init.mode=always` si base fichier).
-2. **Fusion de la 002** : prérequis de l'implémentation ; relire `contracts/openapi.yaml` si elle a bougé depuis `2c0d0f6`.
-3. **Page Home / health de la 001** : plus routée (`/` redirige) ; la garder (ex. `/health`) ou la retirer.
+2. **Fusion de la 002** : faite (PR #7), contrat gelé en 1.0.0 dans `contract/openapi.yaml` ; surveiller `contract/CHANGELOG.md` d'ici l'implémentation.
+3. ~~Page Home / health de la 001~~ : tranché, la Home est déplacée sur `/health` ; `/` redirige vers `/pantry`.
 4. **Écart 005 / design** : la 005 place le bouton « Générer des recettes » sous le garde-manger, le design le met sur la page Recettes ; à aligner dans la spec 005.
-5. **Police Quicksand** : lien Google Fonts ou fichier local ? Aucune ressource ni dépendance n'est ajoutée par ce plan.
+5. ~~Police Quicksand~~ : tranché, police par défaut (gain de temps), aucune ressource externe.
 6. **Jeu de départ** : liste de `data-model.md` à relire/ajuster.
 7. **Header / navigation** du design : non inclus (autres pages inexistantes).
 8. **Sachets** (levure, sucre vanillé) en `unit` faute d'unité dédiée dans le contrat 002.

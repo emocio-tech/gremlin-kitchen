@@ -4,9 +4,9 @@
 
 ## Source de vérité
 
-`specs/002-api-contract/contracts/openapi.yaml`, opération `getPantry` (`GET /api/pantry`), schémas `Pantry`, `Ingredient`, `Unit`. Ce fichier ne redéfinit rien : il précise seulement ce que **003** garantit en plus, dans le cadre de ce contrat.
+`contract/openapi.yaml`, opération `getPantry` (`GET /api/pantry`), schémas `Pantry`, `Ingredient`, `Unit`. Ce fichier ne redéfinit rien : il précise seulement ce que **003** garantit en plus, dans le cadre de ce contrat. (Le brouillon `specs/002-api-contract/contracts/openapi.yaml` est obsolète et ne doit pas être utilisé.)
 
-> Prérequis : 002 fusionnée avant l'implémentation. État de référence : `origin/feature/002-api-contract` (commit `2c0d0f6`, `info.version` 1.0.0).
+> Prérequis satisfait : 002 fusionnée dans `main` (PR #7). Contrat gelé en `info.version` 1.0.0 (voir `contract/CHANGELOG.md`). Règle de gel : toute modification du contrat passe d'abord par une entrée de `contract/CHANGELOG.md`, avant de toucher au code. Tests de conformité : back `ContractExamplesTest`, front `src/app/core/contract/contract-examples.spec.ts`.
 
 ## Rappel (informatif)
 
@@ -37,7 +37,7 @@
 }
 ```
 
-Les exemples normatifs partagés (valides/invalides) sont ceux de `contract/examples/` définis par la 002 ; 003 ne crée pas d'exemple concurrent.
+Les exemples normatifs partagés (valides/invalides) sont ceux de `contract/examples/` définis par la 002 ; 003 ne crée pas d'exemple concurrent. Ils illustrent la forme du contrat (ex. `pantry-valid.json`, 5 ingrédients) et ne sont pas le jeu de départ de 40 lignes de `data-model.md`.
 
 ## Évolution
 

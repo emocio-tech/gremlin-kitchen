@@ -7,9 +7,9 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 **Input**: documents de conception dans `specs/003-starter-pantry/` (plan.md, spec.md, research.md, data-model.md, contracts/pantry-read.md, quickstart.md)
 
-**Prerequisites**: plan.md, spec.md ; feature 002 (contrat) fusionnée avant l'implémentation (voir T001)
+**Prerequisites**: plan.md, spec.md ; feature 002 (contrat) fusionnée dans `main` (PR #7), contrat gelé en 1.0.0 (voir T001)
 
-**Tests**: inclus. La constitution (principe IV) impose qu'une règle de spec soit couverte par au moins un test ; chaque test est écrit avant le code qu'il vérifie et doit d'abord échouer.
+**Tests**: inclus. La constitution (principe IV) impose qu'une règle de spec soit couverte par au moins un test ; chaque test est écrit avant le code qu'il vérifie et doit d'abord échouer. Aucun LLM n'est concerné par cette feature.
 
 **Organization**: tâches regroupées par user story. US2 (le jeu de données) précède US1 (lecture et affichage) parce qu'US1 a besoin des données pour être démontrée ; ses tâches front peuvent toutefois avancer en parallèle d'US2.
 
@@ -17,7 +17,7 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 - **[P]** : parallélisable (fichiers différents, sans dépendance non terminée)
 - **[Story]** : US1, US2 ou US3 (voir spec.md)
-- Les contraintes de champs sont citées par renvoi à `data-model.md` ; elles ne sont pas recopiées.
+- Les contraintes de champs sont citées par renvoi à `data-model.md` (`Entité.champ`) ; elles ne sont pas recopiées.
 
 ## Path Conventions
 
@@ -30,7 +30,7 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 **Purpose**: vérifier les prérequis avant d'écrire du code
 
-- [ ] T001 Vérifier que la feature 002 est fusionnée dans `main` et que `specs/002-api-contract/contracts/openapi.yaml` (opération `getPantry`, schémas `Pantry`, `Ingredient`, `Unit`) n'a pas changé depuis le commit `2c0d0f6` ; sinon reporter l'écart dans `specs/003-starter-pantry/contracts/pantry-read.md`
+- [ ] T001 Vérifier que `contract/openapi.yaml` (opération `getPantry`, schémas `Pantry`, `Ingredient`, `Unit`) est toujours en `info.version` 1.0.0, sans nouvelle entrée dans `contract/CHANGELOG.md` depuis la fusion de la 002 (PR #7) ; sinon reporter l'écart dans `specs/003-starter-pantry/contracts/pantry-read.md` et prévenir l'équipe avant de coder
 - [ ] T002 Faire vérifier ou compléter par un membre de l'équipe (les agents n'ont pas le droit de lire ce fichier) `backend/src/main/resources/application.properties` : ajouter `spring.jpa.defer-datasource-initialization=true` (et `spring.sql.init.mode=always` si la base H2 est en mode fichier), confirmer le mode de la base H2 et la valeur de `ddl-auto` (voir `research.md` §3)
 
 ---
@@ -42,11 +42,11 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 **⚠️ CRITICAL**: aucune user story ne peut commencer avant la fin de cette phase
 
 - [ ] T003 [P] Écrire `UnitTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/UnitTest.java` : chaque valeur de l'enum `Unit` se sérialise et se désérialise en minuscules (`g`, `kg`, `ml`, `l`, `tsp`, `tbsp`, `unit`) ; une valeur inconnue est refusée (Jackson 3, package `tools.jackson`)
-- [ ] T004 [P] Écrire `PantryIngredientConstraintsTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryIngredientConstraintsTest.java` (`@DataJpaTest`) : insertion refusée pour un `name` en double, une `quantity` ≤ 0 et une `unit` ou un `name` absents, selon `data-model.md` `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit`
-- [ ] T005 Créer l'enum `Unit` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/Unit.java`, valeurs et sérialisation selon `data-model.md` `Unit` et la section « Unit » de `PantryIngredient.unit` (fait passer T003)
-- [ ] T006 Créer l'entité JPA `PantryIngredient` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/PantryIngredient.java`, table `pantry_ingredient`, contraintes selon `data-model.md` `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit` (unicité, `CHECK` > 0, `unit` en `EnumType.STRING`) ; constructeur sans état partagé, pas de setter inutile (fait passer T004 ; dépend de T005)
+- [ ] T004 [P] Écrire `PantryIngredientConstraintsTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryIngredientConstraintsTest.java` (`@DataJpaTest`) : insertion refusée pour un `name` en double, une `quantity` ≤ 0, et une `unit` ou un `name` absents, selon `data-model.md` `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit`
+- [ ] T005 Créer l'enum `Unit` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/Unit.java` : valeurs `G, KG, ML, L, TSP, TBSP, UNIT` sérialisées en minuscules, selon `data-model.md` §Entités (« Unit ») (fait passer T003)
+- [ ] T006 Créer l'entité JPA `PantryIngredient` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/PantryIngredient.java`, table `pantry_ingredient`, contraintes selon `data-model.md` `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit` (unicité, `CHECK` > 0, `unit` en `EnumType.STRING`) ; pas de setter inutile (fait passer T004 ; dépend de T005)
 - [ ] T007 Créer `PantryIngredientRepository` (Spring Data JPA) dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/PantryIngredientRepository.java` (dépend de T006)
-- [ ] T008 [P] Créer les types front dans `frontend/src/app/features/pantry/pantry.model.ts` : `Unit`, `PantryIngredient`, `PantryResponse`, `PantryStatus` selon la section « Modèle front » de `data-model.md` (valeurs d'unité identiques à `Unit` côté back)
+- [ ] T008 [P] Créer les types front dans `frontend/src/app/features/pantry/pantry.model.ts` : `Unit`, `PantryIngredient`, `PantryResponse`, `PantryStatus` selon `data-model.md` §Modèle front (valeurs d'unité identiques à `Unit` côté back)
 
 **Checkpoint**: le stockage et les types existent ; les user stories peuvent démarrer.
 
@@ -66,7 +66,7 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 ### Implementation for User Story 2
 
-- [ ] T010 [US2] Créer `backend/src/main/resources/data.sql` : les 40 lignes de `data-model.md` §Jeu de départ, noms, `quantity` et `unit` conformes à `data-model.md` `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit` ; insertion idempotente `MERGE INTO pantry_ingredient … USING (VALUES …) … WHEN NOT MATCHED THEN INSERT` (jamais `MERGE … KEY`, pour ne pas écraser de quantités modifiées plus tard) ; apostrophe typographique `’` (fait passer T009 ; dépend de T006 et T002)
+- [ ] T010 [US2] Créer `backend/src/main/resources/data.sql` : les 40 lignes de `data-model.md` §Jeu de départ, avec `name`, `quantity` et `unit` conformes à `data-model.md` `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit` ; insertion idempotente `MERGE INTO pantry_ingredient … USING (VALUES …) … WHEN NOT MATCHED THEN INSERT` (jamais `MERGE … KEY`, pour ne pas écraser de quantités modifiées plus tard) ; apostrophe typographique `’` (fait passer T009 ; dépend de T006 et T002)
 - [ ] T011 [US2] Relecture d'équipe du jeu de départ (SC-003) : confirmer que les 7 recettes de `data-model.md` §Recettes de validation sont réalisables avec le seul contenu de `data.sql` (dont un plat salé et un dessert) ; ajuster `data.sql` et `data-model.md` si besoin
 
 **Checkpoint**: la base se remplit au démarrage ; US2 est vérifiable seule.
@@ -83,13 +83,13 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 > Écrire d'abord ; chaque test doit échouer avant l'implémentation correspondante.
 
-- [ ] T012 [P] [US1] Écrire `PantryControllerTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryControllerTest.java` (`@SpringBootTest(webEnvironment = RANDOM_PORT)` + `TestRestTemplate`, comme `HealthControllerTest`) : `GET /api/pantry` → 200 ; corps `{ "ingredients": [...] }` dont chaque élément n'a que `name`, `quantity`, `unit` (pas d'`id`, FR-010) ; unités en minuscules ; deux lectures successives identiques (FR-011) ; forme conforme à `contracts/pantry-read.md`
-- [ ] T013 [P] [US1] Écrire `PantryControllerEmptyTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryControllerEmptyTest.java` (`@WebMvcTest(PantryController.class)`, `PantryService` simulé par `@MockitoBean`) : garde-manger vide → 200 et `{"ingredients":[]}` (jamais une erreur)
-- [ ] T014 [P] [US1] Écrire `pantry-api.service.spec.ts` dans `frontend/src/app/features/pantry/pantry-api.service.spec.ts` (`HttpTestingController`, modèle de `health-api.service.spec.ts`) : appel `GET` sur `PANTRY_URL`, réponse typée `PantryResponse`, échec réseau et statut ≥ 400 remontés comme erreur, timeout
-- [ ] T015 [P] [US1] Écrire `pantry-state.service.spec.ts` dans `frontend/src/app/features/pantry/pantry-state.service.spec.ts` : `loading` → `loaded` ; `loading` → `error` puis `retry()` → `loading` → `loaded` ; `isEmpty` pour une liste vide ; `count` ; `sortedIngredients` en tri français (« Épinards » avant « Farine de blé », « Œufs » après « Lentilles vertes ») ; `ingredients`/`status` exposés en lecture seule (FR-006, FR-007)
+- [ ] T012 [P] [US1] Écrire `PantryControllerTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryControllerTest.java` (`@SpringBootTest(webEnvironment = RANDOM_PORT)` + `TestRestTemplate`, comme `HealthControllerTest`) : `GET /api/pantry` → 200 ; corps `{ "ingredients": [...] }` dont chaque élément n'a que `name`, `quantity`, `unit` (pas d'`id`, FR-010) ; unités en minuscules ; deux lectures successives identiques (FR-011) ; forme conforme à `contracts/pantry-read.md` (FR-005)
+- [ ] T013 [P] [US1] Écrire `PantryControllerEmptyAndErrorTest` dans `backend/src/test/java/com/gremlinkitchen/backend/pantry/PantryControllerEmptyAndErrorTest.java` (`@WebMvcTest(PantryController.class)`, `PantryService` simulé par `@MockitoBean`) : garde-manger vide → 200 et `{"ingredients":[]}` (jamais une erreur)
+- [ ] T014 [P] [US1] Écrire `pantry-api.service.spec.ts` dans `frontend/src/app/features/pantry/pantry-api.service.spec.ts` (`HttpTestingController`, modèle de `core/health/health-api.service.spec.ts`) : appel `GET` sur `PANTRY_URL`, réponse typée `PantryResponse`, échec réseau et statut ≥ 400 remontés comme erreur, timeout
+- [ ] T015 [P] [US1] Écrire `pantry-state.service.spec.ts` dans `frontend/src/app/features/pantry/pantry-state.service.spec.ts` : `loading` → `loaded` ; `loading` → `error` puis `retry()` → `loading` → `loaded` ; `isEmpty` pour une liste vide ; `count` ; `sortedIngredients` en tri français (« Épinards » avant « Farine de blé », « Œufs » après « Lentilles vertes ») ; `ingredients` et `status` exposés en lecture seule (FR-006, FR-007)
 - [ ] T016 [P] [US1] Écrire `ingredient-quantity.pipe.spec.ts` dans `frontend/src/app/features/pantry/ingredient-quantity.pipe.spec.ts` : `500 g`, `1,5 kg`, `250 ml`, `1 L`, `unit` → nombre seul (`12`), `tsp` → « c. à café », `tbsp` → « c. à soupe »
-- [ ] T017 [P] [US1] Écrire `pantry.component.spec.ts` dans `frontend/src/app/features/pantry/pantry.component.spec.ts` (faux service d'état injecté, modèle de `home.component.spec.ts`) : état chargement (indicateur), liste (un ingrédient par ligne, nom + quantité, « N ingrédients », « Œufs » et « Crème fraîche » affichés correctement), vide (« Votre garde-manger est vide »), erreur (message + bouton « Réessayer » qui appelle `retry()`) (FR-006, FR-007, SC-006)
-- [ ] T018 [P] [US1] Écrire `app.routes.spec.ts` dans `frontend/src/app/app.routes.spec.ts` : `/` redirige vers `/pantry` ; `/pantry` est chargée en `loadComponent` (jamais importée en eager)
+- [ ] T017 [P] [US1] Écrire `pantry.component.spec.ts` dans `frontend/src/app/features/pantry/pantry.component.spec.ts` (faux service d'état injecté, modèle de `features/home/home.component.spec.ts`) : état chargement (indicateur), liste (un ingrédient par ligne, nom + quantité, « N ingrédients », « Œufs » et « Crème fraîche » affichés correctement), vide (« Votre garde-manger est vide »), erreur (message + bouton « Réessayer » qui appelle `retry()`) (FR-006, FR-007, SC-006)
+- [ ] T018 [P] [US1] Écrire `app.routes.spec.ts` dans `frontend/src/app/app.routes.spec.ts` : `/` redirige vers `/pantry` ; `/pantry` et `/health` sont chargées en `loadComponent` (`/health` vers `HomeComponent`), jamais importées en eager
 
 ### Implementation for User Story 1
 
@@ -97,12 +97,12 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 - [ ] T020 [US1] Créer `PantryService` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/PantryService.java` : lecture du garde-manger depuis le repository, ordre stable (identifiant croissant), conversion entité → DTO ; point d'entrée destiné à être injecté par la feature 004 (dépend de T007, T019)
 - [ ] T021 [US1] Créer `PantryController` dans `backend/src/main/java/com/gremlinkitchen/backend/pantry/PantryController.java` : unique `@GetMapping("/api/pantry")`, classe package-private à injection par constructeur, `@CrossOrigin(origins = "http://localhost:4200")` comme `HealthController` (fait passer T012 et T013 ; dépend de T020)
 - [ ] T022 [US1] Créer `pantry-api.service.ts` dans `frontend/src/app/features/pantry/pantry-api.service.ts` : HTTP seul, `providedIn: 'root'`, constantes exportées `PANTRY_URL = 'http://localhost:8080/api/pantry'` et un timeout, sur le modèle de `core/health/health-api.service.ts` (fait passer T014 ; dépend de T008)
-- [ ] T023 [US1] Créer `pantry-state.service.ts` dans `frontend/src/app/features/pantry/pantry-state.service.ts` : `providedIn: 'root'` (lu par la 005), signals privés `status` et `ingredients` exposés via `asReadonly()`, `computed` `sortedIngredients` (`Intl.Collator('fr')`), `count`, `isEmpty`, chargement dans le constructeur et méthode `retry()` ; aucune autre mutation (fait passer T015 ; dépend de T022)
+- [ ] T023 [US1] Créer `pantry-state.service.ts` dans `frontend/src/app/features/pantry/pantry-state.service.ts` : `providedIn: 'root'` (lu par la 005), signals privés `status` et `ingredients` exposés via `asReadonly()`, `computed` `sortedIngredients` (`Intl.Collator('fr')`), `count`, `isEmpty` selon `data-model.md` §État du garde-manger, chargement dans le constructeur et méthode `retry()` ; aucune autre mutation (fait passer T015 ; dépend de T022)
 - [ ] T024 [P] [US1] Créer `ingredient-quantity.pipe.ts` dans `frontend/src/app/features/pantry/ingredient-quantity.pipe.ts` : formatage de la quantité et de l'unité (libellés français et séparateur décimal selon `research.md` §8) (fait passer T016 ; dépend de T008)
-- [ ] T025 [P] [US1] Ajouter dans `frontend/src/styles.css` les variables CSS des tokens du design (couleurs, rayons, espacements, pile de police `'Quicksand', 'Trebuchet MS', 'Segoe UI', sans-serif`) selon `research.md` §9 ; ne charge aucune police ni ressource externe
+- [ ] T025 [P] [US1] Ajouter dans `frontend/src/styles.css` les variables CSS des tokens du design (couleurs, rayons, espacements) selon `research.md` §9 ; police par défaut, aucune `font-family` personnalisée ni ressource externe
 - [ ] T026 [US1] Créer `PantryComponent` dans `frontend/src/app/features/pantry/pantry.component.ts`, `.html` et `.css` : composant standalone `OnPush` sans logique métier qui lit `PantryStateService` ; `@switch` sur les 4 états ; titre « Mon garde-manger » et « N ingrédients » ; `<table>` sémantique (Ingrédient / Quantité) passant en lignes flex sous 640 px (une seule media query) ; `role="status"` pour le chargement, `role="alert"` pour l'erreur ; messages en français (fait passer T017 ; dépend de T023, T024, T025)
-- [ ] T027 [US1] Modifier `frontend/src/app/app.routes.ts` : ajouter `{ path: 'pantry', loadComponent: () => import('./features/pantry/pantry.component').then(m => m.PantryComponent) }` et remplacer la route `''` par `{ path: '', redirectTo: 'pantry', pathMatch: 'full' }` (fait passer T018 ; dépend de T026)
-- [ ] T028 [US1] Vérifier que les specs existantes de la 001 (`frontend/src/app/app.spec.ts`, `frontend/src/app/features/home/home.component.spec.ts`, specs de `core/health/`) passent toujours après le changement de route, et corriger celles qui dépendaient de la route `''` vers `HomeComponent` (dépend de T027)
+- [ ] T027 [US1] Modifier `frontend/src/app/app.routes.ts` : ajouter `{ path: 'pantry', loadComponent: () => import('./features/pantry/pantry.component').then(m => m.PantryComponent) }` et déplacer la Home de la 001 sur `{ path: 'health', loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) }`, puis remplacer la route `''` par `{ path: '', redirectTo: 'pantry', pathMatch: 'full' }` (fait passer T018 ; dépend de T026)
+- [ ] T028 [US1] Vérifier que les specs existantes de la 001 (`frontend/src/app/app.spec.ts`, `frontend/src/app/features/home/home.component.spec.ts`, specs de `frontend/src/app/core/health/`) passent toujours après le changement de route, et corriger celles qui dépendaient de la route `''` vers `HomeComponent` (la Home est désormais sur `/health`) (dépend de T027)
 
 **Checkpoint**: US1 est fonctionnelle de bout en bout (back + front) et démontrable.
 
@@ -130,10 +130,10 @@ description: "Liste de tâches de la feature 003 : garde-manger de départ affic
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T033 Lancer la suite back complète `./mvnw test` depuis `backend/` et corriger les échecs
-- [ ] T034 Lancer la suite front complète `ng test --watch=false` depuis `frontend/` et corriger les échecs
+- [ ] T033 Lancer la suite back complète `./mvnw test` depuis `backend/` (y compris `ContractExamplesTest` de la 002) et corriger les échecs
+- [ ] T034 Lancer la suite front complète `ng test --watch=false` depuis `frontend/` (y compris `src/app/core/contract/contract-examples.spec.ts`) et corriger les échecs
 - [ ] T035 Dérouler `specs/003-starter-pantry/quickstart.md` de bout en bout : liste visible en moins de 2 s (SC-001), contenu identique sur 3 lancements successifs (SC-004), 405 par `curl`, les 4 états de la page (SC-006), affichage sous 640 px
-- [ ] T036 Trancher avec l'équipe les points ouverts de `plan.md` qui dépassent 003 : devenir de la page Home/health de la 001 (point 3) et alignement de la spec 005 sur le design (point 4) ; reporter les décisions dans `plan.md`
+- [ ] T036 Trancher avec l'équipe les points ouverts de `plan.md` qui dépassent 003 : alignement de la spec 005 sur le design (point 4) ; reporter les décisions dans `plan.md`
 - [ ] T037 Relire `CLAUDE.md` et vérifier chaque règle : identifiants en anglais, doc en français, état en signals lecture seule, feature en lazy loading, aucune dépendance ajoutée, aucun commit sans accord de l'utilisatrice
 
 ---
