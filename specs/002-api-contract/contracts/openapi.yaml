@@ -1,3 +1,4 @@
+# OBSOLÈTE : brouillon de conception. La source de vérité est `contract/openapi.yaml` (voir plan.md). Ce fichier n'est plus maintenu.
 openapi: 3.1.0
 info:
   title: Gremlin Kitchen API
