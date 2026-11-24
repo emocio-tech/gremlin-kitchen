@@ -101,8 +101,8 @@ l'ancien nom dans le code ou les tests doit être corrigée (cf. tasks.md, T044)
 
 | Paramètre | Valeur par défaut | Source |
 |---|---|---|
-| Fournisseur / base-url | OpenRouter (`https://openrouter.ai/api/v1`) | `application.properties` (non secret) |
-| Modèle | `amazon/nova-lite-v1` | `application.properties` (non secret) |
+| Fournisseur / base-url | Proxy LLM interne, AWS App Runner (`https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1`) | `application.properties` (non secret) |
+| Modèle | `nova-lite` | `application.properties` (non secret) |
 | Clé d'accès | *(aucune valeur par défaut)* | fichier local non versionné (ex. `.env` / `application-local.properties`), cf. `.gitignore` |
 | Nombre maximal de tentatives | 3 | `application.properties`, surchargeable |
 | Délai maximal par tentative | 60 s | `application.properties`, surchargeable |

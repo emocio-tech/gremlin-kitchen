@@ -2,34 +2,41 @@
 
 ## Fournisseur et accès au modèle (Nova Lite, sans AWS)
 
-**Decision**: Accéder à Nova Lite via OpenRouter (`https://openrouter.ai/api/v1`), derrière une
-façade OpenAI-compatible, avec le starter `spring-ai-openai` (Spring AI 2.0.x) configuré sur ce
-`base-url` et le modèle `amazon/nova-lite-v1`.
+**Decision**: Accéder à Nova Lite via le proxy LLM interne au projet, hébergé sur AWS App Runner
+(`https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1`, swagger sur `/#/`), derrière une façade
+OpenAI-compatible, avec le starter `spring-ai-openai` (Spring AI 2.0.x) configuré sur ce `base-url`
+et le modèle `nova-lite`.
 
 **Rationale**: Le cahier des charges (§6) pose Nova Lite comme modèle visé mais exclut AWS comme
-mode d'accès ; Nova Lite est nativement servi par Amazon Bedrock, qui impose un compte AWS et la
-signature SigV4. OpenRouter expose Nova Lite (et Nova 2 Lite) derrière une API compatible OpenAI
-(`/chat/completions`), avec une authentification par simple clé API — pas de compte AWS, pas de
-SDK propriétaire. Spring AI 2.0 (ligne compatible Spring Boot 4.0/4.1, donc avec le squelement
+mode d'accès direct ; Nova Lite est nativement servi par Amazon Bedrock, qui impose un compte AWS et
+la signature SigV4. Le proxy interne (lui-même adossé à OpenRouter côté fournisseur, mutualisé pour
+l'équipe) expose Nova Lite derrière une API compatible OpenAI (`/chat/completions`), avec une
+authentification par simple clé API — pas de compte AWS ni OpenRouter personnel à créer, pas de SDK
+propriétaire. `GET /v1/models` sur ce proxy confirme les modèles actuellement exposés : `nova-micro`,
+`nova-lite`, `nova-2-lite`, `nova-pro`, `claude-haiku-4-5-20251001`, ainsi qu'un alias
+`all-proxy-models`. Spring AI 2.0 (ligne compatible Spring Boot 4.0/4.1, donc avec le squelette
 retenu en 001) fournit un client OpenAI dont le `base-url` est reconfigurable par propriété
-(`spring.ai.openai.base-url`), ce qui permet de pointer vers OpenRouter sans code spécifique à un
+(`spring.ai.openai.base-url`), ce qui permet de pointer vers ce proxy sans code spécifique à un
 fournisseur. Ce choix satisfait directement FR-003 (interface unique), FR-006 (fournisseur/modèle/
-clé configurables hors code) et la contrainte « sans AWS » du cahier des charges.
+clé configurables hors code) et la contrainte « sans AWS » du cahier des charges (le service AWS App
+Runner n'est qu'un point d'entrée HTTP, aucun SDK ni credential AWS côté application).
 
 **Alternatives considered**:
 - Amazon Bedrock direct (SDK AWS, `software.amazon.awssdk:bedrockruntime`) : rejeté, exige un
   compte AWS et la gestion de credentials IAM, explicitement écarté par le cahier des charges (§6).
-- Un appel HTTP manuel (sans Spring AI) vers l'API OpenRouter : rejeté, réinventerait ce que
+- Un appel HTTP manuel (sans Spring AI) vers le proxy : rejeté, réinventerait ce que
   `spring-ai-openai` fournit déjà (client, retries bas niveau, parsing JSON), contraire au principe
   DRY des consignes globales.
+- Compte OpenRouter personnel en accès direct (`https://openrouter.ai/api/v1`) : écarté au profit du
+  proxy interne partagé, qui évite à chaque développeur de créer et facturer sa propre clé.
 - Nova 2 Lite plutôt que Nova Lite : écarté pour le MVP1, modèle plus récent et plus cher
   (contexte 1M tokens, tarif nettement supérieur) ; Nova Lite reste le choix du cahier des charges,
   à revisiter si besoin via la seule configuration (FR-005).
 
-**Point de vigilance**: les tarifs et la disponibilité exacte des modèles sur OpenRouter évoluent
-vite (passerelle tierce, pas l'éditeur du modèle) ; revérifier la disponibilité de
-`amazon/nova-lite-v1` au moment de configurer la clé, et prévoir qu'un développeur sans budget
-travaille sans clé (US3 de la spec : démarrage normal, génération en « service indisponible »).
+**Point de vigilance**: les tarifs et la disponibilité exacte des modèles derrière ce proxy évoluent
+vite (passerelle tierce, pas l'éditeur du modèle) ; revérifier la disponibilité de `nova-lite` via
+`GET /v1/models` au moment de configurer la clé, et prévoir qu'un développeur sans clé travaille
+sans accès (US3 de la spec : démarrage normal, génération en « service indisponible »).
 
 ## Bibliothèque d'appel au modèle côté Spring Boot
 
@@ -55,7 +62,7 @@ constitution — la sortie structurée du SDK n'est qu'une aide, pas une garanti
 **Decision**: Une interface `RecipeGenerator` (package dédié, ex. `generation.spi`), avec une seule
 méthode prenant le garde-manger en entrée et renvoyant soit une liste de recettes candidates
 (structure brute, non encore validée), soit un échec technique explicite (timeout, clé refusée,
-quota, indisponibilité). Une seule implémentation réelle (`OpenRouterRecipeGenerator`) interroge
+quota, indisponibilité). Une seule implémentation réelle (`LlmProxyRecipeGenerator`) interroge
 Spring AI ; les tests utilisent des mocks Mockito de cette interface (jamais d'implémentation de
 test dans le code de production — cf. amendement constitution v2.0.0 : mocks dans les tests, pas de
 stub applicatif).
@@ -127,9 +134,16 @@ supplémentaire à ce stade.
 
 ## Résolution des inconnues
 
-Aucun `NEEDS CLARIFICATION` ne subsiste dans le Technical Context : le fournisseur (OpenRouter), la
-bibliothèque d'appel (Spring AI 2.0.x / spring-ai-openai), l'approche de validation (Bean
-Validation), de retry (boucle bornée) et de contrôle de cohérence sont tous tranchés ci-dessus.
+Aucun `NEEDS CLARIFICATION` ne subsiste dans le Technical Context : le fournisseur (Nova Lite via le
+proxy LLM interne AWS App Runner), la bibliothèque d'appel (Spring AI 2.0.x / spring-ai-openai),
+l'approche de validation (Bean Validation), de retry (boucle bornée) et de contrôle de cohérence sont
+tous tranchés ci-dessus.
+
+**Mise à jour post-vérification du proxy (2026-11-24)** : `GET /v1/models` sur
+`https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1/models` confirme les identifiants de modèle
+réellement exposés (`nova-lite`, `nova-2-lite`, `nova-pro`, `nova-micro`,
+`claude-haiku-4-5-20251001`, `all-proxy-models`) — à utiliser tels quels pour
+`spring.ai.openai.chat.options.model`, sans préfixe `amazon/` ni suffixe de version.
 
 **Mise à jour post-gel du contrat 002 (2026-11-24)** : le contrat d'échange (`contract/openapi.yaml`,
 v1.0.0) est désormais figé et mergé sur `main`. Il confirme et précise les hypothèses ci-dessus :

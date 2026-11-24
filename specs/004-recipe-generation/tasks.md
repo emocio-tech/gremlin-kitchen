@@ -53,7 +53,7 @@ provisoire (T021), avec une tâche de réconciliation dédiée (T044).
   `spring.ai.openai.chat.options.model`, citant data-model.md « Configuration du fournisseur » pour
   les valeurs par défaut (Fournisseur/base-url, Modèle)
 - [ ] T003 [P] Créer `.env.example` (ou `application-local.properties.example`) documentant
-  `OPENROUTER_API_KEY` à la racine du dépôt, en cohérence avec `.gitignore` (FR-007)
+  `LLM_PROXY_API_KEY` à la racine du dépôt, en cohérence avec `.gitignore` (FR-007)
 
 ---
 
@@ -135,11 +135,11 @@ garde-manger, en écartant les recettes incohérentes.
   `RecipeGenerator`, validation, contrôle de cohérence, assemblage de la réponse ou
   `GENERATION_IMPOSSIBLE`) dans `backend/src/main/java/com/gremlinkitchen/backend/generation/
   GenerationService.java` (dépend de T004, T016, T017)
-- [ ] T019 [US1] Implémenter `OpenRouterRecipeGenerator` (Spring AI `ChatClient`, sortie
-  structurée) dans `backend/src/main/java/com/gremlinkitchen/backend/generation/openrouter/
-  OpenRouterRecipeGenerator.java` (dépend de T001, T002, T004)
+- [ ] T019 [US1] Implémenter `LlmProxyRecipeGenerator` (Spring AI `ChatClient`, sortie
+  structurée) dans `backend/src/main/java/com/gremlinkitchen/backend/generation/llmproxy/
+  LlmProxyRecipeGenerator.java` (dépend de T001, T002, T004)
 - [ ] T020 [US1] Déclarer la configuration Spring (bean `RecipeGenerator` →
-  `OpenRouterRecipeGenerator`) dans `backend/src/main/java/com/gremlinkitchen/backend/generation/
+  `LlmProxyRecipeGenerator`) dans `backend/src/main/java/com/gremlinkitchen/backend/generation/
   GenerationConfiguration.java`
 - [ ] T021 [US1] [P] Implémenter un adaptateur `PantryReader` provisoire conforme au schéma
   `Pantry`/`Ingredient` du contrat 002 figé (lit un jeu de données en dur plausible, le temps que la
@@ -219,9 +219,9 @@ réseau ; avec une clé, elle utilise le vrai modèle.
 - [ ] T030 [US3] Faire court-circuiter `GenerationService` vers `SERVICE_UNAVAILABLE` quand
   `ProviderKeyValidator` signale l'absence de clé, sans appeler `RecipeGenerator` (dépend de T018,
   T029)
-- [ ] T031 [P] [US3] Documenter la procédure de clé (obtention OpenRouter, variable
-  `OPENROUTER_API_KEY`, choix du fournisseur/modèle) dans `backend/README.md` ou section dédiée de
-  `CLAUDE.md` (FR-023)
+- [ ] T031 [P] [US3] Documenter la procédure de clé (obtention via le proxy LLM interne AWS App
+  Runner, variable `LLM_PROXY_API_KEY`, choix du fournisseur/modèle) dans `backend/README.md` ou
+  section dédiée de `CLAUDE.md` (FR-023)
 
 **Checkpoint**: User Stories 1 à 3 fonctionnelles indépendamment.
 
@@ -271,7 +271,7 @@ cohérence.
   autre fournisseur/modèle) produit le même comportement de validation/cohérence que le premier,
   sans modification de `GenerationService` (même fichier que T010)
 - [ ] T038 [P] [US5] Test de suite : la totalité des tests du module `generation` passe avec et
-  sans variable `OPENROUTER_API_KEY` définie, sans appel réseau réel (`backend/src/test/java/com/
+  sans variable `LLM_PROXY_API_KEY` définie, sans appel réseau réel (`backend/src/test/java/com/
   gremlinkitchen/backend/generation/`, vérifie FR-021/SC-009)
 
 ### Implementation for User Story 5

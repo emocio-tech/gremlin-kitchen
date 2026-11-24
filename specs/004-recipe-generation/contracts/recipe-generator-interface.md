@@ -52,7 +52,7 @@ public enum ProviderErrorCause {
 
 ## Implémentations attendues
 
-- `OpenRouterRecipeGenerator` (production) : utilise Spring AI (`spring-ai-openai`) configuré sur
-  l'API OpenRouter (voir research.md).
+- `LlmProxyRecipeGenerator` (production) : utilise Spring AI (`spring-ai-openai`) configuré sur
+  le proxy LLM interne du projet (AWS App Runner, voir research.md).
 - Mocks Mockito de `RecipeGenerator` (tests automatisés) : aucune implémentation de test dans le
   code de production, conformément à l'amendement constitution v2.0.0.
