@@ -43,7 +43,11 @@ provisoire (T021), avec une tâche de réconciliation dédiée (T044).
 **Purpose**: Dépendances et configuration non secrète du module de génération
 
 - [ ] T001 Ajouter les dépendances `spring-ai-openai` (Spring AI 2.0.x BOM) et
-  `spring-boot-starter-validation` dans `backend/pom.xml` (research.md : fournisseur et validation)
+  `spring-boot-starter-validation` dans `backend/pom.xml` (research.md : fournisseur et
+  validation) ; `com.networknt:json-schema-validator` et les mappers Jackson 2 de test sont déjà
+  présents (ajoutés par la feature 002 pour `ContractExamplesTest`, scope `test`, isolés de
+  Jackson 3/Spring Boot 4 — point de vigilance si `spring-ai-openai` tire sa propre version de
+  Jackson, à vérifier en implémentation)
 - [ ] T002 [P] Ajouter les propriétés non secrètes dans
   `backend/src/main/resources/application.properties` : `spring.ai.openai.base-url`,
   `spring.ai.openai.chat.options.model`, citant data-model.md « Configuration du fournisseur » pour
@@ -145,12 +149,17 @@ garde-manger, en écartant les recettes incohérentes.
   conformes à `contract/openapi.yaml` v1.0.0 — forme définitive, le contrat étant désormais figé)
   dans `backend/src/main/java/com/gremlinkitchen/backend/generation/
   GenerationController.java` (dépend de T018)
-- [ ] T022b [P] [US1] Test de conformité au contrat : charger `contract/examples/manifest.json` et
-  vérifier que `GenerationController` accepte les exemples valides
-  (`valid/generate-response-multiple-recipes.json`, `valid/error-*.json`) et que les exemples
-  invalides du dossier `invalid/` sont bien rejetés par `RecipeResponseValidator`, dans
-  `backend/src/test/java/com/gremlinkitchen/backend/generation/ContractConformanceTest.java`
-  (réutilise les exemples sans duplication, cf. contrat 002 FR-011)
+- [ ] T022b [P] [US1] Test de conformité au contrat, dans `backend/src/test/java/com/
+  gremlinkitchen/backend/generation/ContractConformanceTest.java` : réutiliser
+  `contract/examples/manifest.json` (sans copie, cf. contrat 002 FR-011) pour (a) injecter
+  `valid/generate-response-multiple-recipes.json` comme réponse brute d'un `RecipeGenerator` mocké
+  et vérifier que `RecipeResponseValidator`/`GenerationService` l'acceptent telle quelle, (b)
+  injecter chaque exemple de `invalid/` et vérifier qu'il est rejeté pour la raison annoncée par
+  son `violatedRule` du manifeste, (c) vérifier que les corps d'erreur HTTP réels de
+  `GenerationController` valident contre les schémas `ApiError`/`GenerateRecipesResponse` de
+  `contract/openapi.yaml`, en réutilisant le même chargement de schéma que `ContractExamplesTest`
+  (backend/src/test/java/com/gremlinkitchen/backend/contract/ContractExamplesTest.java, déjà livré
+  par la feature 002 — DRY, ne pas dupliquer `schemaFor`/`readOpenApiComponents`)
 
 **Checkpoint**: User Story 1 fonctionnelle et testable indépendamment (mocks), endpoint HTTP
 conforme au contrat 002 figé déjà en place pour que la feature 005 puisse s'y brancher (seul le
