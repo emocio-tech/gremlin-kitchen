@@ -1,0 +1,136 @@
+# OBSOLÈTE : brouillon de conception. La source de vérité est `contract/openapi.yaml` (voir plan.md). Ce fichier n'est plus maintenu.
+openapi: 3.1.0
+info:
+  title: Gremlin Kitchen API
+  version: 1.0.0
+  description: >-
+    Contrat d'échange MVP1 entre l'interface (Angular) et le serveur (Spring Boot).
+    La vérification de santé est définie par la feature 001 et n'est pas redéfinie ici.
+    Un client ignore les champs inconnus des réponses.
+servers:
+  - url: http://localhost:8080
+    description: Serveur local (le port exact est fixé par la feature 001)
+paths:
+  /api/pantry:
+    get:
+      operationId: getPantry
+      summary: Lire le garde-manger
+      responses:
+        "200":
+          description: Garde-manger (liste vide si aucun ingrédient)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pantry"
+  /api/recipes/generate:
+    post:
+      operationId: generateRecipes
+      summary: Générer des recettes à partir du garde-manger connu du serveur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRecipesRequest"
+      responses:
+        "200":
+          description: De 1 à 3 recettes conformes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateRecipesResponse"
+        "422":
+          description: Génération impossible (code GENERATION_IMPOSSIBLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Réponse du modèle invalide après nouvelles tentatives (code MODEL_RESPONSE_INVALID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Service indisponible (code SERVICE_UNAVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    Unit:
+      type: string
+      enum: [g, kg, ml, l, tsp, tbsp, unit]
+    Ingredient:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          $ref: "#/components/schemas/Unit"
+    Pantry:
+      type: object
+      required: [ingredients]
+      properties:
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ingredient"
+    GenerateRecipesRequest:
+      type: object
+      description: Vide au MVP1 ; les ajouts futurs seront des champs facultatifs.
+    Recipe:
+      type: object
+      required: [title, servings, prepTimeMinutes, cookTimeMinutes, ingredients, steps]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        servings:
+          type: integer
+          minimum: 1
+          maximum: 20
+        prepTimeMinutes:
+          type: integer
+          minimum: 0
+        cookTimeMinutes:
+          type: integer
+          minimum: 0
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Ingredient"
+        steps:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+    GenerateRecipesResponse:
+      type: object
+      required: [recipes]
+      properties:
+        recipes:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Recipe"
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE]
+        message:
+          type: string
+          minLength: 1

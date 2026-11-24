@@ -1,0 +1,29 @@
+{
+  "ingredients": [
+    {
+      "name": "œuf",
+      "quantity": 6,
+      "unit": "unit"
+    },
+    {
+      "name": "farine",
+      "quantity": 500,
+      "unit": "g"
+    },
+    {
+      "name": "lait",
+      "quantity": 1,
+      "unit": "l"
+    },
+    {
+      "name": "beurre",
+      "quantity": 250,
+      "unit": "g"
+    },
+    {
+      "name": "sucre",
+      "quantity": 2,
+      "unit": "tbsp"
+    }
+  ]
+}

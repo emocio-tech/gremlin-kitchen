@@ -1,0 +1,15 @@
+<main class="home">
+  <h1>Gremlin Kitchen</h1>
+
+  @switch (healthState()) {
+    @case ('checking') {
+      <p class="health-status health-status--checking">Vérification du serveur en cours…</p>
+    }
+    @case ('up') {
+      <p class="health-status health-status--up">Serveur disponible</p>
+    }
+    @case ('down') {
+      <p class="health-status health-status--down">Serveur indisponible</p>
+    }
+  }
+</main>

@@ -1,0 +1,92 @@
+[
+  {
+    "file": "valid/pantry-valid.json",
+    "schema": "Pantry",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/pantry-empty.json",
+    "schema": "Pantry",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/generate-request-valid.json",
+    "schema": "GenerateRecipesRequest",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/generate-response-multiple-recipes.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/error-generation-impossible.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/error-model-response-invalid.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/error-service-unavailable.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "invalid/recipe-missing-required-field.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Recipe.title is required"
+  },
+  {
+    "file": "invalid/recipe-wrong-type.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Recipe.servings must be an integer"
+  },
+  {
+    "file": "invalid/recipe-empty-steps.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Recipe.steps must contain at least 1 item"
+  },
+  {
+    "file": "invalid/not-json.txt",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Response body must be valid JSON"
+  },
+  {
+    "file": "invalid/ingredient-quantity-negative.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Ingredient.quantity must be greater than 0"
+  },
+  {
+    "file": "invalid/ingredient-quantity-zero.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Ingredient.quantity must be greater than 0"
+  },
+  {
+    "file": "invalid/ingredient-unknown-unit.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": false,
+    "violatedRule": "Ingredient.unit must be one of the Unit enumeration values"
+  },
+  {
+    "file": "invalid/error-unknown-code.json",
+    "schema": "ApiError",
+    "valid": false,
+    "violatedRule": "ApiError.code must be one of GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE"
+  }
+]

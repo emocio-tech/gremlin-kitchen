@@ -4,7 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du dépôt
 
-Pour l'instant, le dépôt ne contient **aucun code applicatif** : ni projet Spring Boot, ni projet Angular, ni commandes de build/test. Il ne contient que le cahier des charges (`CAHIER_DES_CHARGES.md`), le README et l'outillage spec-kit. Le squelette technique (backend + frontend) est prévu au jalon 24h. Quand il existera, ajouter ici les commandes de build, de lint et de test (dont l'exécution d'un test seul).
+Le squelette technique (backend Spring Boot + frontend Angular) est en place : voir `specs/001-technical-skeleton/`. Détails et procédure complète dans `quickstart.md` de cette feature ; résumé des commandes ci-dessous.
+
+### Backend (`backend/`, Java 25, Spring Boot 4.1.x, Maven avec wrapper)
+
+- Build : `./mvnw clean package` (depuis `backend/`)
+- Lancement : `./mvnw spring-boot:run` → `http://localhost:8080` (vérification : `curl http://localhost:8080/api/health`)
+- Tests (suite complète) : `./mvnw test`
+- Test seul : `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`)
+
+### Frontend (`frontend/`, Angular 22, Node.js 24 LTS)
+
+- Installation : `npm install` (une fois, depuis `frontend/`)
+- Build : `ng build`
+- Lancement : `ng serve` → `http://localhost:4200`
+- Tests (suite complète) : `ng test --watch=false`
+- Test seul : `ng test --watch=false --include=chemin/vers/le.spec.ts` (ex. `ng test --watch=false --include=src/app/features/home/home.component.spec.ts`). **Attention** : `npx vitest run <chemin>` ne fonctionne pas directement avec le builder `@angular/build:unit-test` d'Angular 22 (erreur `describe is not defined`, car Vitest doit être invoqué via le builder CLI qui injecte sa config et les globals de test) — toujours passer par `ng test --include=...`.
+
+Aucune commande de lint n'est encore outillée (pas de `ng lint`/ESLint ni Checkstyle configurés à ce stade).
 
 ## Projet
 
@@ -13,14 +30,14 @@ Gremlin Kitchen : assistant culinaire qui propose des recettes réalisables avec
 Décisions actées (détail dans `CAHIER_DES_CHARGES.md`) :
 - Application web, **Angular + Spring Boot**, exécution **en local uniquement** (pas de Docker, déploiement ni AWS).
 - Recettes **générées uniquement par un LLM** (Nova Lite a priori, non définitif). Aucune API de catalogue de recettes.
-- L'appel au LLM doit passer par **une interface** pour changer de modèle sans toucher au reste, avec un **stub pour les tests**.
+- L'appel au LLM doit passer par **une interface** pour changer de modèle sans toucher au reste, avec des **mocks de cette interface dans les tests** (jamais d'appel au vrai LLM, pas de stub).
 - Base de données embarquée (H2 proposée, à confirmer).
 - Découpage en **tranches verticales** : chaque jalon (24h, 48h, 72h) est une appli complète et démontrable.
 
 Contraintes d'architecture à garder en tête :
 - Les réponses du LLM sont non fiables : prévoir validation du JSON structuré et nouvelle tentative.
 - Le contrôle des allergènes se fait **côté back**, sans se fier au seul LLM (une recette contenant un allergène déclaré est rejetée).
-- Le contrat back/front doit être figé au début du jalon 24h.
+- Le contrat back/front vit dans `contract/` (source de vérité : `contract/openapi.yaml`, exemples dans `contract/examples/`) et doit être figé au début du jalon 24h. Règle de gel : toute modification passe d'abord par une entrée de `contract/CHANGELOG.md`, avant de toucher au code. Test de conformité : back `./mvnw test -Dtest=ContractExamplesTest` (depuis `backend/`), front `ng test --watch=false --include=src/app/core/contract/contract-examples.spec.ts` (depuis `frontend/`).
 
 ## Conventions de code
 

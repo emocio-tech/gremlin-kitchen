@@ -4,8 +4,41 @@ Projet Java Spring Boot (backend) + Angular (frontend).
 
 ## Stack
 
-- **Backend** : Java / Spring Boot
-- **Frontend** : Angular
+- **Backend** : Java 25 / Spring Boot 4.1.x (Maven avec wrapper), base H2 embarquée
+- **Frontend** : Angular 22 (standalone, signals), Node.js 24 LTS
+
+## Lancer le projet en local
+
+Prérequis : Java 25, Node.js 24 LTS. Aucun conteneur, service cloud ni base de données externe
+n'est nécessaire (le wrapper Maven `./mvnw` et `npm install` suffisent).
+
+1. **Backend** (`cd backend && ./mvnw spring-boot:run`) : démarre sur `http://localhost:8080` ;
+   vérifier avec `curl http://localhost:8080/api/health` → `{"status":"UP"}`.
+2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200`, la
+   page d'accueil Gremlin Kitchen indique si le serveur répond.
+
+Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend sur le port 8080.
+
+### Build
+
+| Partie | Commande (depuis le dossier indiqué) |
+| --- | --- |
+| Backend (`backend/`) | `./mvnw clean package` |
+| Frontend (`frontend/`) | `ng build` |
+
+### Tests
+
+| Partie | Suite complète | Test seul |
+| --- | --- | --- |
+| Backend (`backend/`) | `./mvnw test` | `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `-Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`) |
+| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/home.component.spec.ts` |
+
+Pour le frontend, toujours passer par `ng test --include=...` : `npx vitest run <chemin>` ne
+fonctionne pas avec le builder Angular 22.
+
+Procédure complète (build, tests, test seul, vérification hors-ligne) dans
+`specs/001-technical-skeleton/quickstart.md`. Commandes de référence dans `CLAUDE.md`
+("État du dépôt").
 
 ## Outillage Claude Code : MCP Chrome DevTools
 
