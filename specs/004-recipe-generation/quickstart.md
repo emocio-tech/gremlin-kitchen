@@ -1,0 +1,73 @@
+# Quickstart : valider la génération de recettes par LLM
+
+## Prérequis
+
+- Backend démarrable (feature 001) et garde-manger de départ disponible (feature 003).
+- Un compte OpenRouter et une clé API (https://openrouter.ai) pour le parcours « avec vrai modèle »
+  (FR-024). Sans clé, le parcours « sans clé » (US3) reste démontrable.
+
+## Configuration locale de la clé
+
+1. Copier `.env.example` vers `.env` (ou `backend/src/main/resources/application-local.properties`
+   selon la convention retenue en implémentation) — ce fichier est ignoré par git.
+2. Renseigner :
+   - `OPENROUTER_API_KEY=<votre clé>`
+   - `spring.ai.openai.base-url=https://openrouter.ai/api/v1`
+   - `spring.ai.openai.chat.options.model=amazon/nova-lite-v1`
+3. Démarrer le backend (`./mvnw spring-boot:run` depuis `backend/`).
+
+## Scénario 1 — Génération réussie avec le vrai modèle (US1, SC-001)
+
+1. Démarrer le backend avec une clé valide configurée.
+2. Déclencher une demande de génération (`POST /api/recipes/generate` une fois le contrat 002 et
+   l'endpoint 004 implémentés, ou via le bouton de la feature 005).
+3. **Attendu** : une réponse contenant une liste de recettes conformes au contrat (titre, couverts,
+   temps, ingrédients avec quantités, étapes), chacune réalisable avec le garde-manger de départ.
+
+## Scénario 2 — Nouvelle tentative puis succès (US2, SC-005)
+
+1. Remplacer temporairement le générateur réel par un mock Mockito programmé pour renvoyer une
+   réponse structurellement invalide au premier appel, puis valide au second (test automatisé, pas
+   de manipulation manuelle nécessaire).
+2. **Attendu** : le test vérifie une seule nouvelle tentative et un succès final, sans erreur
+   visible pour l'appelant.
+
+## Scénario 3 — Échec après le nombre maximal de tentatives (US2, SC-005)
+
+1. Mock programmé pour renvoyer uniquement des réponses invalides.
+2. **Attendu** : après le nombre configuré de tentatives (défaut 3), l'erreur `INVALID_MODEL_RESPONSE`
+   (nom provisoire, cf. data-model.md) est renvoyée.
+
+## Scénario 4 — Sans clé configurée (US3, SC-007)
+
+1. Démarrer le backend sans `OPENROUTER_API_KEY` (ou avec une valeur vide).
+2. **Attendu** : le backend démarre normalement, un message de journal signale l'absence de clé,
+   et toute demande de génération renvoie `SERVICE_UNAVAILABLE` sans appel réseau sortant.
+
+## Scénario 5 — Recette incohérente écartée (US1, SC-003/SC-004)
+
+1. Mock programmé pour renvoyer une réponse contenant une recette valide et une recette utilisant
+   un ingrédient absent du garde-manger.
+2. **Attendu** : seule la recette cohérente est renvoyée ; si aucune recette ne reste cohérente,
+   l'erreur `GENERATION_IMPOSSIBLE` est renvoyée (jamais une liste vide en succès).
+
+## Scénario 6 — Garde-manger vide (edge case)
+
+1. Simuler un garde-manger vide (mock du service de la feature 003, ou jeu de données de test).
+2. **Attendu** : `GENERATION_IMPOSSIBLE` est renvoyée immédiatement, sans appel au générateur
+   (vérifiable par une interaction Mockito `verifyNoInteractions`).
+
+## Vérification « aucun secret versionné » (SC-008)
+
+```bash
+git log -p --all | grep -i "openrouter\|api_key\|sk-" || echo "aucune clé trouvée"
+```
+
+## Vérification « aucun appel réseau réel dans les tests » (SC-009)
+
+Lancer la suite de tests backend sans variable d'environnement de clé configurée et vérifier
+qu'elle passe entièrement :
+
+```bash
+./mvnw test
+```
