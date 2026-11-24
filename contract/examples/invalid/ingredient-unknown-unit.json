@@ -1,0 +1,38 @@
+{
+  "recipes": [
+    {
+      "title": "Omelette aux champignons et au fromage",
+      "servings": 2,
+      "prepTimeMinutes": 10,
+      "cookTimeMinutes": 8,
+      "ingredients": [
+        {
+          "name": "œuf",
+          "quantity": 4,
+          "unit": "cup"
+        },
+        {
+          "name": "champignon de Paris",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "gruyère râpé",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "beurre",
+          "quantity": 1,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": [
+        "Émincer les champignons.",
+        "Faire fondre le beurre dans une poêle et y faire revenir les champignons pendant 4 minutes.",
+        "Battre les œufs, les verser dans la poêle et laisser prendre à feu doux.",
+        "Parsemer de gruyère, plier l'omelette et servir aussitôt."
+      ]
+    }
+  ]
+}

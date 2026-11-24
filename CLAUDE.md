@@ -37,7 +37,7 @@ Décisions actées (détail dans `CAHIER_DES_CHARGES.md`) :
 Contraintes d'architecture à garder en tête :
 - Les réponses du LLM sont non fiables : prévoir validation du JSON structuré et nouvelle tentative.
 - Le contrôle des allergènes se fait **côté back**, sans se fier au seul LLM (une recette contenant un allergène déclaré est rejetée).
-- Le contrat back/front doit être figé au début du jalon 24h.
+- Le contrat back/front vit dans `contract/` (source de vérité : `contract/openapi.yaml`, exemples dans `contract/examples/`) et doit être figé au début du jalon 24h. Règle de gel : toute modification passe d'abord par une entrée de `contract/CHANGELOG.md`, avant de toucher au code. Test de conformité : back `./mvnw test -Dtest=ContractExamplesTest` (depuis `backend/`), front `ng test --watch=false --include=src/app/core/contract/contract-examples.spec.ts` (depuis `frontend/`).
 
 ## Conventions de code
 

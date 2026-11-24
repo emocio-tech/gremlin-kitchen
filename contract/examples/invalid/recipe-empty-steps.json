@@ -1,0 +1,33 @@
+{
+  "recipes": [
+    {
+      "title": "Omelette aux champignons et au fromage",
+      "servings": 2,
+      "prepTimeMinutes": 10,
+      "cookTimeMinutes": 8,
+      "ingredients": [
+        {
+          "name": "œuf",
+          "quantity": 4,
+          "unit": "unit"
+        },
+        {
+          "name": "champignon de Paris",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "gruyère râpé",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "beurre",
+          "quantity": 1,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": []
+    }
+  ]
+}

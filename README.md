@@ -17,6 +17,25 @@ n'est nécessaire (le wrapper Maven `./mvnw` et `npm install` suffisent).
 2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200`, la
    page d'accueil Gremlin Kitchen indique si le serveur répond.
 
+Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend sur le port 8080.
+
+### Build
+
+| Partie | Commande (depuis le dossier indiqué) |
+| --- | --- |
+| Backend (`backend/`) | `./mvnw clean package` |
+| Frontend (`frontend/`) | `ng build` |
+
+### Tests
+
+| Partie | Suite complète | Test seul |
+| --- | --- | --- |
+| Backend (`backend/`) | `./mvnw test` | `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `-Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`) |
+| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/home.component.spec.ts` |
+
+Pour le frontend, toujours passer par `ng test --include=...` : `npx vitest run <chemin>` ne
+fonctionne pas avec le builder Angular 22.
+
 Procédure complète (build, tests, test seul, vérification hors-ligne) dans
 `specs/001-technical-skeleton/quickstart.md`. Commandes de référence dans `CLAUDE.md`
 ("État du dépôt").
