@@ -1,0 +1,58 @@
+package com.gremlinkitchen.backend.pantry;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+
+import com.jayway.jsonpath.JsonPath;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+class PantryReadsFromStorageTest {
+
+    private static final String PROBE_NAME = "Probe ingredient (storage test)";
+
+    @Autowired
+    private TestRestTemplate restTemplate;
+
+    @Autowired
+    private PantryIngredientRepository repository;
+
+    @LocalServerPort
+    private int port;
+
+    @AfterEach
+    void removeProbeRow() {
+        repository.findAll().stream()
+                .filter(ingredient -> PROBE_NAME.equals(ingredient.getName()))
+                .forEach(repository::delete);
+    }
+
+    @Test
+    void starterPantryIsPresentAtStartup() {
+        assertThat(readPantryBody()).contains("\"name\":\"Pâtes\"");
+        assertThat(repository.count()).isPositive();
+    }
+
+    @Test
+    void rowAddedDirectlyInStorageIsReturnedAsIs() {
+        repository.save(new PantryIngredient(PROBE_NAME, new BigDecimal("42.5"), Unit.ML));
+
+        String body = readPantryBody();
+
+        assertThat(body).contains("{\"name\":\"" + PROBE_NAME + "\",\"quantity\":42.5,\"unit\":\"ml\"}");
+        assertThat(JsonPath.<java.util.List<String>>read(body, "$.ingredients[*].name")).contains("Pâtes");
+    }
+
+    private String readPantryBody() {
+        return restTemplate.getForObject("http://localhost:" + port + "/api/pantry", String.class);
+    }
+}
