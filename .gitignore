@@ -71,3 +71,9 @@ Thumbs.db
 # ---- Claude Code ----
 .claude/settings.local.json
 .claude/credentials/
+
+# ---- Git worktrees ----
+.worktrees/
+
+# ---- Backend (H2 local) ----
+backend/data/
