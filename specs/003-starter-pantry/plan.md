@@ -110,7 +110,7 @@ Chaque étape reste démontrable séparément (curl pour le back, page pour le f
 1. **`application.properties` non lu** (lecture interdite aux agents) : vérifier la config H2 (en mémoire ou fichier) et `ddl-auto` ; ajouter `spring.jpa.defer-datasource-initialization=true` (et `spring.sql.init.mode=always` si base fichier).
 2. **Fusion de la 002** : faite (PR #7), contrat gelé en 1.0.0 dans `contract/openapi.yaml` ; surveiller `contract/CHANGELOG.md` d'ici l'implémentation.
 3. ~~Page Home / health de la 001~~ : tranché, la Home est déplacée sur `/health` ; `/` redirige vers `/pantry`.
-4. **Écart 005 / design** : la 005 place le bouton « Générer des recettes » sous le garde-manger, le design le met sur la page Recettes ; à aligner dans la spec 005.
+4. ~~Écart 005 / design~~ : tranché par l'équipe, pour le MVP1 le bouton « Générer des recettes » est placé **au-dessus** du garde-manger (ni sous la liste comme dans la spec 005, ni sur une page Recettes comme dans le design). À reporter dans la spec 005 lors de son implémentation.
 5. ~~Police Quicksand~~ : tranché, police par défaut (gain de temps), aucune ressource externe.
 6. **Jeu de départ** : liste de `data-model.md` à relire/ajuster.
 7. **Header / navigation** du design : non inclus (autres pages inexistantes).
