@@ -99,6 +99,7 @@
 			<version>1.5.9</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- Compile scope: openai-java-core (spring-ai-starter-model-openai) needs jackson-databind at runtime, not only in tests -->
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
