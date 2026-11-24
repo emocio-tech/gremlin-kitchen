@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/format-after-edit.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-after-edit.sh\"",
             "timeout": 60,
             "statusMessage": "Formatage automatique (spotless/prettier)..."
           }
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/block-sensitive-commit.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-sensitive-commit.sh\"",
             "timeout": 15,
             "statusMessage": "Verification des fichiers sensibles avant commit..."
           }
