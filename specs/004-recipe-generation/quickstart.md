@@ -3,17 +3,18 @@
 ## Prérequis
 
 - Backend démarrable (feature 001) et garde-manger de départ disponible (feature 003).
-- Un compte OpenRouter et une clé API (https://openrouter.ai) pour le parcours « avec vrai modèle »
-  (FR-024). Sans clé, le parcours « sans clé » (US3) reste démontrable.
+- Une clé API pour le proxy LLM interne du projet (AWS App Runner,
+  `https://g3jnmn4dyf.eu-west-3.awsapprunner.com`, swagger des endpoints sur `/#/`) pour le parcours
+  « avec vrai modèle » (FR-024). Sans clé, le parcours « sans clé » (US3) reste démontrable.
 
 ## Configuration locale de la clé
 
 1. Copier `.env.example` vers `.env` (ou `backend/src/main/resources/application-local.properties`
    selon la convention retenue en implémentation) — ce fichier est ignoré par git.
 2. Renseigner :
-   - `OPENROUTER_API_KEY=<votre clé>`
-   - `spring.ai.openai.base-url=https://openrouter.ai/api/v1`
-   - `spring.ai.openai.chat.options.model=amazon/nova-lite-v1`
+   - `LLM_PROXY_API_KEY=<votre clé>`
+   - `spring.ai.openai.base-url=https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1`
+   - `spring.ai.openai.chat.options.model=nova-lite`
 3. Démarrer le backend (`./mvnw spring-boot:run` depuis `backend/`).
 
 ## Scénario 1 — Génération réussie avec le vrai modèle (US1, SC-001)
@@ -40,7 +41,7 @@
 
 ## Scénario 4 — Sans clé configurée (US3, SC-007)
 
-1. Démarrer le backend sans `OPENROUTER_API_KEY` (ou avec une valeur vide).
+1. Démarrer le backend sans `LLM_PROXY_API_KEY` (ou avec une valeur vide).
 2. **Attendu** : le backend démarre normalement, un message de journal signale l'absence de clé,
    et toute demande de génération renvoie `SERVICE_UNAVAILABLE` sans appel réseau sortant.
 
@@ -60,7 +61,7 @@
 ## Vérification « aucun secret versionné » (SC-008)
 
 ```bash
-git log -p --all | grep -i "openrouter\|api_key\|sk-" || echo "aucune clé trouvée"
+git log -p --all | grep -i "openrouter\|awsapprunner\|llm_proxy\|api_key\|sk-" || echo "aucune clé trouvée"
 ```
 
 ## Vérification « aucun appel réseau réel dans les tests » (SC-009)
