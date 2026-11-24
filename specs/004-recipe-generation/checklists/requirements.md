@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Génération de recettes (avec LLM de test)
+# Specification Quality Checklist: Génération de recettes par LLM
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-23
@@ -32,4 +32,7 @@
 ## Notes
 
 - Le terme « interface » du FR-003 désigne le contrat de séparation imposé par la constitution (principe II), pas une technologie.
-- Défauts laissés au plan : nombre de recettes (3), tentatives (3), délai (60 s), ingrédients de base tolérés, règle de rapprochement des noms.
+- Défauts laissés au plan : nombre de recettes (3), tentatives (3), délai (60 s), limite de générations par durée, ingrédients de base tolérés, règle de rapprochement des noms.
+- Spec issue de la fusion des anciennes features 004 (génération avec LLM de test) et 006 (connexion au vrai LLM). Le générateur de test (stub) est supprimé : les tests utilisent des mocks de l'interface de génération.
+- Aucun marqueur de clarification : le fournisseur est connu, plus de dépendance externe bloquante.
+- Point de vigilance : l'absence de stub contredit le principe II de la constitution (v1.0.0) ; l'amendement est à valider par l'équipe avant `/speckit-plan`.

@@ -13,7 +13,7 @@ Gremlin Kitchen : assistant culinaire qui propose des recettes réalisables avec
 Décisions actées (détail dans `CAHIER_DES_CHARGES.md`) :
 - Application web, **Angular + Spring Boot**, exécution **en local uniquement** (pas de Docker, déploiement ni AWS).
 - Recettes **générées uniquement par un LLM** (Nova Lite a priori, non définitif). Aucune API de catalogue de recettes.
-- L'appel au LLM doit passer par **une interface** pour changer de modèle sans toucher au reste, avec un **stub pour les tests**.
+- L'appel au LLM doit passer par **une interface** pour changer de modèle sans toucher au reste, avec des **mocks de cette interface dans les tests** (jamais d'appel au vrai LLM, pas de stub).
 - Base de données embarquée (H2 proposée, à confirmer).
 - Découpage en **tranches verticales** : chaque jalon (24h, 48h, 72h) est une appli complète et démontrable.
 
