@@ -1,0 +1,67 @@
+.pantry {
+  display: block;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  color: var(--color-ink);
+}
+
+.pantry-count {
+  color: var(--color-green-dark);
+  font-weight: 600;
+}
+
+.pantry-message {
+  padding: var(--space-4);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pantry-message--error {
+  border-color: var(--color-error);
+}
+
+button {
+  padding: var(--space-2) var(--space-4);
+  color: #ffffff;
+  background: var(--color-green);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.pantry-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pantry-table th,
+.pantry-table td {
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pantry-table th:last-child,
+.pantry-table td:last-child {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .pantry-table thead {
+    display: none;
+  }
+
+  .pantry-table tr {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .pantry-table td {
+    border-bottom: none;
+  }
+}
