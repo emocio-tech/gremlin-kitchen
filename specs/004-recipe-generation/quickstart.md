@@ -19,8 +19,8 @@
 ## Scénario 1 — Génération réussie avec le vrai modèle (US1, SC-001)
 
 1. Démarrer le backend avec une clé valide configurée.
-2. Déclencher une demande de génération (`POST /api/recipes/generate` une fois le contrat 002 et
-   l'endpoint 004 implémentés, ou via le bouton de la feature 005).
+2. Déclencher une demande de génération (`POST /api/recipes/generate`, contrat 002 figé en v1.0.0,
+   une fois `GenerationController` implémenté — ou via le bouton de la feature 005).
 3. **Attendu** : une réponse contenant une liste de recettes conformes au contrat (titre, couverts,
    temps, ingrédients avec quantités, étapes), chacune réalisable avec le garde-manger de départ.
 
@@ -35,8 +35,8 @@
 ## Scénario 3 — Échec après le nombre maximal de tentatives (US2, SC-005)
 
 1. Mock programmé pour renvoyer uniquement des réponses invalides.
-2. **Attendu** : après le nombre configuré de tentatives (défaut 3), l'erreur `INVALID_MODEL_RESPONSE`
-   (nom provisoire, cf. data-model.md) est renvoyée.
+2. **Attendu** : après le nombre configuré de tentatives (défaut 3), l'erreur `MODEL_RESPONSE_INVALID`
+   (HTTP 502, contrat 002 v1.0.0) est renvoyée.
 
 ## Scénario 4 — Sans clé configurée (US3, SC-007)
 

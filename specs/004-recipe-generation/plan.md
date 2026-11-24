@@ -6,14 +6,18 @@
 
 ## Summary
 
-Sur demande de génération (contrat feature 002, sans paramètre au MVP1), le serveur lit le
-garde-manger (feature 003), interroge Nova Lite via OpenRouter derrière une interface
-`RecipeGenerator` dédiée (Spring AI 2.0.x / `spring-ai-openai`, configuré hors AWS), valide
-structurellement chaque recette candidate (Jakarta Bean Validation), relance jusqu'à 3 tentatives
-en cas de réponse invalide, écarte toute recette incohérente avec le garde-manger (ingrédient
-absent, quantité insuffisante), traduit les erreurs du fournisseur en « service indisponible », et
-renvoie à l'interface une liste de recettes conformes au contrat — sans jamais appeler le vrai
-fournisseur dans les tests automatisés (mocks de l'interface).
+Sur demande de génération (`POST /api/recipes/generate`, contrat feature 002 — **figé en v1.0.0 le
+2026-11-24**, mergé sur `main` — sans paramètre au MVP1), le serveur lit le garde-manger (`GET
+/api/pantry`, feature 003, pas encore implémentée), interroge Nova Lite via OpenRouter derrière une
+interface `RecipeGenerator` dédiée (Spring AI 2.0.x / `spring-ai-openai`, configuré hors AWS),
+valide structurellement chaque recette candidate (Jakarta Bean Validation, contraintes du contrat :
+1 à 3 recettes, titre 1-120 caractères, couverts 1-20, 7 unités fermées), relance jusqu'à 3
+tentatives en cas de réponse invalide, écarte toute recette incohérente avec le garde-manger
+(ingrédient absent, quantité insuffisante, unité incompatible), traduit les erreurs du fournisseur
+en `SERVICE_UNAVAILABLE` (503), et renvoie à l'interface une liste de recettes conformes au contrat
+ou l'une des trois erreurs figées (`GENERATION_IMPOSSIBLE` 422, `MODEL_RESPONSE_INVALID` 502,
+`SERVICE_UNAVAILABLE` 503) — sans jamais appeler le vrai fournisseur dans les tests automatisés
+(mocks de l'interface).
 
 ## Technical Context
 
@@ -56,7 +60,7 @@ Assumptions du spec).
 
 | Principe | Évaluation |
 |---|---|
-| I. Tranches verticales démontrables | **Conforme.** Cette feature livre une tranche complète côté serveur (endpoint de génération, LLM réel, validation, cohérence) démontrable indépendamment (quickstart.md), s'intégrant à la tranche visible de la feature 005. Le contrat back/front (feature 002) n'est pas redéfini ici, seulement consommé. |
+| I. Tranches verticales démontrables | **Conforme.** Cette feature livre une tranche complète côté serveur (endpoint de génération, LLM réel, validation, cohérence) démontrable indépendamment (quickstart.md), s'intégrant à la tranche visible de la feature 005. Le contrat back/front (feature 002) est désormais **figé en v1.0.0** (`contract/openapi.yaml`, mergé sur `main` le 2026-11-24) ; cette feature le consomme tel quel, sans le redéfinir. |
 | II. LLM derrière une interface (NON-NEGOTIABLE) | **Conforme par construction.** L'interface `RecipeGenerator` (contracts/recipe-generator-interface.md) isole tout appel au modèle ; une seule implémentation réelle (OpenRouter/Spring AI), des mocks dans les tests (aucun stub applicatif, conformément à l'amendement constitution v2.0.0). Aucune API de catalogue de recettes utilisée (FR-018). |
 | III. Réponses LLM non fiables, sécurité alimentaire côté back | **Conforme par construction.** Validation structurelle systématique avant usage (FR-010), nouvelle tentative bornée (FR-011/FR-012), contrôle de cohérence garde-manger indépendant du LLM (FR-013/FR-014). Le contrôle des allergènes déclarés relève du jalon 48h (hors périmètre ici, spec Assumptions) ; rien dans ce plan n'empêche son ajout ultérieur. |
 | IV. Tests et spec-driven development | **Conforme.** Chaque FR de la spec est prévue couverte par au moins un test (tasks.md, à générer par `/speckit-tasks`) ; validation de structure, retry, cohérence et erreurs fournisseur sont chacun testables par mock, sans dépendance à un service externe réel. |

@@ -97,8 +97,9 @@ qui ajouterait une abstraction non demandée par la spec (FR-011, FR-012).
 
 **Decision**: Comparaison des noms d'ingrédients normalisée (minuscules, sans accents, singulier
 naïf par suppression du « s » final) ; conversion d'unités limitée à un petit tableau fixe
-(g/kg, ml/l) ; liste courte d'ingrédients de base tolérés hors garde-manger (eau, sel, poivre,
-huile) définie en configuration, pas en dur dans le code métier.
+(g ↔ kg, ml ↔ l) sur les 7 unités fermées désormais fixées par le contrat 002 gelé (`g`, `kg`,
+`ml`, `l`, `tsp`, `tbsp`, `unit`) ; liste courte d'ingrédients de base tolérés hors garde-manger
+(eau, sel, poivre, huile) définie en configuration, pas en dur dans le code métier.
 
 **Rationale**: Couvre les edge cases de la spec (« œuf »/« œufs », « Tomate »/« tomates », g vs kg)
 sans construire un moteur linguistique disproportionné pour un MVP à jalon 24h ; garder la liste
@@ -128,6 +129,13 @@ supplémentaire à ce stade.
 
 Aucun `NEEDS CLARIFICATION` ne subsiste dans le Technical Context : le fournisseur (OpenRouter), la
 bibliothèque d'appel (Spring AI 2.0.x / spring-ai-openai), l'approche de validation (Bean
-Validation), de retry (boucle bornée) et de contrôle de cohérence sont tous tranchés ci-dessus. Les
-exemples concrets d'erreurs et de champs obligatoires restent définis par le contrat de la feature
-002 (dépendance externe à ce plan, non redéfinie ici).
+Validation), de retry (boucle bornée) et de contrôle de cohérence sont tous tranchés ci-dessus.
+
+**Mise à jour post-gel du contrat 002 (2026-11-24)** : le contrat d'échange (`contract/openapi.yaml`,
+v1.0.0) est désormais figé et mergé sur `main`. Il confirme et précise les hypothèses ci-dessus :
+`GET /api/pantry`, `POST /api/recipes/generate`, 1 à 3 recettes par réponse, unités fermées (`g`,
+`kg`, `ml`, `l`, `tsp`, `tbsp`, `unit`), et renomme l'erreur provisoirement appelée
+`INVALID_MODEL_RESPONSE` en `MODEL_RESPONSE_INVALID` (statuts HTTP 422/502/503). Voir data-model.md
+et contracts/ pour le détail aligné. La feature 003 (implémentation réelle de `GET /api/pantry`)
+reste non livrée au moment de cette mise à jour : la dépendance restante est documentée dans
+tasks.md (T021, T044).
