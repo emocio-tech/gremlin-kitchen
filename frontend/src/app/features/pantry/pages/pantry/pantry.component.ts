@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { IngredientQuantityPipe } from './ingredient-quantity.pipe';
-import { PantryStateService } from './pantry-state.service';
+import { IngredientQuantityPipe } from '../../pipes/ingredient-quantity/ingredient-quantity.pipe';
+import { PantryStateService } from '../../services/pantry-state/pantry-state.service';
 
 @Component({
   selector: 'app-pantry',

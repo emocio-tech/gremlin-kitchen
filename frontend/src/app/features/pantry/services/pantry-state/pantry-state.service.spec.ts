@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, throwError } from 'rxjs';
-import { PantryApiService } from './pantry-api.service';
+import { PantryApiService } from '../pantry-api/pantry-api.service';
 import { PantryStateService } from './pantry-state.service';
-import { PantryIngredient, PantryResponse } from './pantry.model';
+import { PantryIngredient, PantryResponse } from '../../models/pantry/pantry.model';
 
 function ingredient(name: string): PantryIngredient {
   return { name, quantity: 1, unit: 'kg' };

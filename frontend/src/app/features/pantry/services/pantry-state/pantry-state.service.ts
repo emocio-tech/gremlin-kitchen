@@ -1,6 +1,6 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { PantryApiService } from './pantry-api.service';
-import { PantryIngredient, PantryStatus } from './pantry.model';
+import { PantryApiService } from '../pantry-api/pantry-api.service';
+import { PantryIngredient, PantryStatus } from '../../models/pantry/pantry.model';
 
 const FRENCH_COLLATOR = new Intl.Collator('fr');
 

@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
-import { HomeComponent } from './features/home/home.component';
-import { PantryComponent } from './features/pantry/pantry.component';
+import { HomeComponent } from './features/home/pages/home/home.component';
+import { PantryComponent } from './features/pantry/pages/pantry/pantry.component';
 import { routes } from './app.routes';
 
 function findRoute(path: string): Route {

@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { PantryIngredient, Unit } from './pantry.model';
+import { PantryIngredient, Unit } from '../../models/pantry/pantry.model';
 
 const UNIT_LABELS: Readonly<Record<Unit, string>> = {
   g: 'g',

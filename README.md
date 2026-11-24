@@ -32,7 +32,7 @@ Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend 
 | Partie | Suite complète | Test seul |
 | --- | --- | --- |
 | Backend (`backend/`) | `./mvnw test` | `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `-Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`) |
-| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/home.component.spec.ts` |
+| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts` |
 
 Pour le frontend, toujours passer par `ng test --include=...` : `npx vitest run <chemin>` ne
 fonctionne pas avec le builder Angular 22.

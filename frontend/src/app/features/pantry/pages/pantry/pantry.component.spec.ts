@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PantryComponent } from './pantry.component';
-import { PantryStateService } from './pantry-state.service';
-import { PantryIngredient, PantryStatus } from './pantry.model';
+import { PantryStateService } from '../../services/pantry-state/pantry-state.service';
+import { PantryIngredient, PantryStatus } from '../../models/pantry/pantry.model';
 
 class FakePantryStateService {
   private readonly statusSignal = signal<PantryStatus>('loading');

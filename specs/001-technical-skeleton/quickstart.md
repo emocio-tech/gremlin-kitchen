@@ -74,7 +74,7 @@ cd backend && ./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealt
 # Frontend : un seul fichier de spec (passer par le builder CLI, pas npx vitest run directement :
 # Angular 22 injecte sa config/ses globals de test via `ng test`, `npx vitest run` seul échoue
 # avec "describe is not defined")
-cd frontend && ng test --watch=false --include=src/app/features/home/home.component.spec.ts
+cd frontend && ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts
 ```
 
 **Résultat attendu** : seule la cible indiquée s'exécute et passe (Acceptance Scenario US2.3).

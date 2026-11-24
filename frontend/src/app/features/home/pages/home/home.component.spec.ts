@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HealthState, HealthStateService } from '../../core/health/health-state.service';
+import { HealthState, HealthStateService } from '../../../../core/health/health-state.service';
 import { HomeComponent } from './home.component';
 
 class FakeHealthStateService {

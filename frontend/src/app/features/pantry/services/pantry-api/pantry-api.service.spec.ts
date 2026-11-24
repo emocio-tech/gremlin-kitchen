@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { PANTRY_TIMEOUT_MS, PANTRY_URL, PantryApiService } from './pantry-api.service';
-import { PantryResponse } from './pantry.model';
+import { PantryResponse } from '../../models/pantry/pantry.model';
 
 describe('PantryApiService', () => {
   let service: PantryApiService;
