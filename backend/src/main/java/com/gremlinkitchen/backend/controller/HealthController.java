@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.health;
+package com.gremlinkitchen.backend.controller;
 
 import java.util.Map;
 

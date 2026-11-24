@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Signal, inject } from '@angular/core';
-import { HealthState, HealthStateService } from '../../core/health/health-state.service';
+import { HealthState, HealthStateService } from '../../../../core/health/health-state.service';
 
 @Component({
   selector: 'app-home',

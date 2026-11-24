@@ -14,8 +14,9 @@ n'est nécessaire (le wrapper Maven `./mvnw` et `npm install` suffisent).
 
 1. **Backend** (`cd backend && ./mvnw spring-boot:run`) : démarre sur `http://localhost:8080` ;
    vérifier avec `curl http://localhost:8080/api/health` → `{"status":"UP"}`.
-2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200`, la
-   page d'accueil Gremlin Kitchen indique si le serveur répond.
+2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200` : la
+   page d'accueil affiche le garde-manger (`/pantry`). La page d'état du serveur est sur
+   `http://localhost:4200/health`.
 
 Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend sur le port 8080.
 
@@ -31,7 +32,7 @@ Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend 
 | Partie | Suite complète | Test seul |
 | --- | --- | --- |
 | Backend (`backend/`) | `./mvnw test` | `./mvnw test -Dtest=NomDeLaClasse#nomDuTest` (ex. `-Dtest=HealthControllerTest#returnsUpWhenServerIsHealthy`) |
-| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/home.component.spec.ts` |
+| Frontend (`frontend/`) | `ng test --watch=false` | `ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts` |
 
 Pour le frontend, toujours passer par `ng test --include=...` : `npx vitest run <chemin>` ne
 fonctionne pas avec le builder Angular 22.
