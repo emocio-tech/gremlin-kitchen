@@ -29,3 +29,12 @@ Guide de validation de la feature 002. Les contrats et le modèle sont décrits 
 
 1. Simuler l'ajout d'un champ facultatif : ajouter une entrée dans `contract/CHANGELOG.md` (version 1.1.0, date, motif, compatible, parties impactées) avant toute modification.
 2. Attendu : l'historique permet de retrouver quoi, quand, pourquoi et qui est concerné ; un changement non compatible incrémente le MAJOR. Annuler la simulation ensuite.
+
+## Résultat du déroulé (2026-11-24)
+
+| Scénario | Résultat |
+|---|---|
+| 1. Swagger UI | OK : `index.html` et `openapi.yaml` servis par `http-server` ; contrat affiché correctement dans un navigateur (confirmé par l'utilisateur, 2026-11-24). |
+| 2. Conformité mécanique | OK : back `ContractExamplesTest` (6 tests) et front `contract-examples.spec.ts` (23 tests) passent ; suites complètes vertes (back 8 tests, front 34 tests) ; aucun exemple dupliqué hors de `contract/examples/`. |
+| 3. Relecture à froid | OK : les trois développeurs ont relu le contrat et l'approuvent (confirmé par l'utilisateur, 2026-11-24). |
+| 4. Évolution simulée | OK : entrée 1.1.0 fictive (compatible, motif, parties impactées) lisible à côté de la 1.0.0 ; simulation annulée (`contract/CHANGELOG.md` inchangé). |

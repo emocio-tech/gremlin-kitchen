@@ -67,16 +67,16 @@ description: "Liste des tâches de la feature 002 : contrat d'échange interface
 
 > **Prérequis** : la structure back/front de la feature 001 existe ; confirmer les chemins réels avant de commencer. Choisir à ce moment les bibliothèques JSON Schema 2020-12 de chaque côté et figer leur version (research.md §6).
 
-- [ ] T009 [P] [US2] Écrire le test de conformité Java `backend/src/test/java/.../ContractExamplesTest.java` : lit `contract/examples/manifest.json`, valide chaque exemple contre le schéma de `contract/openapi.yaml`, compare au verdict attendu et à `violatedRule` ; ne copie aucun exemple
+- [X] T009 [P] [US2] Écrire le test de conformité Java `backend/src/test/java/.../ContractExamplesTest.java` : lit `contract/examples/manifest.json`, valide chaque exemple contre le schéma de `contract/openapi.yaml`, compare au verdict attendu et à `violatedRule` ; ne copie aucun exemple
 - [X] T010 [P] [US2] Écrire le test de conformité TypeScript `frontend/src/.../contract-examples.spec.ts` : mêmes règles que T009, mêmes fichiers lus en place
-- [ ] T011 [P] [US2] Ajouter dans chaque test (T009, T010) une vérification de complétude : au moins 1 exemple valide par échange, au moins 8 exemples invalides, chaque invalide a une `violatedRule` non vide, chaque fichier de `examples/` apparaît au manifeste (SC-003, FR-010)
+- [X] T011 [P] [US2] Ajouter dans chaque test (T009, T010) une vérification de complétude : au moins 1 exemple valide par échange, au moins 8 exemples invalides, chaque invalide a une `violatedRule` non vide, chaque fichier de `examples/` apparaît au manifeste (SC-003, FR-010)
 
 ### Implementation for User Story 2
 
 - [X] T012 [P] [US2] Créer les exemples invalides de structure dans `contract/examples/invalid/` : `recipe-missing-required-field.json` (`Recipe.title` absent), `recipe-wrong-type.json` (`Recipe.servings` non entier), `recipe-empty-steps.json` (`Recipe.steps` vide), `not-json.txt` (corps non JSON)
 - [X] T013 [P] [US2] Créer les exemples invalides de valeurs dans `contract/examples/invalid/` : `ingredient-quantity-negative.json`, `ingredient-quantity-zero.json` (`RecipeIngredient.quantity`), `ingredient-unknown-unit.json` (`RecipeIngredient.unit`), `error-unknown-code.json` (`ApiError.code`)
 - [X] T014 [US2] Créer `contract/examples/manifest.json` : pour chaque fichier de `valid/` et `invalid/`, `{ "file", "schema", "valid", "violatedRule" }` selon le tableau « Jeu d'exemples » de data-model.md (dépend de T003–T006, T012, T013)
-- [ ] T015 [US2] Exécuter les tests T009 et T010 ; corriger exemples, manifeste ou schéma jusqu'à ce que tout passe des deux côtés avec le même verdict ; vérifier qu'aucun exemple n'est dupliqué hors de `contract/examples/`
+- [X] T015 [US2] Exécuter les tests T009 et T010 ; corriger exemples, manifeste ou schéma jusqu'à ce que tout passe des deux côtés avec le même verdict ; vérifier qu'aucun exemple n'est dupliqué hors de `contract/examples/`
 - [X] T016 [US2] Mentionner dans `contract/README.md` la commande pour lancer le test de conformité de chaque côté (dont un test seul), reprise de la documentation de la feature 001
 
 **Checkpoint**: les User Stories 1 et 2 fonctionnent ; le contrat est vérifiable mécaniquement
@@ -93,7 +93,7 @@ description: "Liste des tâches de la feature 002 : contrat d'échange interface
 
 - [X] T017 [US3] Créer `contract/CHANGELOG.md` : modèle d'entrée (version, date, motif, nature compatible / non compatible, parties impactées et adaptation attendue de chacune), règle de versionnement (un changement non compatible incrémente le MAJOR), et première entrée « 1.0.0 : gel du contrat MVP1 » (FR-013)
 - [X] T018 [US3] Ajouter dans `contract/README.md` la règle de gel : toute modification passe d'abord par une entrée de `contract/CHANGELOG.md`, avant toute modification du code concerné (FR-014) ; indiquer le numéro de version courant et le lien vers l'historique
-- [ ] T019 [US3] Dérouler le scénario 4 du quickstart (entrée 1.1.0 fictive, vérification de lisibilité de l'historique), puis annuler la simulation
+- [X] T019 [US3] Dérouler le scénario 4 du quickstart (entrée 1.1.0 fictive, vérification de lisibilité de l'historique), puis annuler la simulation
 
 **Checkpoint**: les trois user stories sont fonctionnelles
 
@@ -103,9 +103,9 @@ description: "Liste des tâches de la feature 002 : contrat d'échange interface
 
 **Purpose**: validation finale et gel
 
-- [ ] T020 Dérouler `quickstart.md` en entier (scénarios 1 à 4) et consigner le résultat
-- [ ] T021 Faire relire le contrat par 3 développeurs n'ayant pas rédigé le document (SC-001) et recueillir les blocages ; corriger `contract/README.md` ou `contract/openapi.yaml` si besoin
-- [ ] T022 Recueillir l'approbation des trois développeurs avant le démarrage du code des features 003, 004 et 005 (SC-005), puis consigner la date de gel dans `contract/CHANGELOG.md`
+- [X] T020 Dérouler `quickstart.md` en entier (scénarios 1 à 4) et consigner le résultat
+- [X] T021 Faire relire le contrat par 3 développeurs n'ayant pas rédigé le document (SC-001) et recueillir les blocages ; corriger `contract/README.md` ou `contract/openapi.yaml` si besoin
+- [X] T022 Recueillir l'approbation des trois développeurs avant le démarrage du code des features 003, 004 et 005 (SC-005), puis consigner la date de gel dans `contract/CHANGELOG.md`
 - [X] T023 [P] Ajouter à `CLAUDE.md` un renvoi vers `contract/` (source de vérité back/front, règle de gel, commande du test de conformité) et mettre à jour la ligne « Le contrat back/front doit être figé au début du jalon 24h »
 - [X] T024 Supprimer ou marquer comme obsolète le brouillon `specs/002-api-contract/contracts/openapi.yaml` (la source de vérité est désormais `contract/openapi.yaml`, voir plan.md)
 
