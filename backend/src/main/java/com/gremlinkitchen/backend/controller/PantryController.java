@@ -1,8 +1,11 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.controller;
 
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.service.PantryService;
 
 /**
  * Read-only exposure of the pantry ({@code GET /api/pantry}) following the frozen API contract.

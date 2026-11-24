@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,6 +13,9 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+
+import com.gremlinkitchen.backend.model.PantryIngredient;
+import com.gremlinkitchen.backend.model.Unit;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

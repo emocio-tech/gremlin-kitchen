@@ -1,6 +1,8 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.dto;
 
 import java.math.BigDecimal;
+
+import com.gremlinkitchen.backend.model.Unit;
 
 /**
  * Ingredient as exposed by the API contract ({@code name}, {@code quantity}, {@code unit}); the

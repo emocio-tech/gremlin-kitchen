@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

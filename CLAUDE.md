@@ -43,6 +43,13 @@ Contraintes d'architecture à garder en tête :
 
 - Tous les noms (variables, méthodes, classes, tests) sont en **anglais**.
 - Back (Java / Spring Boot) : respecter les principes du **Clean Code** (noms explicites, fonctions courtes, une seule responsabilité) et les bonnes pratiques d'**Effective Java** (3e édition, Joshua Bloch).
+- Back, architecture **MVC par couche** : sous `com.gremlinkitchen.backend`, un package par couche, partagé par toutes les fonctionnalités. Les tests miroitent ce découpage.
+  - `controller/` : contrôleurs REST (package-private, seul Spring les appelle).
+  - `service/` : logique métier (`public`, injectée par les contrôleurs et les autres services).
+  - `repository/` : accès aux données (Spring Data).
+  - `model/` : entités JPA et types du domaine (enums…).
+  - `dto/` : objets exposés par l'API (contrat `contract/openapi.yaml`).
+  - Ne rendre `public` que ce qui traverse une frontière de package (Effective Java, item 15).
 
 ### Front (Angular)
 

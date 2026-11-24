@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.model;
 
 import java.math.BigDecimal;
 
@@ -16,7 +16,7 @@ import org.hibernate.annotations.Check;
 @Entity
 @Table(name = "pantry_ingredient")
 @Check(constraints = "quantity > 0")
-class PantryIngredient {
+public class PantryIngredient {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,21 +35,21 @@ class PantryIngredient {
     protected PantryIngredient() {
     }
 
-    PantryIngredient(String name, BigDecimal quantity, Unit unit) {
+    public PantryIngredient(String name, BigDecimal quantity, Unit unit) {
         this.name = name;
         this.quantity = quantity;
         this.unit = unit;
     }
 
-    String getName() {
+    public String getName() {
         return name;
     }
 
-    BigDecimal getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    Unit getUnit() {
+    public Unit getUnit() {
         return unit;
     }
 }

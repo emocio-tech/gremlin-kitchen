@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.pantry;
+package com.gremlinkitchen.backend.service;
 
 import java.math.BigDecimal;
 
@@ -6,11 +6,16 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gremlinkitchen.backend.dto.IngredientResponse;
+import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.model.PantryIngredient;
+import com.gremlinkitchen.backend.repository.PantryIngredientRepository;
+
 /**
  * Reads the user's pantry. Entry point meant to be injected by other features (e.g. recipe generation).
  */
 @Service
-class PantryService {
+public class PantryService {
 
     private static final Sort STABLE_ORDER = Sort.by(Sort.Direction.ASC, "id");
 
@@ -21,7 +26,7 @@ class PantryService {
     }
 
     @Transactional(readOnly = true)
-    PantryResponse readPantry() {
+    public PantryResponse readPantry() {
         return new PantryResponse(repository.findAll(STABLE_ORDER).stream()
                 .map(PantryService::toResponse)
                 .toList());
