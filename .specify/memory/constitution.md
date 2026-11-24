@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 2.0.0 (BROUILLON : amendement à valider par les trois développeurs, cf. Governance)
+- Version change: 1.0.0 → 2.0.0 (amendement validé par les trois développeurs le 2026-11-24, cf. Governance)
 - Modified principles: II (LLM derrière une interface) : l'obligation d'un stub de l'interface
   est supprimée et remplacée par l'usage de mocks de l'interface dans les tests ; l'interdiction
   d'appeler un LLM réel dans les tests est conservée. Motif : fusion des specs 004 et 006,
