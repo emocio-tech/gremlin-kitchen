@@ -1,8 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: (template, unversioned) → 1.0.0
-- Modified principles: none (initial adoption; all placeholders replaced)
-- Added sections: Core Principles I–V, Contraintes techniques, Workflow de développement, Governance
+- Version change: 1.0.0 → 2.0.0 (amendement validé par les trois développeurs le 2026-11-24, cf. Governance)
+- Modified principles: II (LLM derrière une interface) : l'obligation d'un stub de l'interface
+  est supprimée et remplacée par l'usage de mocks de l'interface dans les tests ; l'interdiction
+  d'appeler un LLM réel dans les tests est conservée. Motif : fusion des specs 004 et 006,
+  suppression du générateur de test.
+- Added sections: none
 - Removed sections: none
 - Deferred items:
   - Fournisseur/accès Nova Lite, propriétaire de la clé et budget (CAHIER_DES_CHARGES.md §6) : non figé,
@@ -28,9 +31,9 @@ limite le risque d'intégration tardive.
 
 ### II. LLM derrière une interface (NON-NEGOTIABLE)
 Tout appel au LLM MUST passer par une interface dédiée, afin de changer de modèle sans modifier
-le reste du code. Un stub de cette interface MUST exister et MUST être utilisé dans tous les
-tests automatisés : un test automatisé MUST NOT appeler un LLM réel. Les recettes MUST être générées
-uniquement par le LLM ; une API de catalogue de recettes MUST NOT être utilisée.
+le reste du code. Les tests automatisés MUST simuler cette interface par des mocks : un test
+automatisé MUST NOT appeler un LLM réel, avec ou sans clé configurée. Les recettes MUST être
+générées uniquement par le LLM ; une API de catalogue de recettes MUST NOT être utilisée.
 Rationale : le modèle (Nova Lite a priori) n'est pas définitif, et les tests doivent être
 déterministes, gratuits et hors-ligne.
 
@@ -91,4 +94,4 @@ clarifications et corrections de forme.
 Conformité : chaque spec, plan et revue de code MUST vérifier le respect de cette constitution ;
 toute dérogation MUST être justifiée par écrit. Le guide de développement courant est CLAUDE.md.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 2.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-24

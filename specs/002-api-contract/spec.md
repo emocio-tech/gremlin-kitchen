@@ -29,7 +29,7 @@ Un développeur de l'équipe ouvre le document de contrat et y trouve, sans ambi
 
 ### User Story 2 - Vérifier la conformité avec des exemples valides et invalides (Priority: P1)
 
-Un développeur utilise les exemples du contrat comme jeu de données de référence : les exemples valides servent de réponses types (par exemple pour le générateur de test du serveur et pour les maquettes de l'interface), les exemples invalides servent à vérifier que les réponses non conformes sont détectées et rejetées.
+Un développeur utilise les exemples du contrat comme jeu de données de référence : les exemples valides servent de réponses types (par exemple pour les réponses simulées dans les tests du serveur et pour les maquettes de l'interface), les exemples invalides servent à vérifier que les réponses non conformes sont détectées et rejetées.
 
 **Why this priority**: les réponses du LLM sont non fiables (constitution, principe III) ; le contrat n'est utile à la validation que s'il distingue précisément le valide de l'invalide, avec des cas concrets réutilisables dans les tests des deux côtés.
 
@@ -119,7 +119,7 @@ Quand l'équipe doit modifier le contrat après son gel (champ ajouté, renommé
 - Les quantités sont numériques et strictement positives, associées à une unité d'un ensemble fini fixé par le contrat ; les quantités approximatives (« une poignée ») sont repoussées au jalon 72h. L'ensemble exact des unités est fixé lors du plan.
 - Les temps sont exprimés en minutes entières ; le nombre de couverts est un entier positif.
 - Le contrat est indépendant d'un modèle de langage précis : il décrit ce que le serveur renvoie à l'interface, pas ce que le modèle renvoie au serveur, bien que le même format de recette serve de référence pour valider la réponse du modèle.
-- Une réponse du modèle contenant au moins une recette invalide est traitée comme « réponse du modèle invalide » après nouvelle tentative (voir feature 004) ; la politique exacte d'écartement des recettes individuelles est précisée à l'étape de plan en cohérence avec la feature 004.
+- Une réponse du modèle dont la structure globale est invalide est traitée comme « réponse du modèle invalide » après nouvelle tentative (voir feature 004). Une recette invalide au sein d'une réponse par ailleurs valide est écartée et les autres recettes sont conservées ; si plus aucune recette ne reste, l'erreur « génération impossible » est renvoyée (voir feature 004).
 - Le choix du format technique d'échange et de l'outil de description du contrat est laissé à `/speckit-plan` ; la contrainte retenue est que les exemples et la vérification soient exploitables par les tests des deux côtés.
 - La feature 001 (squelette) est un prérequis : elle fournit l'endroit où ranger le contrat dans le dépôt et la vérification de santé, qui est le seul échange déjà existant et qui n'est pas redéfini ici.
 - Aucune authentification, aucun versionnage d'URL ni aucune pagination ne sont nécessaires au MVP1.
