@@ -34,13 +34,14 @@ npm install
 ng serve
 ```
 
-**Résultat attendu** : ouvrir `http://localhost:4200` dans le navigateur affiche la page d'accueil
-Gremlin Kitchen avec l'état « serveur disponible » (Acceptance Scenario US1.2).
+**Résultat attendu** : ouvrir `http://localhost:4200/health` dans le navigateur affiche la page
+Gremlin Kitchen avec l'état « serveur disponible » (Acceptance Scenario US1.2). Depuis la
+feature 003, `http://localhost:4200` redirige vers `/pantry`.
 
 ## 3. Vérifier l'état « serveur indisponible »
 
 Arrêter le backend (`Ctrl+C` dans son terminal), laisser le frontend tourner, recharger
-`http://localhost:4200`.
+`http://localhost:4200/health`.
 
 **Résultat attendu** : la page reste affichée (pas d'écran vide ni de plantage) et bascule sur
 « serveur indisponible » en moins de 5 secondes (SC-006, Acceptance Scenario US1.3).

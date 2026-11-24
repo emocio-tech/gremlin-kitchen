@@ -14,8 +14,9 @@ n'est nécessaire (le wrapper Maven `./mvnw` et `npm install` suffisent).
 
 1. **Backend** (`cd backend && ./mvnw spring-boot:run`) : démarre sur `http://localhost:8080` ;
    vérifier avec `curl http://localhost:8080/api/health` → `{"status":"UP"}`.
-2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200`, la
-   page d'accueil Gremlin Kitchen indique si le serveur répond.
+2. **Frontend** (`cd frontend && npm install && ng serve`) : ouvrir `http://localhost:4200` : la
+   page d'accueil affiche le garde-manger (`/pantry`). La page d'état du serveur est sur
+   `http://localhost:4200/health`.
 
 Lancer les deux en parallèle (deux terminaux) : le frontend appelle le backend sur le port 8080.
 
