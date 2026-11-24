@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Signal, inject } from '@angular/core';
-import { HealthService, HealthState } from '../../core/health/health.service';
+import { HealthState, HealthStateService } from '../../core/health/health-state.service';
 
 @Component({
   selector: 'app-home',
@@ -7,7 +7,7 @@ import { HealthService, HealthState } from '../../core/health/health.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
-  private readonly healthService = inject(HealthService);
+  private readonly healthStateService = inject(HealthStateService);
 
-  readonly healthState: Signal<HealthState> = this.healthService.healthState;
+  readonly healthState: Signal<HealthState> = this.healthStateService.healthState;
 }

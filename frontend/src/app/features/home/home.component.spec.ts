@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HealthService, HealthState } from '../../core/health/health.service';
+import { HealthState, HealthStateService } from '../../core/health/health-state.service';
 import { HomeComponent } from './home.component';
 
-class FakeHealthService {
+class FakeHealthStateService {
   private readonly state = signal<HealthState>('checking');
   readonly healthState = this.state.asReadonly();
 
@@ -13,14 +13,14 @@ class FakeHealthService {
 }
 
 describe('HomeComponent', () => {
-  let fakeHealthService: FakeHealthService;
+  let fakeHealthStateService: FakeHealthStateService;
 
   beforeEach(async () => {
-    fakeHealthService = new FakeHealthService();
+    fakeHealthStateService = new FakeHealthStateService();
 
     await TestBed.configureTestingModule({
       imports: [HomeComponent],
-      providers: [{ provide: HealthService, useValue: fakeHealthService }],
+      providers: [{ provide: HealthStateService, useValue: fakeHealthStateService }],
     }).compileComponents();
   });
 
@@ -33,7 +33,7 @@ describe('HomeComponent', () => {
   });
 
   it('should display a checking message while the health state is "checking"', async () => {
-    fakeHealthService.setState('checking');
+    fakeHealthStateService.setState('checking');
     const fixture = TestBed.createComponent(HomeComponent);
     await fixture.whenStable();
 
@@ -42,7 +42,7 @@ describe('HomeComponent', () => {
   });
 
   it('should display an available message when the health state is "up"', async () => {
-    fakeHealthService.setState('up');
+    fakeHealthStateService.setState('up');
     const fixture = TestBed.createComponent(HomeComponent);
     await fixture.whenStable();
 
@@ -52,7 +52,7 @@ describe('HomeComponent', () => {
   });
 
   it('should display an unavailable message when the health state is "down"', async () => {
-    fakeHealthService.setState('down');
+    fakeHealthStateService.setState('down');
     const fixture = TestBed.createComponent(HomeComponent);
     await fixture.whenStable();
 
