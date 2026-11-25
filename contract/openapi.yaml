@@ -133,7 +133,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IngredientSuggestions"
         "400":
-          description: Saisie absente ou vide (code INVALID_REQUEST)
+          description: Saisie absente, vide, ou dépassant 60 caractères (code INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -148,6 +148,10 @@ paths:
         d'allergène déclaré dans le profil mémorisé (`Profile.allergens`). Si aucune recette
         exploitable ne reste après exclusion des allergènes, le serveur répond 422
         GENERATION_IMPOSSIBLE (code et statut existants, pas de nouveau cas).
+        Le serveur lit lui-même le profil mémorisé lors de la génération, à la fois pour exclure
+        les recettes contenant un allergène déclaré et pour transmettre ces allergènes au modèle
+        de langage ; l'envie du moment (`craving`) et le profil sont indépendants, la génération
+        fonctionnant avec ou sans envie, avec ou sans allergènes mémorisés (FR-014).
       requestBody:
         required: true
         content:
@@ -161,6 +165,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GenerateRecipesResponse"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "422":
           description: Génération impossible (code GENERATION_IMPOSSIBLE)
           content:
@@ -350,6 +360,11 @@ components:
           items:
             type: string
             maxLength: 50
+          description: >-
+            Le serveur ignore les éléments vides ou blancs, fusionne les doublons, et normalise
+            chaque élément (casse, accents, pluriel) avant mémorisation ; la réponse d'un
+            remplacement (`PUT /api/profile`) peut donc légitimement différer de la liste envoyée.
+            Le contrat n'impose pas l'algorithme de normalisation, seulement ce résultat.
     ApiError:
       type: object
       required: [code, message]

@@ -168,6 +168,18 @@
     "violatedRule": "Profile.allergens must contain at most 20 items (maxItems)"
   },
   {
+    "file": "invalid/profile-allergens-not-array.json",
+    "schema": "Profile",
+    "valid": false,
+    "violatedRule": "Profile.allergens must be an array"
+  },
+  {
+    "file": "invalid/profile-allergen-too-long.json",
+    "schema": "Profile",
+    "valid": false,
+    "violatedRule": "Profile.allergens items must not exceed 50 characters (maxLength)"
+  },
+  {
     "file": "valid/generate-request-with-craving.json",
     "schema": "GenerateRecipesRequest",
     "valid": true,
