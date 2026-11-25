@@ -78,3 +78,6 @@ Thumbs.db
 # ---- Backend (H2 local) ----
 backend/data/
 /data/
+
+# Résultats bruts du benchmark LLM (specs/011-llm-benchmark)
+specs/011-llm-benchmark/results/
