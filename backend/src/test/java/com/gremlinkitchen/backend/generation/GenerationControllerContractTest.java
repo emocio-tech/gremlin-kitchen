@@ -1,0 +1,88 @@
+package com.gremlinkitchen.backend.generation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultMatcher;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gremlinkitchen.backend.contract.ContractSchemas;
+import com.gremlinkitchen.backend.generation.model.RawRecipe;
+import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
+
+/**
+ * Verifies that {@link GenerationController}'s real HTTP bodies validate against the frozen
+ * contract's schemas (contract/openapi.yaml v1.0.0, {@code GenerateRecipesResponse}/{@code
+ * ApiError}), reusing the same schema helpers as {@link
+ * com.gremlinkitchen.backend.contract.ContractExamplesTest} (DRY): T022b, part (c).
+ */
+@WebMvcTest(GenerationController.class)
+class GenerationControllerContractTest {
+
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private GenerationService generationService;
+
+    @Test
+    void successBodyValidatesAgainstGenerateRecipesResponseSchema() throws Exception {
+        RawRecipe recipe = new RawRecipe(
+                "Omelette", 2, 5, 5,
+                List.of(new RecipeIngredient("œuf", BigDecimal.TEN, "unit")),
+                List.of("Battre les œufs.", "Cuire."));
+        given(generationService.generate()).willReturn(new GenerationOutcome.Success(List.of(recipe)));
+
+        assertBodyValidatesAgainstSchema(status().isOk(), "GenerateRecipesResponse");
+    }
+
+    @Test
+    void generationImpossibleBodyValidatesAgainstApiErrorSchema() throws Exception {
+        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+                GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
+
+        assertBodyValidatesAgainstSchema(status().isUnprocessableEntity(), "ApiError");
+    }
+
+    @Test
+    void modelResponseInvalidBodyValidatesAgainstApiErrorSchema() throws Exception {
+        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
+
+        assertBodyValidatesAgainstSchema(status().isBadGateway(), "ApiError");
+    }
+
+    @Test
+    void serviceUnavailableBodyValidatesAgainstApiErrorSchema() throws Exception {
+        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+                GenerationError.SERVICE_UNAVAILABLE, GenerationError.SERVICE_UNAVAILABLE.defaultMessage()));
+
+        assertBodyValidatesAgainstSchema(status().isServiceUnavailable(), "ApiError");
+    }
+
+    private void assertBodyValidatesAgainstSchema(ResultMatcher expectedStatus, String schemaName) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/recipes/generate"))
+                .andExpect(expectedStatus)
+                .andReturn();
+
+        JsonNode body = JSON_MAPPER.readTree(result.getResponse().getContentAsString());
+        JsonNode components = ContractSchemas.readOpenApiComponents();
+        assertThat(ContractSchemas.schemaFor(schemaName, components).validate(body))
+                .as("response body must validate against %s", schemaName)
+                .isEmpty();
+    }
+}
