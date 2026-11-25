@@ -88,15 +88,44 @@ Erreur associée (format `ApiError` commun, voir section 4) :
 
 ### 4. Demander des recettes : `POST /api/recipes/generate`
 
-- Corps de requête : objet vide `{}` au MVP1 (le garde-manger est celui connu du serveur ; ni préférences, ni demande libre). Exemple : [generate-request-valid.json](examples/valid/generate-request-valid.json).
+- Corps de requête : objet `GenerateRecipesRequest`. L'objet vide `{}` reste valide (le garde-manger
+  utilisé est celui connu du serveur). Exemple : [generate-request-valid.json](examples/valid/generate-request-valid.json).
 - Réponse `200` : objet `GenerateRecipesResponse`. Exemple : [generate-response-multiple-recipes.json](examples/valid/generate-response-multiple-recipes.json) (3 recettes complètes, avec un champ inconnu que le client ignore).
 - Le serveur ne renvoie que des recettes conformes (voir « cas limites »).
+
+`GenerateRecipesRequest`
+
+| Champ | Type | Obligatoire | Règle |
+|---|---|---|---|
+| `craving` | string | non | 200 caractères maximum, mesurés en **points de code Unicode** (pas en unités UTF-16, pas en « graphèmes » visuels) ; absent, vide ou ne contenant que des espaces, traité comme « pas d'envie » |
+
+Les allergènes ne font pas partie de ce corps de requête : ils sont lus depuis le profil mémorisé
+(section 3), jamais depuis la demande de génération.
+
+Exemples :
+
+- [generate-request-with-craving.json](examples/valid/generate-request-with-craving.json) :
+  `craving` simple.
+- [generate-request-craving-emoji-boundary.json](examples/valid/generate-request-craving-emoji-boundary.json) :
+  `craving` à la limite (200 points de code Unicode), incluant un émoji composite (famille, assemblé
+  à partir de plusieurs points de code liés par des « zero-width joiner ») pour illustrer que la
+  limite se compte en points de code, pas en caractères visibles à l'écran.
+- [generate-request-craving-too-long.json](examples/invalid/generate-request-craving-too-long.json) :
+  `craving` au-delà de la limite (invalide).
 
 `GenerateRecipesResponse`
 
 | Champ | Type | Obligatoire | Règle |
 |---|---|---|---|
 | `recipes` | `Recipe[]` | oui | de 1 à 3 éléments |
+| `notices` | string[] | non | au plus 5 éléments (`maxItems`), chaque élément 200 caractères maximum (`maxLength`) ; absence = réponse identique à la version 1.0.0 pour un client qui l'ignore |
+
+Exemple avec `notices` : [generate-response-with-notice.json](examples/valid/generate-response-with-notice.json).
+
+**Garantie sur les allergènes** : dans une réponse de succès (`200`), aucune recette renvoyée ne
+contient d'allergène déclaré dans le profil mémorisé (`Profile.allergens`, section 3). Si aucune
+recette exploitable ne reste une fois les recettes contenant un allergène exclues, le serveur répond
+`422 GENERATION_IMPOSSIBLE` (code et statut déjà existants, aucun nouveau cas introduit).
 
 `Recipe`
 

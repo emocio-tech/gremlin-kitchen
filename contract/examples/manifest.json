@@ -166,5 +166,29 @@
     "schema": "Profile",
     "valid": false,
     "violatedRule": "Profile.allergens must contain at most 20 items (maxItems)"
+  },
+  {
+    "file": "valid/generate-request-with-craving.json",
+    "schema": "GenerateRecipesRequest",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/generate-request-craving-emoji-boundary.json",
+    "schema": "GenerateRecipesRequest",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/generate-response-with-notice.json",
+    "schema": "GenerateRecipesResponse",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "invalid/generate-request-craving-too-long.json",
+    "schema": "GenerateRecipesRequest",
+    "valid": false,
+    "violatedRule": "GenerateRecipesRequest.craving exceeds maxLength 200 (Unicode code points)"
   }
 ]

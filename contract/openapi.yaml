@@ -117,6 +117,11 @@ paths:
     post:
       operationId: generateRecipes
       summary: Générer des recettes à partir du garde-manger connu du serveur
+      description: >-
+        Garantie allergènes : dans une réponse de succès (200), aucune recette renvoyée ne contient
+        d'allergène déclaré dans le profil mémorisé (`Profile.allergens`). Si aucune recette
+        exploitable ne reste après exclusion des allergènes, le serveur répond 422
+        GENERATION_IMPOSSIBLE (code et statut existants, pas de nouveau cas).
       requestBody:
         required: true
         content:
@@ -242,7 +247,15 @@ components:
             $ref: "#/components/schemas/Ingredient"
     GenerateRecipesRequest:
       type: object
-      description: Vide au MVP1 ; les ajouts futurs seront des champs facultatifs.
+      description: >-
+        Objet vide valide (`{}`) ; tous les champs sont facultatifs et les ajouts futurs le resteront.
+      properties:
+        craving:
+          type: string
+          maxLength: 200
+          description: >-
+            Envie du moment exprimée en langage libre. Absente, vide ou ne contenant que des espaces,
+            elle est traitée comme « pas d'envie ». Longueur mesurée en points de code Unicode.
     Recipe:
       type: object
       required: [title, servings, prepTimeMinutes, cookTimeMinutes, ingredients, steps]
@@ -282,6 +295,15 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/Recipe"
+        notices:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+          description: >-
+            Messages informatifs facultatifs (ex. ingrédient du garde-manger ignoré). Absence =
+            réponse identique à la version 1.0.0 pour un client qui l'ignore.
     Profile:
       type: object
       required: [allergens]
