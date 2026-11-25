@@ -1,4 +1,4 @@
-# Contrat d'échange Gremlin Kitchen (MVP1)
+# Contrat d'échange Gremlin Kitchen (MVP1 + MVP2 48h)
 
 Contrat entre l'interface (Angular) et le serveur (Spring Boot). Il est la source de vérité unique des échanges au MVP1.
 
@@ -200,7 +200,12 @@ L'interface se base sur `code` (stable) et affiche `message` ; elle ne doit pas 
 - **Garde-manger vide** : `GET /api/pantry` renvoie `200` avec `ingredients` vide. Demander des recettes dans cet état produit l'erreur `GENERATION_IMPOSSIBLE`.
 - **Zéro recette exploitable** : si, après validation, aucune recette ne reste, le serveur répond `422` `GENERATION_IMPOSSIBLE` (jamais `200` avec `recipes` vide).
 - **Recette invalide écartée** : si une recette produite par le générateur est invalide, le serveur l'écarte et conserve les autres ; la réponse `200` ne contient que des recettes conformes. Si la structure globale est invalide (non JSON, `recipes` absent) après les nouvelles tentatives, c'est `MODEL_RESPONSE_INVALID`.
-- **Champ inconnu** : un champ inconnu dans une réponse n'est jamais une cause d'invalidité ; le client l'ignore (illustré par l'exemple de réponse de génération).
+- **Champ inconnu dans une réponse** : jamais une cause d'invalidité ; le client l'ignore (illustré par l'exemple de réponse de génération).
+- **Champ inconnu dans une demande (FR-004)** : un champ non reconnu dans le corps d'une demande (CRUD du garde-manger, génération, remplacement du profil) est ignoré par le serveur, sans erreur — même règle que pour les champs inconnus des réponses, appliquée symétriquement aux demandes.
+- **Code d'erreur inconnu (FR-004)** : un client 1.0.0 qui reçoit un `code` d'erreur qu'il ne connaît pas (ajouté en 1.1.0 ou dans une version ultérieure) DOIT le traiter comme une erreur générique (afficher `message` sans logique spécifique à ce code) plutôt que d'échouer ou de l'ignorer silencieusement. C'est une règle de compatibilité côté client, pas un nouveau comportement serveur.
+- **Suppression d'un ingrédient déjà supprimé** : `DELETE /api/pantry/ingredients/{id}` sur un identifiant qui n'existe plus (ou n'a jamais existé) renvoie `INGREDIENT_NOT_FOUND` (404), comme pour toute modification ou suppression d'un ingrédient inexistant (section 2).
+- **Suppression du dernier ingrédient** : la suppression réussit normalement (`204`), le garde-manger devient vide ; une demande de génération qui suit retombe alors sur le cas « garde-manger vide » déjà documenté ci-dessus (`422 GENERATION_IMPOSSIBLE`), sans comportement nouveau.
+- **Redémarrage du serveur** : le garde-manger est rechargé avec son jeu de départ à chaque démarrage (détail d'implémentation, spec 007, FR-018) ; cela ne modifie en rien la forme des échanges du contrat, qui reste valable indépendamment de l'état mémorisé au moment de l'appel. Le profil d'allergènes, ressource séparée, n'est pas concerné par ce rechargement.
 - **Quantités non numériques** (« une poignée ») : hors MVP1, prévues au jalon 72h, par ajout d'un champ facultatif ou d'une unité, avec entrée de CHANGELOG.
 
 ## Périmètre MVP1 et extension
