@@ -113,6 +113,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
+  /api/pantry/ingredients/suggestions:
+    get:
+      operationId: suggestIngredients
+      summary: Suggestions d'autocomplétion à partir d'une saisie partielle
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 60
+      responses:
+        "200":
+          description: Suggestions correspondant à la saisie (éventuellement vide)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngredientSuggestions"
+        "400":
+          description: Saisie absente ou vide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /api/recipes/generate:
     post:
       operationId: generateRecipes
@@ -237,6 +263,16 @@ components:
           exclusiveMinimum: 0
         unit:
           $ref: "#/components/schemas/Unit"
+    IngredientSuggestions:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
     Pantry:
       type: object
       required: [ingredients]

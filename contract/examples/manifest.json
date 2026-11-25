@@ -190,5 +190,17 @@
     "schema": "GenerateRecipesRequest",
     "valid": false,
     "violatedRule": "GenerateRecipesRequest.craving exceeds maxLength 200 (Unicode code points)"
+  },
+  {
+    "file": "valid/suggestions-non-empty.json",
+    "schema": "IngredientSuggestions",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/suggestions-empty.json",
+    "schema": "IngredientSuggestions",
+    "valid": true,
+    "violatedRule": null
   }
 ]
