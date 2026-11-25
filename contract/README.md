@@ -2,7 +2,7 @@
 
 Contrat entre l'interface (Angular) et le serveur (Spring Boot). Il est la source de vérité unique des échanges au MVP1.
 
-- Version courante : **1.0.0** (voir [CHANGELOG.md](CHANGELOG.md))
+- Version courante : **1.1.0** (voir [CHANGELOG.md](CHANGELOG.md))
 - Schémas normatifs : [openapi.yaml](openapi.yaml) (OpenAPI 3.1, schémas en JSON Schema 2020-12)
 - Exemples : dossier [examples/](examples/) (valides dans `examples/valid/`, invalides dans `examples/invalid/`, listés dans `examples/manifest.json`)
 - La vérification de santé (`/api/health`) est définie par la feature 001 et n'est pas redéfinie ici.
@@ -229,7 +229,7 @@ Puis ouvrir `http://localhost:8090`. Cet outil est facultatif, hors build et hor
 
 ## Règle de gel et versionnement
 
-- Version courante du contrat : **1.0.0** (`info.version` dans `openapi.yaml`).
+- Version courante du contrat : **1.1.0** (`info.version` dans `openapi.yaml`).
 - Historique : [CHANGELOG.md](CHANGELOG.md).
 - **Règle de gel** : toute modification du contrat passe d'abord par une entrée de `CHANGELOG.md`, avant toute modification du code concerné (interface ou serveur).
 - Un changement non compatible incrémente le MAJOR ; un ajout compatible (champ facultatif) incrémente le MINOR.
