@@ -148,6 +148,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+
+  /api/profile:
+    get:
+      operationId: getProfile
+      summary: Lire le profil mémorisé (allergènes au 48h)
+      responses:
+        "200":
+          description: Profil (liste d'allergènes vide si jamais renseigné)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    put:
+      operationId: replaceProfile
+      summary: Remplacer le profil mémorisé (pas de fusion)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Profile"
+      responses:
+        "200":
+          description: Profil tel que mémorisé après remplacement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     Unit:
@@ -248,6 +282,16 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/Recipe"
+    Profile:
+      type: object
+      required: [allergens]
+      properties:
+        allergens:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
     ApiError:
       type: object
       required: [code, message]

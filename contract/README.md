@@ -57,7 +57,36 @@ Erreurs associées au CRUD du garde-manger (format `ApiError` commun, voir secti
 | `INGREDIENT_NOT_FOUND` | 404 | modification ou suppression d'un ingrédient inexistant | [error-ingredient-not-found.json](examples/valid/error-ingredient-not-found.json) |
 | `INGREDIENT_ALREADY_EXISTS` | 409 | création d'un doublon, ou modification en conflit avec un ingrédient existant | [error-ingredient-already-exists.json](examples/valid/error-ingredient-already-exists.json) |
 
-### 3. Demander des recettes : `POST /api/recipes/generate`
+### 3. Profil mémorisé et allergènes (jalon 48h) : `GET /api/profile`, `PUT /api/profile`
+
+Le profil est une **ressource singleton** : il n'y a qu'un seul profil (pas de notion de compte
+utilisateur à ce stade). Au jalon 48h, il ne porte que la liste des allergènes déclarés ; au jalon
+72h, des champs facultatifs supplémentaires (régimes, goûts, nombre de couverts, temps de cuisson,
+équipement) s'y ajouteront par ajouts compatibles, sans renommer `allergens`.
+
+- `GET /api/profile` : lit le profil mémorisé. Réponse `200` : objet `Profile`. Si le profil n'a
+  jamais été renseigné, la liste `allergens` est vide (ce n'est pas une erreur). Exemple :
+  [profile-read-response.json](examples/valid/profile-read-response.json).
+- `PUT /api/profile` : remplace le profil mémorisé. Corps : objet `Profile`. **Remplacement
+  complet, jamais de fusion** : la liste envoyée remplace entièrement la liste précédente. Réponse
+  `200` : le `Profile` tel que mémorisé après remplacement. Exemples de requête :
+  [profile-valid-with-allergens.json](examples/valid/profile-valid-with-allergens.json),
+  [profile-empty.json](examples/valid/profile-empty.json) (liste vide = aucun allergène déclaré,
+  cas valide).
+
+`Profile`
+
+| Champ | Type | Obligatoire | Règle |
+|---|---|---|---|
+| `allergens` | string[] | oui | au plus 20 éléments (`maxItems`), chaque élément 50 caractères maximum (`maxLength`) |
+
+Erreur associée (format `ApiError` commun, voir section 4) :
+
+| Code | HTTP | Déclencheur | Exemple |
+|---|---|---|---|
+| `INVALID_REQUEST` | 400 | liste mal formée, plus de 20 éléments, ou élément de plus de 50 caractères (profil mémorisé non modifié en cas de refus) | [profile-too-many-allergens.json](examples/invalid/profile-too-many-allergens.json) |
+
+### 4. Demander des recettes : `POST /api/recipes/generate`
 
 - Corps de requête : objet vide `{}` au MVP1 (le garde-manger est celui connu du serveur ; ni préférences, ni demande libre). Exemple : [generate-request-valid.json](examples/valid/generate-request-valid.json).
 - Réponse `200` : objet `GenerateRecipesResponse`. Exemple : [generate-response-multiple-recipes.json](examples/valid/generate-response-multiple-recipes.json) (3 recettes complètes, avec un champ inconnu que le client ignore).
@@ -95,9 +124,9 @@ Tous les champs listés sont obligatoires, à l'exception de `id` (ajouté au 1.
 
 Énumération fermée : `g`, `kg`, `ml`, `l`, `tsp` (cuillère à café), `tbsp` (cuillère à soupe), `unit` (pièce : oeuf, oignon, etc.).
 
-### 4. Réponses d'erreur
+### 5. Réponses d'erreur
 
-Format commun `ApiError`, renvoyé par `POST /api/recipes/generate` ainsi que par le CRUD du garde-manger (section 2) :
+Format commun `ApiError`, renvoyé par `POST /api/recipes/generate`, par le CRUD du garde-manger (section 2) ainsi que par `PUT /api/profile` (section 3) :
 
 | Champ | Type | Obligatoire | Règle |
 |---|---|---|---|
@@ -122,7 +151,7 @@ L'interface se base sur `code` (stable) et affiche `message` ; elle ne doit pas 
 
 ## Périmètre MVP1 et extension
 
-Le contrat ne couvre que la lecture du garde-manger, la demande de génération (corps vide) et la réception des recettes, plus les trois erreurs. Profil, préférences, demande libre et comptes sont hors périmètre et n'apparaissent dans aucun schéma.
+Le contrat ne couvre que la lecture du garde-manger, la demande de génération (corps vide) et la réception des recettes, plus les trois erreurs du MVP1. Préférences, demande libre et comptes sont hors périmètre et n'apparaissent dans aucun schéma. Le profil mémorisé (allergènes) rejoint le contrat au jalon 48h (section 3) ; les champs facultatifs supplémentaires du profil (régimes, goûts, couverts, temps de cuisson, équipement) sont prévus au jalon 72h.
 
 Les ajouts futurs se font par **champs facultatifs** (par exemple dans le corps de `POST /api/recipes/generate`), via une version compatible (MINOR) du contrat, donc sans casser un client existant.
 

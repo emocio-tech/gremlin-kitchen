@@ -142,5 +142,29 @@
     "schema": "ApiError",
     "valid": true,
     "violatedRule": null
+  },
+  {
+    "file": "valid/profile-empty.json",
+    "schema": "Profile",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/profile-valid-with-allergens.json",
+    "schema": "Profile",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/profile-read-response.json",
+    "schema": "Profile",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "invalid/profile-too-many-allergens.json",
+    "schema": "Profile",
+    "valid": false,
+    "violatedRule": "Profile.allergens must contain at most 20 items (maxItems)"
   }
 ]
