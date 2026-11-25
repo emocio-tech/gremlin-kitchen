@@ -4,9 +4,9 @@ Backend Spring Boot (voir `CLAUDE.md` à la racine pour les commandes de build/l
 
 ## Génération de recettes par LLM (feature 004)
 
-La génération de recettes interroge un modèle de langage (Nova Lite a priori, non définitif) via
-une interface dédiée (`com.gremlinkitchen.backend.service.RecipeGenerator`), configurée hors
-du code et sans jamais versionner de secret (voir `specs/004-recipe-generation/`).
+La génération de recettes interroge un modèle de langage via une interface dédiée
+(`com.gremlinkitchen.backend.service.RecipeGenerator`), configurée hors du code et sans jamais
+versionner de secret (voir `specs/004-recipe-generation/`).
 
 ### Obtenir et placer la clé d'accès
 
@@ -33,10 +33,10 @@ Le fournisseur (`base-url`) et le modèle sont des propriétés non secrètes, d
 ```properties
 spring.ai.openai.api-key=${LLM_PROXY_API_KEY:unset}
 spring.ai.openai.base-url=https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1
-spring.ai.openai.chat.options.model=nova-lite
+spring.ai.openai.chat.options.model=nova-2-lite
 ```
 
-Changer de modèle (ex. `nova-pro`, `nova-2-lite`) ne demande qu'une modification de
+Changer de modèle (ex. `nova-pro`, `nova-lite`) ne demande qu'une modification de
 `spring.ai.openai.chat.options.model` — `GET /v1/models` sur le proxy liste les modèles
 actuellement exposés. Aucune modification de code n'est nécessaire (principe II de la
 constitution : l'appel au modèle passe toujours par l'interface `RecipeGenerator`) ; seul un

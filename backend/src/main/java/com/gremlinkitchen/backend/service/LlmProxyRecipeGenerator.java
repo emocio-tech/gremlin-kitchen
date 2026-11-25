@@ -23,7 +23,7 @@ import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 
 /**
- * Production {@link RecipeGenerator}: queries Nova Lite through the project's internal LLM proxy
+ * Production {@link RecipeGenerator}: queries the configured model through the project's internal LLM proxy
  * (OpenAI-compatible, Spring AI {@link ChatClient}, see research.md). Any technical failure (network,
  * timeout, provider rejection) is translated into a {@link RawGenerationResult.Failure}, never
  * rethrown, per contracts/recipe-generator-interface.md.
