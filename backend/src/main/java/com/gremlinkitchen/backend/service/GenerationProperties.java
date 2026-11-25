@@ -27,18 +27,26 @@ public record GenerationProperties(
     private static final List<String> DEFAULT_TOLERATED_BASE_INGREDIENTS = List.of("eau", "sel", "poivre", "huile");
 
     public GenerationProperties {
-        maxAttempts = maxAttempts == null ? DEFAULT_MAX_ATTEMPTS : maxAttempts;
-        timeoutSeconds = timeoutSeconds == null ? DEFAULT_TIMEOUT_SECONDS : timeoutSeconds;
-        maxGenerationsPerPeriod = maxGenerationsPerPeriod == null
-                ? DEFAULT_MAX_GENERATIONS_PER_PERIOD
-                : maxGenerationsPerPeriod;
-        int requested = recipesPerRequest == null ? DEFAULT_RECIPES_PER_REQUEST : recipesPerRequest;
+        maxAttempts = requireAtLeastOne("generation.max-attempts", maxAttempts, DEFAULT_MAX_ATTEMPTS);
+        timeoutSeconds = requireAtLeastOne("generation.timeout-seconds", timeoutSeconds, DEFAULT_TIMEOUT_SECONDS);
+        maxGenerationsPerPeriod = requireAtLeastOne(
+                "generation.max-generations-per-period", maxGenerationsPerPeriod, DEFAULT_MAX_GENERATIONS_PER_PERIOD);
+        int requested = requireAtLeastOne("generation.recipes-per-request", recipesPerRequest, DEFAULT_RECIPES_PER_REQUEST);
         recipesPerRequest = Math.min(requested, CONTRACT_MAX_RECIPES);
-        candidateRecipesRequested = candidateRecipesRequested == null
-                ? DEFAULT_CANDIDATE_RECIPES_REQUESTED
-                : candidateRecipesRequested;
+        candidateRecipesRequested = requireAtLeastOne(
+                "generation.candidate-recipes-requested", candidateRecipesRequested, DEFAULT_CANDIDATE_RECIPES_REQUESTED);
         toleratedBaseIngredients = toleratedBaseIngredients == null
                 ? DEFAULT_TOLERATED_BASE_INGREDIENTS
                 : List.copyOf(toleratedBaseIngredients);
+    }
+
+    private static int requireAtLeastOne(String propertyKey, Integer value, int defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value < 1) {
+            throw new IllegalArgumentException(propertyKey + " must be >= 1 but was " + value);
+        }
+        return value;
     }
 }
