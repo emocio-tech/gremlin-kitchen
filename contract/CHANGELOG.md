@@ -24,6 +24,16 @@ Version `MAJOR.MINOR.PATCH`, portée par `info.version` dans `openapi.yaml`.
 
 ## Entrées
 
+## 1.1.0 : Gel du contrat 1.1.0 (jalon 48h) (2026-11-25)
+
+Statut : en relecture, non gelée.
+
+- Motif : extension du contrat MVP1 pour le jalon 48h (CRUD du garde-manger, profil allergènes/préférences, génération enrichie, autocomplétion).
+- Nature : compatible.
+- Parties impactées et adaptation attendue :
+  - Interface (Angular) : à compléter une fois les blocs CRUD/profil/envie rédigés (lots B/C/D).
+  - Serveur (Spring Boot) : à compléter une fois les blocs CRUD/profil/envie rédigés (lots B/C/D).
+
 ## 1.0.0 : gel du contrat MVP1 (2026-11-24)
 
 Statut : gelé le 2026-11-24, après relecture et approbation des trois développeurs.
