@@ -1,8 +1,11 @@
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PantryComponent } from './pantry.component';
 import { PantryStateService } from '../../services/pantry-state/pantry-state.service';
 import { PantryIngredient, PantryStatus } from '../../models/pantry/pantry.model';
+import { GENERATE_RECIPES_URL } from '../../../recipes/services/recipe-generation-api/recipe-generation-api.service';
 
 class FakePantryStateService {
   private readonly statusSignal = signal<PantryStatus>('loading');
@@ -35,7 +38,11 @@ describe('PantryComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [PantryComponent],
-      providers: [{ provide: PantryStateService, useValue: fakeState }],
+      providers: [
+        { provide: PantryStateService, useValue: fakeState },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
@@ -85,5 +92,125 @@ describe('PantryComponent', () => {
     expect(button.textContent).toContain('Réessayer');
     button.click();
     expect(fakeState.retry).toHaveBeenCalledTimes(1);
+  });
+
+  describe('recipe generation', () => {
+    const PANTRY = [{ name: 'Œufs', quantity: 12, unit: 'unit' }] as const;
+    const RECIPES_BODY = {
+      recipes: [
+        {
+          title: 'Omelette',
+          servings: 2,
+          prepTimeMinutes: 5,
+          cookTimeMinutes: 5,
+          ingredients: [{ name: 'œufs', quantity: 4, unit: 'unit' }],
+          steps: ['Battre les œufs', 'Cuire'],
+        },
+      ],
+    };
+
+    async function renderWithGenerateButton() {
+      const fixture = TestBed.createComponent(PantryComponent);
+      await fixture.whenStable();
+      const compiled = fixture.nativeElement as HTMLElement;
+      const button = () =>
+        compiled.querySelector('app-recipe-generation-panel button') as HTMLButtonElement;
+      return { fixture, compiled, button };
+    }
+
+    it('should display the generate button below the pantry table', async () => {
+      fakeState.setState('loaded', [...PANTRY]);
+
+      const { compiled, button } = await renderWithGenerateButton();
+
+      expect(button().textContent).toContain('Générer des recettes');
+      const table = compiled.querySelector('table') as HTMLElement;
+      expect(
+        table.compareDocumentPosition(button()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('should call the API once and display the recipes after a click', async () => {
+      fakeState.setState('loaded', [...PANTRY]);
+      const http = TestBed.inject(HttpTestingController);
+      const { fixture, compiled, button } = await renderWithGenerateButton();
+
+      button().click();
+      await fixture.whenStable();
+      http.expectOne(GENERATE_RECIPES_URL).flush(RECIPES_BODY);
+      await fixture.whenStable();
+
+      expect(compiled.querySelector('app-recipe-card h3')?.textContent).toContain('Omelette');
+    });
+
+    it('should send a single request on a quick double click and disable the button', async () => {
+      fakeState.setState('loaded', [...PANTRY]);
+      const http = TestBed.inject(HttpTestingController);
+      const { fixture, compiled, button } = await renderWithGenerateButton();
+
+      button().click();
+      button().click();
+      await fixture.whenStable();
+
+      http.expectOne(GENERATE_RECIPES_URL);
+      expect(button().disabled).toBe(true);
+      expect(compiled.textContent).toContain('Génération en cours…');
+    });
+
+    it('should disable the button when the pantry is empty', async () => {
+      fakeState.setState('loaded', []);
+
+      const { compiled, button } = await renderWithGenerateButton();
+
+      expect(button().disabled).toBe(true);
+      expect(compiled.textContent).toContain('Votre garde-manger est vide : ajoutez');
+    });
+
+    it('should disable the button when the pantry failed to load', async () => {
+      fakeState.setState('error');
+
+      const { compiled, button } = await renderWithGenerateButton();
+
+      expect(button().disabled).toBe(true);
+      expect(compiled.textContent).toContain("Le garde-manger n'a pas pu être chargé");
+    });
+
+    it('should show a service unavailable alert then recover on retry', async () => {
+      fakeState.setState('loaded', [...PANTRY]);
+      const http = TestBed.inject(HttpTestingController);
+      const { fixture, compiled, button } = await renderWithGenerateButton();
+
+      button().click();
+      await fixture.whenStable();
+      http
+        .expectOne(GENERATE_RECIPES_URL)
+        .flush({ code: 'SERVICE_UNAVAILABLE', message: 'x' }, { status: 503, statusText: 'x' });
+      await fixture.whenStable();
+      expect(compiled.querySelector('[role="alert"]')?.textContent).toContain('indisponible');
+      expect(button().disabled).toBe(false);
+
+      button().click();
+      await fixture.whenStable();
+      http.expectOne(GENERATE_RECIPES_URL).flush(RECIPES_BODY);
+      await fixture.whenStable();
+
+      expect(compiled.querySelector('app-recipe-generation-panel [role="alert"]')).toBeNull();
+      expect(compiled.querySelector('app-recipe-card')).not.toBeNull();
+    });
+
+    it('should show the generic error without throwing on a non-conforming response', async () => {
+      fakeState.setState('loaded', [...PANTRY]);
+      const http = TestBed.inject(HttpTestingController);
+      const { fixture, compiled, button } = await renderWithGenerateButton();
+
+      button().click();
+      await fixture.whenStable();
+      http.expectOne(GENERATE_RECIPES_URL).flush({ recipes: [{ title: 1 }] });
+      await fixture.whenStable();
+
+      expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+        'Une erreur est survenue',
+      );
+    });
   });
 });

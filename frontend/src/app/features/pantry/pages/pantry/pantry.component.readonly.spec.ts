@@ -1,4 +1,6 @@
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PantryComponent } from './pantry.component';
 import { PantryStateService } from '../../services/pantry-state/pantry-state.service';
@@ -23,6 +25,13 @@ class FakePantryStateService {
 
 const EDITING_CONTROLS = 'input, textarea, select, button, [contenteditable], [role="button"]';
 
+/** The pantry itself is read-only; the recipe generation panel below it has its own button. */
+function pantryControls(root: HTMLElement, selector: string): Element[] {
+  return Array.from(root.querySelectorAll(selector)).filter(
+    (element) => !element.closest('app-recipe-generation-panel'),
+  );
+}
+
 describe('PantryComponent read-only (FR-008, SC-005)', () => {
   let fakeState: FakePantryStateService;
 
@@ -37,7 +46,11 @@ describe('PantryComponent read-only (FR-008, SC-005)', () => {
 
     await TestBed.configureTestingModule({
       imports: [PantryComponent],
-      providers: [{ provide: PantryStateService, useValue: fakeState }],
+      providers: [
+        { provide: PantryStateService, useValue: fakeState },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
@@ -50,7 +63,7 @@ describe('PantryComponent read-only (FR-008, SC-005)', () => {
     const compiled = await render();
 
     expect(compiled.querySelectorAll('tbody tr').length).toBe(2);
-    expect(compiled.querySelectorAll(EDITING_CONTROLS).length).toBe(0);
+    expect(pantryControls(compiled, EDITING_CONTROLS).length).toBe(0);
     expect(compiled.querySelector('a[href]')).toBeNull();
   });
 
@@ -60,7 +73,7 @@ describe('PantryComponent read-only (FR-008, SC-005)', () => {
     const compiled = await render();
 
     expect(compiled.querySelector('[role="status"]')).not.toBeNull();
-    expect(compiled.querySelectorAll(EDITING_CONTROLS).length).toBe(0);
+    expect(pantryControls(compiled, EDITING_CONTROLS).length).toBe(0);
   });
 
   it('should expose no editing control in the empty state', async () => {
@@ -69,7 +82,7 @@ describe('PantryComponent read-only (FR-008, SC-005)', () => {
     const compiled = await render();
 
     expect(compiled.textContent).toContain('Votre garde-manger est vide');
-    expect(compiled.querySelectorAll(EDITING_CONTROLS).length).toBe(0);
+    expect(pantryControls(compiled, EDITING_CONTROLS).length).toBe(0);
   });
 
   it('should expose only the retry button, and no input, in the error state', async () => {
@@ -77,9 +90,9 @@ describe('PantryComponent read-only (FR-008, SC-005)', () => {
 
     const compiled = await render();
 
-    const buttons = Array.from(compiled.querySelectorAll('button'));
+    const buttons = pantryControls(compiled, 'button');
     expect(buttons.length).toBe(1);
     expect(buttons[0].textContent?.trim()).toBe('Réessayer');
-    expect(compiled.querySelectorAll('input, textarea, select, [contenteditable]').length).toBe(0);
+    expect(pantryControls(compiled, 'input, textarea, select, [contenteditable]').length).toBe(0);
   });
 });

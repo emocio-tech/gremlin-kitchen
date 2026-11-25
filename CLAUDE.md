@@ -68,7 +68,11 @@ Inspiré de l'article « Best Practices for Architecting Large-Scale Angular App
 - **Dossiers** (`src/app/`) :
   - `core/` : services singletons, configuration globale, logique transverse. Chargé une seule fois, jamais importé ailleurs.
   - `shared/` : composants, pipes et directives réutilisables par plusieurs features (sans logique métier).
-  - `features/<feature>/` : code propre à la feature, réparti en sous-dossiers `pages/` (composants routables), `components/` (composants dumb), `services/`, `pipes/`, `models/`, avec un dossier par composant/service/pipe/modèle.
+  - `features/<feature>/` : code propre à la feature, découpé en trois sous-dossiers, chacun contenant **un dossier par élément** (ex. `components/recipe-card/recipe-card.component.ts`) :
+    - `pages/` : composants routables (point d'entrée des routes) ; ils injectent les services d'état et relient les composants.
+    - `components/` : composants « dumb » (entrées/sorties uniquement, aucun service injecté).
+    - `services/` : services de la feature (appels HTTP, état à signals, logique).
+    - Un sous-dossier n'est créé que s'il est utile (une feature sans page routable n'a pas de `pages/`).
   - `assets/` et `environments/` (configuration par environnement).
 - **Lazy loading** : chaque feature est chargée à la demande via `loadChildren` / `loadComponent` (jamais d'import eager d'une feature dans les routes racine).
 - **Architecture orientée services** : les composants ne font que le rendu et les interactions utilisateur (composants « dumb »). La logique métier et les appels HTTP vivent dans des services.
