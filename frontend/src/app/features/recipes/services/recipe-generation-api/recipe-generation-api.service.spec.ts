@@ -1,0 +1,169 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { firstValueFrom } from 'rxjs';
+import { GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import {
+  GENERATE_RECIPES_URL,
+  GENERATE_TIMEOUT_MS,
+  RecipeGenerationApiService,
+} from './recipe-generation-api.service';
+
+// `ng test` runs from frontend/: the contract examples live next to it.
+const EXAMPLES_DIR = resolve(process.cwd(), '..', 'contract', 'examples');
+
+function example(file: string): object {
+  return JSON.parse(readFileSync(join(EXAMPLES_DIR, file), 'utf8'));
+}
+
+describe('RecipeGenerationApiService', () => {
+  let service: RecipeGenerationApiService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [RecipeGenerationApiService, provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    service = TestBed.inject(RecipeGenerationApiService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  async function failureOf(promise: Promise<unknown>): Promise<GenerationError> {
+    try {
+      await promise;
+    } catch (error) {
+      return error as GenerationError;
+    }
+    throw new Error('Expected the observable to fail');
+  }
+
+  function expectFailure(status: number, body: object | string): Promise<GenerationError> {
+    const result = failureOf(firstValueFrom(service.generate()));
+    httpMock.expectOne(GENERATE_RECIPES_URL).flush(body, { status, statusText: 'error' });
+    return result;
+  }
+
+  it('should POST an empty object to the generate endpoint', async () => {
+    const result = firstValueFrom(service.generate());
+
+    const request = httpMock.expectOne(GENERATE_RECIPES_URL);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({});
+    request.flush(example('valid/generate-response-multiple-recipes.json'));
+    await result;
+  });
+
+  it('should emit the recipes of a valid response', async () => {
+    const result = firstValueFrom(service.generate());
+
+    httpMock
+      .expectOne(GENERATE_RECIPES_URL)
+      .flush(example('valid/generate-response-multiple-recipes.json'));
+
+    const recipes: readonly Recipe[] = await result;
+    expect(recipes.length).toBeGreaterThan(1);
+    expect(recipes[0].title).toEqual(expect.any(String));
+    expect(recipes[0].ingredients.length).toBeGreaterThan(0);
+  });
+
+  it('should fail with GENERATION_IMPOSSIBLE when a 200 response has no recipe', async () => {
+    const result = failureOf(firstValueFrom(service.generate()));
+
+    httpMock.expectOne(GENERATE_RECIPES_URL).flush({ recipes: [] });
+
+    expect(await result).toBe('GENERATION_IMPOSSIBLE');
+  });
+
+  it('should fail with UNKNOWN when a 200 response misses a required field', async () => {
+    const result = failureOf(firstValueFrom(service.generate()));
+
+    httpMock
+      .expectOne(GENERATE_RECIPES_URL)
+      .flush(example('invalid/recipe-missing-required-field.json'));
+
+    expect(await result).toBe('UNKNOWN');
+  });
+
+  it('should fail with UNKNOWN when a 200 response body is not a recipe list', async () => {
+    const result = failureOf(firstValueFrom(service.generate()));
+
+    httpMock.expectOne(GENERATE_RECIPES_URL).flush({ foo: 'bar' });
+
+    expect(await result).toBe('UNKNOWN');
+  });
+
+  it('should fail with UNKNOWN when a 200 response body is not valid JSON', async () => {
+    const text = readFileSync(join(EXAMPLES_DIR, 'invalid', 'not-json.txt'), 'utf8');
+    const result = failureOf(firstValueFrom(service.generate()));
+
+    httpMock.expectOne(GENERATE_RECIPES_URL).flush(text);
+
+    expect(await result).toBe('UNKNOWN');
+  });
+
+  it('should fail with GENERATION_IMPOSSIBLE on a 422 with that code', async () => {
+    expect(await expectFailure(422, example('valid/error-generation-impossible.json'))).toBe(
+      'GENERATION_IMPOSSIBLE',
+    );
+  });
+
+  it('should fail with MODEL_RESPONSE_INVALID on a 502 with that code', async () => {
+    expect(await expectFailure(502, example('valid/error-model-response-invalid.json'))).toBe(
+      'MODEL_RESPONSE_INVALID',
+    );
+  });
+
+  it('should fail with SERVICE_UNAVAILABLE on a 503 with that code', async () => {
+    expect(await expectFailure(503, example('valid/error-service-unavailable.json'))).toBe(
+      'SERVICE_UNAVAILABLE',
+    );
+  });
+
+  it('should fail with SERVICE_UNAVAILABLE on a 503 without a valid body', async () => {
+    expect(await expectFailure(503, 'Service Unavailable')).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('should fail with UNKNOWN on a 422 with an unknown code', async () => {
+    expect(await expectFailure(422, example('invalid/error-unknown-code.json'))).toBe('UNKNOWN');
+  });
+
+  it('should fail with UNKNOWN on a 500', async () => {
+    expect(await expectFailure(500, { code: 'SERVICE_UNAVAILABLE' })).toBe('UNKNOWN');
+  });
+
+  it('should fail with SERVICE_UNAVAILABLE when the server is unreachable', async () => {
+    const result = failureOf(firstValueFrom(service.generate()));
+
+    httpMock.expectOne(GENERATE_RECIPES_URL).error(new ProgressEvent('error'));
+
+    expect(await result).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('should fail with SERVICE_UNAVAILABLE when the server does not respond within the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const result = failureOf(firstValueFrom(service.generate()));
+
+      httpMock.expectOne(GENERATE_RECIPES_URL);
+      await vi.advanceTimersByTimeAsync(GENERATE_TIMEOUT_MS + 1);
+
+      expect(await result).toBe('SERVICE_UNAVAILABLE');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should never expose the backend message', async () => {
+    const error = await expectFailure(422, example('valid/error-generation-impossible.json'));
+
+    expect(typeof error).toBe('string');
+    expect(error).not.toContain('garde-manger');
+  });
+});

@@ -1,0 +1,46 @@
+<main class="pantry">
+  <h1>Mon garde-manger</h1>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="pantry-message" role="status">Chargement de votre garde-manger…</p>
+    }
+    @case ('error') {
+      <div class="pantry-message pantry-message--error" role="alert">
+        <p>Impossible de charger votre garde-manger.</p>
+        <button type="button" (click)="retry()">Réessayer</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (isEmpty()) {
+        <p class="pantry-message">Votre garde-manger est vide</p>
+      } @else {
+        <p class="pantry-count">{{ count() }} {{ count() > 1 ? 'ingrédients' : 'ingrédient' }}</p>
+        <table class="pantry-table">
+          <thead>
+            <tr>
+              <th scope="col">Ingrédient</th>
+              <th scope="col">Quantité</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ingredient of ingredients(); track ingredient.name) {
+              <tr>
+                <td>{{ ingredient.name }}</td>
+                <td>{{ ingredient | ingredientQuantity }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+
+  <app-recipe-generation-panel
+    [pantryStatus]="pantryAvailability()"
+    [status]="generationStatus()"
+    [recipes]="generatedRecipes()"
+    [error]="generationError()"
+    (generateRequested)="generateRecipes()"
+  />
+</main>

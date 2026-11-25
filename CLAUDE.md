@@ -19,7 +19,7 @@ Le squelette technique (backend Spring Boot + frontend Angular) est en place : v
 - Build : `ng build`
 - Lancement : `ng serve` → `http://localhost:4200`
 - Tests (suite complète) : `ng test --watch=false`
-- Test seul : `ng test --watch=false --include=chemin/vers/le.spec.ts` (ex. `ng test --watch=false --include=src/app/features/home/home.component.spec.ts`). **Attention** : `npx vitest run <chemin>` ne fonctionne pas directement avec le builder `@angular/build:unit-test` d'Angular 22 (erreur `describe is not defined`, car Vitest doit être invoqué via le builder CLI qui injecte sa config et les globals de test) — toujours passer par `ng test --include=...`.
+- Test seul : `ng test --watch=false --include=chemin/vers/le.spec.ts` (ex. `ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts`). **Attention** : `npx vitest run <chemin>` ne fonctionne pas directement avec le builder `@angular/build:unit-test` d'Angular 22 (erreur `describe is not defined`, car Vitest doit être invoqué via le builder CLI qui injecte sa config et les globals de test) — toujours passer par `ng test --include=...`.
 
 Aucune commande de lint n'est encore outillée (pas de `ng lint`/ESLint ni Checkstyle configurés à ce stade).
 
@@ -43,6 +43,22 @@ Contraintes d'architecture à garder en tête :
 
 - Tous les noms (variables, méthodes, classes, tests) sont en **anglais**.
 - Back (Java / Spring Boot) : respecter les principes du **Clean Code** (noms explicites, fonctions courtes, une seule responsabilité) et les bonnes pratiques d'**Effective Java** (3e édition, Joshua Bloch).
+- Back, architecture **MVC par couche** : sous `com.gremlinkitchen.backend`, un package par couche, partagé par toutes les fonctionnalités. Les tests miroitent ce découpage.
+  - `controller/` : contrôleurs REST (package-private, seul Spring les appelle).
+  - `service/` : logique métier (`public`, injectée par les contrôleurs et les autres services).
+  - `repository/` : accès aux données (Spring Data).
+  - `model/` : entités JPA et types du domaine (enums…).
+  - `dto/` : objets exposés par l'API (contrat `contract/openapi.yaml`).
+  - Ne rendre `public` que ce qui traverse une frontière de package (Effective Java, item 15).
+
+  **Règle impérative, à ne jamais contourner** : chaque nouvelle fonctionnalité rejoint les couches
+  partagées existantes (`controller/`, `service/`, `repository/`, `model/`, `dto/`). Il est
+  **interdit** de créer un package dédié à une fonctionnalité qui duplique ces couches (par exemple
+  `nomdelafeature/`, `nomdelafeature/model`, `nomdelafeature/service`…) : c'est une violation de
+  l'architecture MVC par couche de ce projet, même si cela isole mieux une fonctionnalité en
+  apparence. Avant d'ouvrir une pull request ou de considérer une tâche terminée, vérifier qu'aucune
+  classe n'a été ajoutée en dehors de ces cinq packages (hors classe de démarrage Spring Boot et
+  utilitaires de test transverses comme `contract/`).
 
 ### Front (Angular)
 
@@ -52,7 +68,11 @@ Inspiré de l'article « Best Practices for Architecting Large-Scale Angular App
 - **Dossiers** (`src/app/`) :
   - `core/` : services singletons, configuration globale, logique transverse. Chargé une seule fois, jamais importé ailleurs.
   - `shared/` : composants, pipes et directives réutilisables par plusieurs features (sans logique métier).
-  - `features/<feature>/` : composants, services et routes propres à la feature.
+  - `features/<feature>/` : code propre à la feature, découpé en trois sous-dossiers, chacun contenant **un dossier par élément** (ex. `components/recipe-card/recipe-card.component.ts`) :
+    - `pages/` : composants routables (point d'entrée des routes) ; ils injectent les services d'état et relient les composants.
+    - `components/` : composants « dumb » (entrées/sorties uniquement, aucun service injecté).
+    - `services/` : services de la feature (appels HTTP, état à signals, logique).
+    - Un sous-dossier n'est créé que s'il est utile (une feature sans page routable n'a pas de `pages/`).
   - `assets/` et `environments/` (configuration par environnement).
 - **Lazy loading** : chaque feature est chargée à la demande via `loadChildren` / `loadComponent` (jamais d'import eager d'une feature dans les routes racine).
 - **Architecture orientée services** : les composants ne font que le rendu et les interactions utilisateur (composants « dumb »). La logique métier et les appels HTTP vivent dans des services.
@@ -65,6 +85,14 @@ Inspiré de l'article « Best Practices for Architecting Large-Scale Angular App
   - Pour des états simples et locaux, `@Input()` / `@Output()` suffisent (pas de service d'état inutile).
 - **Performance** : tree shaking et compilation AOT (par défaut au build), lazy loading, et stratégie de préchargement (`PreloadAllModules`) à envisager après le chargement initial.
 - **Tests** : tests unitaires des composants, services et pipes ; tests d'intégration/e2e des parcours utilisateur ;
+
+**Règle impérative, à ne jamais contourner** : respecter strictement le découpage
+`core/` / `shared/` / `features/<feature>/` décrit ci-dessus pour toute nouvelle fonctionnalité.
+Ne pas mélanger logique métier et rendu dans un composant (les composants restent « dumb », la
+logique vit dans les services), ne pas créer de service d'état en dehors de la feature qu'il sert
+sans raison documentée, et ne pas importer une feature directement dans une autre pour contourner
+le lazy loading. Avant d'ouvrir une pull request ou de considérer une tâche terminée, vérifier que
+l'arborescence créée respecte cette organisation.
 
 ## Gestion de versions
 

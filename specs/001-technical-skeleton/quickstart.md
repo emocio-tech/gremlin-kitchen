@@ -34,13 +34,14 @@ npm install
 ng serve
 ```
 
-**Résultat attendu** : ouvrir `http://localhost:4200` dans le navigateur affiche la page d'accueil
-Gremlin Kitchen avec l'état « serveur disponible » (Acceptance Scenario US1.2).
+**Résultat attendu** : ouvrir `http://localhost:4200/health` dans le navigateur affiche la page
+Gremlin Kitchen avec l'état « serveur disponible » (Acceptance Scenario US1.2). Depuis la
+feature 003, `http://localhost:4200` redirige vers `/pantry`.
 
 ## 3. Vérifier l'état « serveur indisponible »
 
 Arrêter le backend (`Ctrl+C` dans son terminal), laisser le frontend tourner, recharger
-`http://localhost:4200`.
+`http://localhost:4200/health`.
 
 **Résultat attendu** : la page reste affichée (pas d'écran vide ni de plantage) et bascule sur
 « serveur indisponible » en moins de 5 secondes (SC-006, Acceptance Scenario US1.3).
@@ -73,7 +74,7 @@ cd backend && ./mvnw test -Dtest=HealthControllerTest#returnsUpWhenServerIsHealt
 # Frontend : un seul fichier de spec (passer par le builder CLI, pas npx vitest run directement :
 # Angular 22 injecte sa config/ses globals de test via `ng test`, `npx vitest run` seul échoue
 # avec "describe is not defined")
-cd frontend && ng test --watch=false --include=src/app/features/home/home.component.spec.ts
+cd frontend && ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts
 ```
 
 **Résultat attendu** : seule la cible indiquée s'exécute et passe (Acceptance Scenario US2.3).

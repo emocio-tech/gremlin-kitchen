@@ -1,0 +1,22 @@
+<article class="recipe-card">
+  <h3 class="recipe-card-title">{{ recipe().title }}</h3>
+  <p class="recipe-card-meta">
+    <span>{{ recipe().servings }} {{ recipe().servings > 1 ? 'couverts' : 'couvert' }}</span>
+    <span>Préparation : {{ recipe().prepTimeMinutes }} min</span>
+    <span>Cuisson : {{ recipe().cookTimeMinutes }} min</span>
+  </p>
+
+  <h4>Ingrédients</h4>
+  <ul class="recipe-card-ingredients">
+    @for (ingredient of recipe().ingredients; track $index) {
+      <li>{{ ingredient | ingredientQuantity }} {{ ingredient.name }}</li>
+    }
+  </ul>
+
+  <h4>Étapes</h4>
+  <ol class="recipe-card-steps">
+    @for (step of recipe().steps; track $index) {
+      <li>{{ step }}</li>
+    }
+  </ol>
+</article>

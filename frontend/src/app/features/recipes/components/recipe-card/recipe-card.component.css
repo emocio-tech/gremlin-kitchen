@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.recipe-card {
+  padding: var(--space-4);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.recipe-card-title {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.recipe-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+  color: var(--color-green-dark);
+  font-weight: 600;
+}
+
+.recipe-card h4 {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.recipe-card-ingredients,
+.recipe-card-steps {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.recipe-card-steps li + li {
+  margin-top: var(--space-2);
+}

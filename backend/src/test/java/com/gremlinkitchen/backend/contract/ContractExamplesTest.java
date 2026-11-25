@@ -1,14 +1,10 @@
 package com.gremlinkitchen.backend.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.gremlinkitchen.backend.contract.ContractSchemas.EXAMPLES_DIR;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,18 +20,15 @@ import org.junit.jupiter.api.Test;
  */
 class ContractExamplesTest {
 
-    private static final Path CONTRACT_DIR = Path.of("..", "contract");
-    private static final Path EXAMPLES_DIR = CONTRACT_DIR.resolve("examples");
     private static final List<String> EXCHANGE_SCHEMAS =
             List.of("Pantry", "GenerateRecipesRequest", "GenerateRecipesResponse", "ApiError");
     private static final int MINIMUM_INVALID_EXAMPLES = 8;
 
     private final ObjectMapper jsonMapper = new ObjectMapper();
-    private final JsonSchemaFactory schemaFactory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
 
     @Test
     void everyExampleVerdictMatchesItsManifestEntry() throws IOException {
-        JsonNode components = readOpenApiComponents();
+        JsonNode components = ContractSchemas.readOpenApiComponents();
 
         List<String> mismatches = readManifest().stream()
                 .filter(entry -> isValid(entry, components) != entry.valid())
@@ -131,11 +124,6 @@ class ContractExamplesTest {
                 rule == null || rule.isNull() ? null : rule.asText());
     }
 
-    private JsonNode readOpenApiComponents() throws IOException {
-        JsonNode openApi = new YAMLMapper().readTree(CONTRACT_DIR.resolve("openapi.yaml").toFile());
-        return openApi.get("components");
-    }
-
     private boolean isValid(ManifestEntry entry, JsonNode components) {
         JsonNode example;
         try {
@@ -143,15 +131,7 @@ class ContractExamplesTest {
         } catch (IOException notJson) {
             return false;
         }
-        return schemaFor(entry.schema(), components).validate(example).isEmpty();
-    }
-
-    private JsonSchema schemaFor(String schemaName, JsonNode components) {
-        ObjectNode root = jsonMapper.createObjectNode();
-        root.put("$schema", "https://json-schema.org/draft/2020-12/schema");
-        root.put("$ref", "#/components/schemas/" + schemaName);
-        root.set("components", components);
-        return schemaFactory.getSchema(root);
+        return ContractSchemas.schemaFor(entry.schema(), components).validate(example).isEmpty();
     }
 
     private record ManifestEntry(String file, String schema, boolean valid, String violatedRule) {}
