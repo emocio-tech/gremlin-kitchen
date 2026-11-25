@@ -9,21 +9,42 @@
 
 ## Configuration locale de la clé
 
-1. Copier `.env.example` vers `.env` (ou `backend/src/main/resources/application-local.properties`
-   selon la convention retenue en implémentation) — ce fichier est ignoré par git.
+1. Copier `backend/.env.example` vers `backend/.env` (ignoré par git, cf. `.gitignore` à la racine).
 2. Renseigner :
    - `LLM_PROXY_API_KEY=<votre clé>`
-   - `spring.ai.openai.base-url=https://g3jnmn4dyf.eu-west-3.awsapprunner.com/v1`
-   - `spring.ai.openai.chat.options.model=nova-lite`
-3. Démarrer le backend (`./mvnw spring-boot:run` depuis `backend/`).
+3. Démarrer le backend (`./mvnw spring-boot:run` depuis `backend/`) : le fournisseur, le modèle et
+   le `base-url` sont déjà fixés (non secrets) dans `backend/src/main/resources/application.properties`.
 
 ## Scénario 1 — Génération réussie avec le vrai modèle (US1, SC-001)
 
 1. Démarrer le backend avec une clé valide configurée.
-2. Déclencher une demande de génération (`POST /api/recipes/generate`, contrat 002 figé en v1.0.0,
-   une fois `GenerationController` implémenté — ou via le bouton de la feature 005).
-3. **Attendu** : une réponse contenant une liste de recettes conformes au contrat (titre, couverts,
-   temps, ingrédients avec quantités, étapes), chacune réalisable avec le garde-manger de départ.
+2. Déclencher une demande de génération :
+
+   ```bash
+   curl -i -X POST http://localhost:8080/api/recipes/generate
+   ```
+
+3. **Attendu** : `200 OK` avec un corps conforme au contrat (`GenerateRecipesResponse`), par exemple :
+
+   ```json
+   {
+     "recipes": [
+       {
+         "title": "Omelette aux champignons et au fromage",
+         "servings": 2,
+         "prepTimeMinutes": 10,
+         "cookTimeMinutes": 8,
+         "ingredients": [
+           { "name": "œuf", "quantity": 4, "unit": "unit" },
+           { "name": "champignon de Paris", "quantity": 150, "unit": "g" }
+         ],
+         "steps": ["Émincer les champignons.", "Battre les œufs et cuire."]
+       }
+     ]
+   }
+   ```
+
+   1 à 3 recettes, chacune réalisable avec le garde-manger de départ (feature 003).
 
 ## Scénario 2 — Nouvelle tentative puis succès (US2, SC-005)
 
@@ -43,7 +64,18 @@
 
 1. Démarrer le backend sans `LLM_PROXY_API_KEY` (ou avec une valeur vide).
 2. **Attendu** : le backend démarre normalement, un message de journal signale l'absence de clé,
-   et toute demande de génération renvoie `SERVICE_UNAVAILABLE` sans appel réseau sortant.
+   et toute demande de génération renvoie `503` avec un corps `ApiError` :
+
+   ```bash
+   curl -i -X POST http://localhost:8080/api/recipes/generate
+   ```
+
+   ```json
+   {
+     "code": "SERVICE_UNAVAILABLE",
+     "message": "Le service est momentanément indisponible. Veuillez réessayer plus tard."
+   }
+   ```
 
 ## Scénario 5 — Recette incohérente écartée (US1, SC-003/SC-004)
 
