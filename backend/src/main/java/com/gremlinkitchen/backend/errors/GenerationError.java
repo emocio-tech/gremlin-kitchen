@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.model;
+package com.gremlinkitchen.backend.errors;
 
 import org.springframework.http.HttpStatus;
 

@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.ResultMatcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gremlinkitchen.backend.contract.ContractSchemas;
-import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeIngredient;

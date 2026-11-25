@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.model;
+package com.gremlinkitchen.backend.errors;
 
 /**
  * Low-level provider failure causes, translated by the orchestration service into the contract's

@@ -10,9 +10,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
-import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeValidationResult;

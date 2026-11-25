@@ -15,9 +15,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
-import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeIngredient;

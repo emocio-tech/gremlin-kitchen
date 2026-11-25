@@ -8,12 +8,17 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 
 import com.openai.errors.OpenAIServiceException;
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 
@@ -45,6 +50,8 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
             - un centilitre / des centilitres / cl -> ml (convertis la quantité : 1 cl = 10 ml)
             """;
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(LlmProxyRecipeGenerator.class);
+
     private final ChatClient chatClient;
     private final GenerationProperties properties;
 
@@ -57,16 +64,30 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
     public RawGenerationResult generate(PantryResponse pantry) {
         try {
             GeneratedRecipes generatedRecipes = callModelWithTimeout(pantry);
-            return new RawGenerationResult.Success(generatedRecipes.recipes());
+            return new RawGenerationResult.Success(generatedRecipes == null ? null : generatedRecipes.recipes());
         } catch (TimeoutException timeoutException) {
             return failure(ProviderErrorCause.TIMEOUT, timeoutException);
         } catch (ExecutionException executionException) {
             Throwable cause = executionException.getCause() != null ? executionException.getCause() : executionException;
+            if (isUnparsableModelOutput(cause)) {
+                LOGGER.warn("Model output could not be parsed as structured recipes: {}", technicalDetailOf(cause));
+                return new RawGenerationResult.Success(List.of());
+            }
             return failure(classifyCause(cause), cause);
         } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
             return failure(ProviderErrorCause.UNAVAILABLE, interruptedException);
         }
+    }
+
+    /** A parse failure means the model answered badly (retryable), not that the provider is unavailable. */
+    private boolean isUnparsableModelOutput(Throwable throwable) {
+        for (Throwable current = throwable; current != null; current = current.getCause()) {
+            if (current instanceof JsonProcessingException || current instanceof JacksonException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private GeneratedRecipes callModelWithTimeout(PantryResponse pantry)
