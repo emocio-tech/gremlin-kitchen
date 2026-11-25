@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
-import com.gremlinkitchen.backend.generation.model.RecipeValidationResult;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeIngredient;
+import com.gremlinkitchen.backend.model.RecipeValidationResult;
 import com.gremlinkitchen.backend.model.Unit;
 
 class PantryConsistencyCheckerTest {

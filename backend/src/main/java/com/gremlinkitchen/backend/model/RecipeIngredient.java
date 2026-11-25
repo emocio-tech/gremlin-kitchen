@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.model;
+package com.gremlinkitchen.backend.model;
 
 import java.math.BigDecimal;
 

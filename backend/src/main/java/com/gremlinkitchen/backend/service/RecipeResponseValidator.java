@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -7,14 +7,14 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
-import com.gremlinkitchen.backend.generation.model.RecipeValidationResult;
-import com.gremlinkitchen.backend.generation.model.RecipeValidationResult.RejectionReason;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeIngredient;
+import com.gremlinkitchen.backend.model.RecipeValidationResult;
+import com.gremlinkitchen.backend.model.RecipeValidationResult.RejectionReason;
 
 /**
  * Validates the structure of a {@link RawRecipe} returned by a
- * {@link com.gremlinkitchen.backend.generation.spi.RecipeGenerator}, independently of pantry
+ * {@link RecipeGenerator}, independently of pantry
  * consistency (see {@code PantryConsistencyChecker}). Rules come from data-model.md "Recette
  * candidate" and the frozen contract 002 (contract/openapi.yaml, schema Unit).
  */

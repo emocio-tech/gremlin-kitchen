@@ -1,10 +1,8 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import org.springframework.stereotype.Component;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.spi.PantryReader;
-import com.gremlinkitchen.backend.service.PantryService;
 
 /**
  * Real {@link PantryReader}, backed by the feature 003 {@link PantryService}. Feature 003 is

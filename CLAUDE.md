@@ -51,6 +51,15 @@ Contraintes d'architecture à garder en tête :
   - `dto/` : objets exposés par l'API (contrat `contract/openapi.yaml`).
   - Ne rendre `public` que ce qui traverse une frontière de package (Effective Java, item 15).
 
+  **Règle impérative, à ne jamais contourner** : chaque nouvelle fonctionnalité rejoint les couches
+  partagées existantes (`controller/`, `service/`, `repository/`, `model/`, `dto/`). Il est
+  **interdit** de créer un package dédié à une fonctionnalité qui duplique ces couches (par exemple
+  `nomdelafeature/`, `nomdelafeature/model`, `nomdelafeature/service`…) : c'est une violation de
+  l'architecture MVC par couche de ce projet, même si cela isole mieux une fonctionnalité en
+  apparence. Avant d'ouvrir une pull request ou de considérer une tâche terminée, vérifier qu'aucune
+  classe n'a été ajoutée en dehors de ces cinq packages (hors classe de démarrage Spring Boot et
+  utilitaires de test transverses comme `contract/`).
+
 ### Front (Angular)
 
 Inspiré de l'article « Best Practices for Architecting Large-Scale Angular Applications » (wslisam, Medium), adapté : l'état est géré par des services à base de **signals Angular**.
@@ -72,6 +81,14 @@ Inspiré de l'article « Best Practices for Architecting Large-Scale Angular App
   - Pour des états simples et locaux, `@Input()` / `@Output()` suffisent (pas de service d'état inutile).
 - **Performance** : tree shaking et compilation AOT (par défaut au build), lazy loading, et stratégie de préchargement (`PreloadAllModules`) à envisager après le chargement initial.
 - **Tests** : tests unitaires des composants, services et pipes ; tests d'intégration/e2e des parcours utilisateur ;
+
+**Règle impérative, à ne jamais contourner** : respecter strictement le découpage
+`core/` / `shared/` / `features/<feature>/` décrit ci-dessus pour toute nouvelle fonctionnalité.
+Ne pas mélanger logique métier et rendu dans un composant (les composants restent « dumb », la
+logique vit dans les services), ne pas créer de service d'état en dehors de la feature qu'il sert
+sans raison documentée, et ne pas importer une feature directement dans une autre pour contourner
+le lazy loading. Avant d'ouvrir une pull request ou de considérer une tâche terminée, vérifier que
+l'arborescence créée respecte cette organisation.
 
 ## Gestion de versions
 

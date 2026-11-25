@@ -8,7 +8,7 @@ d'orchestration de la génération et le composant qui parle au fournisseur rée
 ## Signature
 
 ```java
-package com.gremlinkitchen.backend.generation.spi;
+package com.gremlinkitchen.backend.service;
 
 public interface RecipeGenerator {
     RawGenerationResult generate(Pantry pantry);

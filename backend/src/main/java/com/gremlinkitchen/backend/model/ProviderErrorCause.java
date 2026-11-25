@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.spi;
+package com.gremlinkitchen.backend.model;
 
 /**
  * Low-level provider failure causes, translated by the orchestration service into the contract's

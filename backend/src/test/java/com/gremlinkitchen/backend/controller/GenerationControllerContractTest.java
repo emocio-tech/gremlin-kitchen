@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
@@ -19,8 +19,11 @@ import org.springframework.test.web.servlet.ResultMatcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gremlinkitchen.backend.contract.ContractSchemas;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
+import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.model.GenerationOutcome;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeIngredient;
+import com.gremlinkitchen.backend.service.GenerationService;
 
 /**
  * Verifies that {@link GenerationController}'s real HTTP bodies validate against the frozen

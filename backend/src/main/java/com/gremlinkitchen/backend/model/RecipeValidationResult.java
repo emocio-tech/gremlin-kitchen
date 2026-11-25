@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.model;
+package com.gremlinkitchen.backend.model;
 
 /**
  * Result of validating one {@link RawRecipe}, either structurally (RecipeResponseValidator) or

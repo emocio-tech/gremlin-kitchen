@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.llmproxy;
+package com.gremlinkitchen.backend.service;
 
 import java.util.List;
 import java.util.Locale;
@@ -13,11 +13,9 @@ import org.springframework.ai.chat.client.ChatClient;
 import com.openai.errors.OpenAIServiceException;
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.GenerationProperties;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.spi.ProviderErrorCause;
-import com.gremlinkitchen.backend.generation.spi.RawGenerationResult;
-import com.gremlinkitchen.backend.generation.spi.RecipeGenerator;
+import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.model.RawGenerationResult;
+import com.gremlinkitchen.backend.model.RawRecipe;
 
 /**
  * Production {@link RecipeGenerator}: queries Nova Lite through the project's internal LLM proxy
@@ -25,7 +23,7 @@ import com.gremlinkitchen.backend.generation.spi.RecipeGenerator;
  * timeout, provider rejection) is translated into a {@link RawGenerationResult.Failure}, never
  * rethrown, per contracts/recipe-generator-interface.md.
  */
-public final class LlmProxyRecipeGenerator implements RecipeGenerator {
+final class LlmProxyRecipeGenerator implements RecipeGenerator {
 
     private static final String SYSTEM_PROMPT = """
             Tu es un assistant culinaire. Tu réponds uniquement avec une structure JSON conforme au
@@ -50,7 +48,7 @@ public final class LlmProxyRecipeGenerator implements RecipeGenerator {
     private final ChatClient chatClient;
     private final GenerationProperties properties;
 
-    public LlmProxyRecipeGenerator(ChatClient.Builder chatClientBuilder, GenerationProperties properties) {
+    LlmProxyRecipeGenerator(ChatClient.Builder chatClientBuilder, GenerationProperties properties) {
         this.chatClient = chatClientBuilder.build();
         this.properties = properties;
     }

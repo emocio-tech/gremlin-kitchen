@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

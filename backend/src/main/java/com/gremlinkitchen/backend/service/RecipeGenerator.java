@@ -1,6 +1,7 @@
-package com.gremlinkitchen.backend.generation.spi;
+package com.gremlinkitchen.backend.service;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.model.RawGenerationResult;
 
 /**
  * Single entry point to a language model for recipe generation (constitution principle II: "LLM

@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.spi;
+package com.gremlinkitchen.backend.service;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
 

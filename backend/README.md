@@ -5,7 +5,7 @@ Backend Spring Boot (voir `CLAUDE.md` à la racine pour les commandes de build/l
 ## Génération de recettes par LLM (feature 004)
 
 La génération de recettes interroge un modèle de langage (Nova Lite a priori, non définitif) via
-une interface dédiée (`com.gremlinkitchen.backend.generation.spi.RecipeGenerator`), configurée hors
+une interface dédiée (`com.gremlinkitchen.backend.service.RecipeGenerator`), configurée hors
 du code et sans jamais versionner de secret (voir `specs/004-recipe-generation/`).
 
 ### Obtenir et placer la clé d'accès

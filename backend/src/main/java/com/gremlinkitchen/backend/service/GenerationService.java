@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -10,12 +10,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeValidationResult;
-import com.gremlinkitchen.backend.generation.spi.PantryReader;
-import com.gremlinkitchen.backend.generation.spi.ProviderErrorCause;
-import com.gremlinkitchen.backend.generation.spi.RawGenerationResult;
-import com.gremlinkitchen.backend.generation.spi.RecipeGenerator;
+import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.model.GenerationOutcome;
+import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.model.RawGenerationResult;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeValidationResult;
 
 /**
  * Orchestrates recipe generation: reads the pantry, calls the configured {@link RecipeGenerator},

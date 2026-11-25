@@ -1,11 +1,9 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.model;
 
 import java.util.List;
 
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-
 /**
- * Result of {@link GenerationService#generate()}: either 1 to 3 accepted recipes, or one of the
+ * Result of {@link com.gremlinkitchen.backend.service.GenerationService#generate()}: either 1 to 3 accepted recipes, or one of the
  * three contract errors (data-model.md "Réponse de génération" / "Erreur de génération").
  */
 public sealed interface GenerationOutcome {

@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation.llmproxy;
+package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,13 +17,12 @@ import org.springframework.ai.chat.client.ChatClient;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.GenerationProperties;
-import com.gremlinkitchen.backend.generation.llmproxy.LlmProxyRecipeGenerator.GeneratedRecipes;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
-import com.gremlinkitchen.backend.generation.spi.ProviderErrorCause;
-import com.gremlinkitchen.backend.generation.spi.RawGenerationResult;
+import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.model.RawGenerationResult;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeIngredient;
 import com.gremlinkitchen.backend.model.Unit;
+import com.gremlinkitchen.backend.service.LlmProxyRecipeGenerator.GeneratedRecipes;
 
 @ExtendWith(MockitoExtension.class)
 class LlmProxyRecipeGeneratorTest {

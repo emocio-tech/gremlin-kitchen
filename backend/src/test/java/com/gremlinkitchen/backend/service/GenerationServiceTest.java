@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,12 +15,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeIngredient;
-import com.gremlinkitchen.backend.generation.spi.PantryReader;
-import com.gremlinkitchen.backend.generation.spi.ProviderErrorCause;
-import com.gremlinkitchen.backend.generation.spi.RawGenerationResult;
-import com.gremlinkitchen.backend.generation.spi.RecipeGenerator;
+import com.gremlinkitchen.backend.model.GenerationError;
+import com.gremlinkitchen.backend.model.GenerationOutcome;
+import com.gremlinkitchen.backend.model.ProviderErrorCause;
+import com.gremlinkitchen.backend.model.RawGenerationResult;
+import com.gremlinkitchen.backend.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RecipeIngredient;
 import com.gremlinkitchen.backend.model.Unit;
 
 /**

@@ -2,7 +2,7 @@ package com.gremlinkitchen.backend.dto;
 
 import java.util.List;
 
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
+import com.gremlinkitchen.backend.model.RawRecipe;
 
 /**
  * Body of {@code POST /api/recipes/generate} on success: 1 to 3 recipes accepted by the generation

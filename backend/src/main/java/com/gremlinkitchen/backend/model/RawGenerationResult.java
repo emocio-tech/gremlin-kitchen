@@ -1,11 +1,9 @@
-package com.gremlinkitchen.backend.generation.spi;
+package com.gremlinkitchen.backend.model;
 
 import java.util.List;
 
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-
 /**
- * Outcome of one {@link RecipeGenerator#generate} call: either a raw (not yet validated) list of
+ * Outcome of one {@link com.gremlinkitchen.backend.service.RecipeGenerator#generate} call: either a raw (not yet validated) list of
  * candidate recipes, or an explicit technical failure. See contracts/recipe-generator-interface.md.
  */
 public sealed interface RawGenerationResult {

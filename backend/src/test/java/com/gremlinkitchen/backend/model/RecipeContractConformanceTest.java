@@ -1,4 +1,4 @@
-package com.gremlinkitchen.backend.generation;
+package com.gremlinkitchen.backend.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,8 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gremlinkitchen.backend.contract.ContractSchemas;
-import com.gremlinkitchen.backend.generation.model.RawRecipe;
-import com.gremlinkitchen.backend.generation.model.RecipeValidationResult;
+import com.gremlinkitchen.backend.service.RecipeResponseValidator;
 
 /**
  * Verifies that recipe generation stays conformant to the frozen contract (contract/openapi.yaml
@@ -22,7 +21,7 @@ import com.gremlinkitchen.backend.generation.model.RecipeValidationResult;
  * and the schema helpers already used by {@link com.gremlinkitchen.backend.contract.ContractExamplesTest}
  * (DRY): T022b.
  */
-class ContractConformanceTest {
+class RecipeContractConformanceTest {
 
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
     private static final RecipeResponseValidator VALIDATOR = new RecipeResponseValidator();
