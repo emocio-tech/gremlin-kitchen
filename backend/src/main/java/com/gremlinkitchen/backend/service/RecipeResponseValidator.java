@@ -28,14 +28,28 @@ public class RecipeResponseValidator {
     private static final Set<String> ALLOWED_UNITS = Set.of("g", "kg", "ml", "l", "tsp", "tbsp", "unit");
 
     public RecipeValidationResult validateStructure(RawRecipe recipe) {
-        if (isStructurallyValid(recipe)) {
-            return RecipeValidationResult.accepted(recipe);
+        if (recipe != null && isStructurallyValid(recipe)) {
+            return RecipeValidationResult.accepted(normalizeUnits(recipe));
         }
         return RecipeValidationResult.rejected(RejectionReason.INVALID_STRUCTURE);
     }
 
     public boolean isResponseGloballyInvalid(List<RecipeValidationResult> validationResults) {
         return validationResults.stream().noneMatch(RecipeValidationResult::isAccepted);
+    }
+
+    private RawRecipe normalizeUnits(RawRecipe recipe) {
+        List<RecipeIngredient> normalizedIngredients = recipe.ingredients().stream()
+                .map(ingredient -> new RecipeIngredient(
+                        ingredient.name(), ingredient.quantity(), ingredient.unit().toLowerCase(Locale.ROOT)))
+                .toList();
+        return new RawRecipe(
+                recipe.title(),
+                recipe.servings(),
+                recipe.prepTimeMinutes(),
+                recipe.cookTimeMinutes(),
+                normalizedIngredients,
+                recipe.steps());
     }
 
     private boolean isStructurallyValid(RawRecipe recipe) {
@@ -68,7 +82,8 @@ public class RecipeResponseValidator {
     }
 
     private boolean isValidIngredient(RecipeIngredient ingredient) {
-        return ingredient.name() != null
+        return ingredient != null
+                && ingredient.name() != null
                 && !ingredient.name().isBlank()
                 && hasPositiveQuantity(ingredient.quantity())
                 && isAllowedUnit(ingredient.unit());
