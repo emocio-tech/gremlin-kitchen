@@ -2,8 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { PANTRY_TIMEOUT_MS, PANTRY_URL, PantryApiService } from './pantry-api.service';
+import { API_BASE_URL } from '../../../../core/config/api-base-url';
+import { PANTRY_TIMEOUT_MS, PANTRY_PATH, PantryApiService } from './pantry-api.service';
 import { PantryResponse } from '../../models/pantry/pantry.model';
+
+const BASE = 'http://localhost:8080';
 
 describe('PantryApiService', () => {
   let service: PantryApiService;
@@ -28,7 +31,7 @@ describe('PantryApiService', () => {
     };
     const result = firstValueFrom(service.getPantry());
 
-    const request = httpMock.expectOne(PANTRY_URL);
+    const request = httpMock.expectOne(`${BASE}${PANTRY_PATH}`);
     expect(request.request.method).toBe('GET');
     request.flush(body);
 
@@ -39,7 +42,7 @@ describe('PantryApiService', () => {
     const result = firstValueFrom(service.getPantry());
     const assertion = expect(result).rejects.toBeDefined();
 
-    httpMock.expectOne(PANTRY_URL).error(new ProgressEvent('error'));
+    httpMock.expectOne(`${BASE}${PANTRY_PATH}`).error(new ProgressEvent('error'));
 
     await assertion;
   });
@@ -48,7 +51,7 @@ describe('PantryApiService', () => {
     const result = firstValueFrom(service.getPantry());
     const assertion = expect(result).rejects.toBeDefined();
 
-    httpMock.expectOne(PANTRY_URL).flush('error', { status: 500, statusText: 'Server Error' });
+    httpMock.expectOne(`${BASE}${PANTRY_PATH}`).flush('error', { status: 500, statusText: 'Server Error' });
 
     await assertion;
   });
@@ -58,10 +61,31 @@ describe('PantryApiService', () => {
     const result = firstValueFrom(service.getPantry());
     const assertion = expect(result).rejects.toBeDefined();
 
-    httpMock.expectOne(PANTRY_URL);
+    httpMock.expectOne(`${BASE}${PANTRY_PATH}`);
     await vi.advanceTimersByTimeAsync(PANTRY_TIMEOUT_MS + 1);
 
     await assertion;
     vi.useRealTimers();
+  });
+
+  it('should call the overridden API base URL when API_BASE_URL is provided', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: 'http://example.test' },
+      ],
+    });
+    const overriddenService = TestBed.inject(PantryApiService);
+    const overriddenMock = TestBed.inject(HttpTestingController);
+
+    const result = firstValueFrom(overriddenService.getPantry());
+
+    overriddenMock
+      .expectOne(`http://example.test${PANTRY_PATH}`)
+      .flush({ ingredients: [] });
+    expect(await result).toEqual({ ingredients: [] });
+    overriddenMock.verify();
   });
 });

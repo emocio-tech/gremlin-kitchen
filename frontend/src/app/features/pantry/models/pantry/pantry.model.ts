@@ -1,4 +1,4 @@
-export type Unit = 'g' | 'kg' | 'ml' | 'l' | 'tsp' | 'tbsp' | 'unit';
+import type { Unit } from '../../../../core/contract/recipe.models';
 
 export interface PantryIngredient {
   readonly name: string;

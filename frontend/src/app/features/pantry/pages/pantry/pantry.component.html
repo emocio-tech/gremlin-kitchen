@@ -3,13 +3,10 @@
 
   @switch (status()) {
     @case ('loading') {
-      <p class="pantry-message" role="status">Chargement de votre garde-manger…</p>
+      <app-loading-indicator label="Chargement de votre garde-manger…" />
     }
     @case ('error') {
-      <div class="pantry-message pantry-message--error" role="alert">
-        <p>Impossible de charger votre garde-manger.</p>
-        <button type="button" (click)="retry()">Réessayer</button>
-      </div>
+      <app-error-message message="Impossible de charger votre garde-manger." (retry)="retry()" />
     }
     @case ('loaded') {
       @if (isEmpty()) {
@@ -35,12 +32,4 @@
       }
     }
   }
-
-  <app-recipe-generation-panel
-    [pantryStatus]="pantryAvailability()"
-    [status]="generationStatus()"
-    [recipes]="generatedRecipes()"
-    [error]="generationError()"
-    (generateRequested)="generateRecipes()"
-  />
 </main>
