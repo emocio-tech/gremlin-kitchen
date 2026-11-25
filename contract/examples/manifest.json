@@ -88,5 +88,59 @@
     "schema": "ApiError",
     "valid": false,
     "violatedRule": "ApiError.code must be one of GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE"
+  },
+  {
+    "file": "valid/ingredient-create-request-valid.json",
+    "schema": "IngredientCreateRequest",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/ingredient-update-request-valid.json",
+    "schema": "IngredientUpdateRequest",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/ingredient-with-id.json",
+    "schema": "Ingredient",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "invalid/ingredient-create-empty-name.json",
+    "schema": "IngredientCreateRequest",
+    "valid": false,
+    "violatedRule": "IngredientCreateRequest.name is required (minLength 1)"
+  },
+  {
+    "file": "invalid/ingredient-create-non-positive-quantity.json",
+    "schema": "IngredientCreateRequest",
+    "valid": false,
+    "violatedRule": "IngredientCreateRequest.quantity must be > 0"
+  },
+  {
+    "file": "invalid/ingredient-create-unknown-unit.json",
+    "schema": "IngredientCreateRequest",
+    "valid": false,
+    "violatedRule": "IngredientCreateRequest.unit must be one of the known Unit values"
+  },
+  {
+    "file": "valid/error-ingredient-not-found.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/error-ingredient-already-exists.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
+  },
+  {
+    "file": "valid/error-invalid-request.json",
+    "schema": "ApiError",
+    "valid": true,
+    "violatedRule": null
   }
 ]

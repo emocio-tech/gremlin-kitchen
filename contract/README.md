@@ -9,7 +9,7 @@ Contrat entre l'interface (Angular) et le serveur (Spring Boot). Il est la sourc
 
 Convention : noms de champs en anglais (camelCase), corps en JSON UTF-8 (les accents sont acceptés tels quels). Un client ignore les champs inconnus des réponses.
 
-## Les 3 échanges
+## Les échanges
 
 ### 1. Lire le garde-manger : `GET /api/pantry`
 
@@ -20,7 +20,44 @@ Convention : noms de champs en anglais (camelCase), corps en JSON UTF-8 (les acc
 |---|---|---|---|
 | `ingredients` | `Ingredient[]` | oui | peut être vide |
 
-### 2. Demander des recettes : `POST /api/recipes/generate`
+### 2. CRUD du garde-manger (jalon 48h)
+
+Le garde-manger n'est plus seulement lu : il peut aussi être modifié. Chaque ingrédient du
+garde-manger possède désormais un champ `id` facultatif (chaîne), renvoyé par le serveur et ignoré
+par un client 1.0.0.
+
+- `POST /api/pantry/ingredients` : ajoute un ingrédient. Corps : objet `IngredientCreateRequest`.
+  Réponse `200` : l'`Ingredient` créé (avec son `id`). Exemple de requête :
+  [ingredient-create-request-valid.json](examples/valid/ingredient-create-request-valid.json).
+  Exemple d'ingrédient avec `id` : [ingredient-with-id.json](examples/valid/ingredient-with-id.json).
+- `PUT /api/pantry/ingredients/{id}` : remplace un ingrédient existant (identifié par `id` dans
+  l'URL). Corps : objet `IngredientUpdateRequest`. Réponse `200` : l'`Ingredient` mis à jour.
+  Exemple de requête : [ingredient-update-request-valid.json](examples/valid/ingredient-update-request-valid.json).
+- `DELETE /api/pantry/ingredients/{id}` : supprime un ingrédient existant. Réponse `204`, sans
+  corps.
+
+`IngredientCreateRequest` / `IngredientUpdateRequest` (même forme pour les deux) :
+
+| Champ | Type | Obligatoire | Règle |
+|---|---|---|---|
+| `name` | string | oui | 1 à 100 caractères |
+| `quantity` | number | oui | strictement supérieure à 0 |
+| `unit` | string | oui | une valeur de l'énumération des unités |
+
+**Règle d'unicité (FR-010)** : deux noms d'ingrédient sont considérés comme des doublons s'ils ne
+diffèrent que par la casse, les accents, les espaces de bord, ou la ligature « œ » (par exemple
+« œufs » = « Oeufs » = « oeufs »). Une création en doublon, ou une modification dont le nouveau nom
+entre en conflit avec un autre ingrédient existant, est refusée.
+
+Erreurs associées au CRUD du garde-manger (format `ApiError` commun, voir section 4) :
+
+| Code | HTTP | Déclencheur | Exemple |
+|---|---|---|---|
+| `INVALID_REQUEST` | 400 | nom vide ou trop long, quantité nulle/négative, unité inconnue | [error-invalid-request.json](examples/valid/error-invalid-request.json) |
+| `INGREDIENT_NOT_FOUND` | 404 | modification ou suppression d'un ingrédient inexistant | [error-ingredient-not-found.json](examples/valid/error-ingredient-not-found.json) |
+| `INGREDIENT_ALREADY_EXISTS` | 409 | création d'un doublon, ou modification en conflit avec un ingrédient existant | [error-ingredient-already-exists.json](examples/valid/error-ingredient-already-exists.json) |
+
+### 3. Demander des recettes : `POST /api/recipes/generate`
 
 - Corps de requête : objet vide `{}` au MVP1 (le garde-manger est celui connu du serveur ; ni préférences, ni demande libre). Exemple : [generate-request-valid.json](examples/valid/generate-request-valid.json).
 - Réponse `200` : objet `GenerateRecipesResponse`. Exemple : [generate-response-multiple-recipes.json](examples/valid/generate-response-multiple-recipes.json) (3 recettes complètes, avec un champ inconnu que le client ignore).
@@ -47,23 +84,24 @@ Convention : noms de champs en anglais (camelCase), corps en JSON UTF-8 (les acc
 
 | Champ | Type | Obligatoire | Règle |
 |---|---|---|---|
+| `id` | string | non | identifiant technique renvoyé par le serveur ; ignoré par un client 1.0.0 (voir section 2) |
 | `name` | string | oui | 1 caractère minimum |
 | `quantity` | number | oui | strictement supérieure à 0 |
 | `unit` | string | oui | une valeur de l'énumération ci-dessous |
 
-Aucun champ facultatif n'existe au MVP1 : tous les champs listés sont obligatoires.
+Tous les champs listés sont obligatoires, à l'exception de `id` (ajouté au 1.1.0).
 
 #### Unités
 
 Énumération fermée : `g`, `kg`, `ml`, `l`, `tsp` (cuillère à café), `tbsp` (cuillère à soupe), `unit` (pièce : oeuf, oignon, etc.).
 
-### 3. Réponses d'erreur
+### 4. Réponses d'erreur
 
-Format commun `ApiError`, renvoyé par `POST /api/recipes/generate` :
+Format commun `ApiError`, renvoyé par `POST /api/recipes/generate` ainsi que par le CRUD du garde-manger (section 2) :
 
 | Champ | Type | Obligatoire | Règle |
 |---|---|---|---|
-| `code` | string | oui | `GENERATION_IMPOSSIBLE`, `MODEL_RESPONSE_INVALID` ou `SERVICE_UNAVAILABLE` |
+| `code` | string | oui | `GENERATION_IMPOSSIBLE`, `MODEL_RESPONSE_INVALID`, `SERVICE_UNAVAILABLE`, `INVALID_REQUEST`, `INGREDIENT_NOT_FOUND` ou `INGREDIENT_ALREADY_EXISTS` |
 | `message` | string | oui | compréhensible par l'utilisateur, sans détail technique |
 
 | Code | HTTP | Déclencheur | Comportement de l'interface | Exemple |

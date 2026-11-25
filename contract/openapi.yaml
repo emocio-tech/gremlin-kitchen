@@ -23,6 +23,96 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Pantry"
+  /api/pantry/ingredients:
+    post:
+      operationId: createIngredient
+      summary: Ajouter un ingrédient au garde-manger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientCreateRequest"
+      responses:
+        "200":
+          description: Ingrédient créé, tel qu'enregistré (avec id)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Ingrédient déjà présent (code INGREDIENT_ALREADY_EXISTS)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/pantry/ingredients/{id}:
+    put:
+      operationId: updateIngredient
+      summary: Modifier un ingrédient du garde-manger
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientUpdateRequest"
+      responses:
+        "200":
+          description: Ingrédient mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Ingrédient introuvable (code INGREDIENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Conflit avec un ingrédient existant (code INGREDIENT_ALREADY_EXISTS)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteIngredient
+      summary: Supprimer un ingrédient du garde-manger
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Ingrédient supprimé
+        "404":
+          description: Ingrédient introuvable (code INGREDIENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /api/recipes/generate:
     post:
       operationId: generateRecipes
@@ -65,11 +155,44 @@ components:
       enum: [g, kg, ml, l, tsp, tbsp, unit]
     Ingredient:
       type: object
+      description: >-
+        Règle d'unicité (FR-010) : deux noms d'ingrédient sont des doublons s'ils ne diffèrent
+        que par la casse, les accents, les espaces de bord, ou la ligature « œ »
+        (par exemple « œufs » = « Oeufs » = « oeufs »).
+      required: [name, quantity, unit]
+      properties:
+        id:
+          type: string
+          description: Identifiant technique renvoyé par le serveur, facultatif (ignoré par un client 1.0.0).
+        name:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          $ref: "#/components/schemas/Unit"
+    IngredientCreateRequest:
+      type: object
       required: [name, quantity, unit]
       properties:
         name:
           type: string
           minLength: 1
+          maxLength: 100
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          $ref: "#/components/schemas/Unit"
+    IngredientUpdateRequest:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
         quantity:
           type: number
           exclusiveMinimum: 0
@@ -131,7 +254,7 @@ components:
       properties:
         code:
           type: string
-          enum: [GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE, INVALID_REQUEST]
+          enum: [GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE, INVALID_REQUEST, INGREDIENT_NOT_FOUND, INGREDIENT_ALREADY_EXISTS]
         message:
           type: string
           minLength: 1
