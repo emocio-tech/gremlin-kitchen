@@ -25,7 +25,7 @@ Toute évolution du contrat passe d'abord par `contract/CHANGELOG.md` (règle de
 - Sortie : `generateRequested` (émise au clic sur le bouton).
 - Contenu : bouton « Générer des recettes », zone d'état, erreur, liste de cartes.
 
-### Page `HomeComponent` (`features/home/pages/home/`)
+### Page `PantryComponent` (`features/pantry/pages/pantry/`)
 
 - Injecte `RecipeGenerationStateService` (fourni dans ses `providers`), passe ses signals au panneau et appelle `generate()` sur `generateRequested`.
 

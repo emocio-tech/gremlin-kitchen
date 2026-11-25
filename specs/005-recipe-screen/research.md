@@ -48,8 +48,8 @@ Les points laissés « au plan » par la spec et les choix techniques sont tranc
 
 ## 8. Délai maximal d'attente
 
-- **Decision**: timeout client de 120 s (constante `GENERATE_TIMEOUT_MS`), mappé à `SERVICE_UNAVAILABLE`.
-- **Rationale**: sans timeout, une requête bloquée laisserait le bouton désactivé indéfiniment. La valeur n'est pas fixée par la spec ni le contrat : **à confirmer avec l'équipe** (doit rester supérieur au temps de retry max du back, feature 004).
+- **Decision**: timeout client de 200 s (constante `GENERATE_TIMEOUT_MS`), mappé à `SERVICE_UNAVAILABLE`.
+- **Rationale**: sans timeout, une requête bloquée laisserait le bouton désactivé indéfiniment. La valeur n'est pas fixée par la spec ni le contrat : **valeur confirmée par l'équipe : 200 s** (doit rester supérieur au temps de retry max du back, feature 004).
 - **Alternatives**: pas de timeout (risque de blocage) ; 30 s (trop court pour plusieurs tentatives LLM).
 
 ## 9. URL de l'API

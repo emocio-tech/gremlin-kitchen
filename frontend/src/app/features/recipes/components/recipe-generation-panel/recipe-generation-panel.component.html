@@ -1,0 +1,41 @@
+<section class="generation" [class]="'generation generation--' + status()">
+  <button
+    type="button"
+    [disabled]="isButtonDisabled()"
+    [attr.aria-busy]="isLoading() ? 'true' : null"
+    (click)="generateRequested.emit()"
+  >
+    Générer des recettes
+  </button>
+
+  <div class="generation-status" aria-live="polite">
+    @if (isLoading()) {
+      <p>Génération en cours…</p>
+    }
+  </div>
+
+  @switch (pantryStatus()) {
+    @case ('empty') {
+      <p class="generation-message">
+        Votre garde-manger est vide : ajoutez des ingrédients pour générer des recettes.
+      </p>
+    }
+    @case ('unavailable') {
+      <p class="generation-message generation-message--error">
+        Le garde-manger n'a pas pu être chargé : impossible de générer des recettes.
+      </p>
+    }
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="generation-message generation-message--error" role="alert">{{ message }}</p>
+  }
+
+  @if (recipes().length > 0) {
+    <div class="generation-recipes">
+      @for (recipe of recipes(); track $index) {
+        <app-recipe-card [recipe]="recipe" />
+      }
+    </div>
+  }
+</section>

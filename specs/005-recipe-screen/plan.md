@@ -101,3 +101,5 @@ frontend/src/app/
 ## Complexity Tracking
 
 Aucune violation à justifier.
+
+> **Note d'implémentation (2026-11-25)** : la page principale étant `PantryComponent` (`features/pantry/pages/pantry/`), le panneau y est intégré ; `HomeComponent` (route `health`) n'est ni déplacé ni modifié. Timeout client porté à 200 s (> 3 tentatives × 60 s du back, feature 004).
