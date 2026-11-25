@@ -46,15 +46,17 @@ Les recettes sont générées par un LLM. Aucune API de catalogue de recettes (T
 - **Critère de sortie** : un clic produit des recettes cohérentes avec le contenu des placards.
 
 ### Jalon 48h - MVP2 « ça s'adapte »
-- Profil utilisateur : allergies, régimes, goûts, nombre de couverts, temps de cuisine, équipement.
+- Socle front : coque d'application et navigation Garde-manger / Profil / Recettes, livrés avant les autres features du jalon.
+- Ajout, modification et suppression d'ingrédients, avec autocomplétion (liste curée en français).
 - Envie du moment en texte libre.
-- Le prompt combine garde-manger, profil et envie.
+- Profil limité aux allergènes, mémorisés côté serveur et transmis au LLM.
 - Contrôle côté back : une recette contenant un allergène déclaré est rejetée, sans se fier au seul LLM.
-- **État de l'appli** : un seul profil, sans compte.
+- **État de l'appli** : le garde manger est modifiable (remis au jeu de départ à chaque démarrage du back) ; les allergènes du profil sont mémorisés.
 - **Critère de sortie** : une allergie déclarée n'apparaît jamais dans les recettes proposées.
 
 ### Jalon 72h - MVP3 « ça se remplit »
-- Ajout, modification et suppression d'ingrédients, avec autocomplétion.
+- Le prompt combine garde-manger, profil complet et envie.
+- Profil utilisateur complété : régimes, goûts, nombre de couverts, temps de cuisine, équipement (les allergènes existent déjà depuis le 48h).
 - Substitutions : proposer un remplaçant à un ingrédient manquant.
 - Quantités approximatives (cas « une poignée de farine »).
 - Icônes d'ingrédients : optionnelles.
@@ -77,4 +79,4 @@ Les recettes sont générées par un LLM. Aucune API de catalogue de recettes (T
 - Fournisseur et mode d'accès exact à Nova Lite, sans AWS : à définir, ainsi que le propriétaire de la clé et le budget.
 - Base de données embarquée retenue pour le POC (proposition : H2), à confirmer.
 - Skills, agents et règles Claude Code communs à placer dans le repo.
-- Liste d'ingrédients de départ et source pour l'autocomplétion (piste : `ingrds_500.txt` du dépôt hackora/Food).
+- Liste d'ingrédients de départ : liste curée en français pour l'autocomplétion (tranché ; `ingrds_500.txt` du dépôt hackora/Food sert seulement d'inspiration, sans copie dans le dépôt).
