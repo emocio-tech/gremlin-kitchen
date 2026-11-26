@@ -1,6 +1,6 @@
 # Suivi pour la présentation du vendredi 27/11/2026
 
-_Dernière mise à jour : 25/11/2026_
+_Dernière mise à jour : 26/11/2026_
 
 ## Contexte
 - Gremlin Kitchen : assistant culinaire qui propose des recettes réalisables avec le garde-manger de l'utilisateur
@@ -14,7 +14,7 @@ _Dernière mise à jour : 25/11/2026_
 - Réponses LLM non fiables : validation du JSON structuré + nouvelle tentative
 - Allergènes contrôlés **côté back** : recette avec allergène déclaré = rejetée
 - **Tranches verticales** : chaque jalon (24h / 48h / 72h) = appli complète et démontrable
-- Contrat back/front **gelé** (v1.0.0, 24/11) : `contract/openapi.yaml` source de vérité
+- Contrat back/front **gelé** (v1.0.0 le 24/11, puis **v1.1.0** le 25/11 pour le jalon 48h) : `contract/openapi.yaml` source de vérité
 
 ## Méthodologie
 - **Spec-driven development** avec GitHub spec-kit : constitution → specify → clarify → plan → tasks → checklist/analyze → implement (+ converge)
@@ -46,9 +46,10 @@ _Dernière mise à jour : 25/11/2026_
 - `CLAUDE.md` : guide partagé pour les agents (architecture, conventions, workflow)
 - `README.md` : stack, MCP, spec-kit, skills Superpowers, hooks, structure du dépôt
 
-## Contrat d'API (feature 002, mergée)
+## Contrat d'API (features 002 + 006, mergées)
 - `contract/openapi.yaml` + page `contract/index.html` + exemples valides/invalides (`contract/examples/`)
-- Endpoints : `GET /api/pantry`, `POST /api/recipes/generate`, 3 erreurs typées
+- v1.0.0 : `GET /api/pantry`, `POST /api/recipes/generate`, 3 erreurs typées
+- **v1.1.0 (gel du 25/11, jalon 48h)** : CRUD du garde-manger, autocomplétion d'ingrédients, envie en texte libre, profil/allergènes, avis de génération (ajouts compatibles)
 - **Règle de gel** : toute modif passe d'abord par `contract/CHANGELOG.md` (versionnement sémantique)
 - **Tests de conformité** des deux côtés : `ContractExamplesTest` (back), `contract-examples.spec.ts` (front)
 
@@ -61,6 +62,8 @@ _Dernière mise à jour : 25/11/2026_
   - Contrôle de cohérence avec le garde-manger (ingrédients hors stock rejetés)
   - Limite de générations par période, validation des propriétés de config, clé fournie par `.env` (jamais versionnée)
   - Erreurs typées conformes au contrat
+- **Garde-manger modifiable (feature 007, mergée)** : ajout / modification / suppression d'ingrédients + suggestions d'autocomplétion ; gestion des doublons concurrents et des quantités ; revue de code corrigée
+- **Envie en texte libre (feature 008, mergée)** : champ facultatif pris en compte dans le prompt, adapté au contrat et aux DTO
 - **Refactor MVC par couche** : `controller/` `service/` `repository/` `model/` `dto/` (règle impérative dans CLAUDE.md)
 - Collection **Bruno** (`bruno/`) pour tester l'API à la main
 - **Benchmark LLM (feature 011, mergée)** : 5 modèles, ~120 appels, scénarios pièges allergènes
@@ -71,21 +74,25 @@ _Dernière mise à jour : 25/11/2026_
 - Squelette (feature 001) : `core/` / `shared/` / `features/`, lazy loading, services d'état à signals, test santé API
 - Page `/pantry` (feature 003) : service d'API, pipe quantité/unité, tests Vitest
 - Refactor : features découpées en `pages` / `services` / `pipes` / `models`
+- **Socle front (feature 010, mergée)** : coque d'app, navigation Garde-manger / Profil / Recettes en lazy loading, URL d'API par environnement, gestion partagée des erreurs
+- **Garde-manger éditable (007)** : ajout / modification / suppression avec autocomplétion, boutons désactivés pendant une sauvegarde, aligné sur la maquette
+- **Envie du moment (008)** : saisie libre avant génération, bouton « Générer sans envie »
 - **Écran de génération (feature 005, mergée)** : bouton, chargement, affichage des recettes, gestion des erreurs, composants « dumb » + service d'état
 
-## Specs rédigées (spec-kit)
-- 001 → 005 : spec + plan + tasks, **implémentées et mergées** → **MVP1 « ça génère » (24h) livré**
-- Jalon 48h « ça s'adapte » : specs rédigées (PR #11), avec checklists
-  - 010 socle front (coque, navigation, config d'URL d'API, erreurs partagées), à livrer en premier
-  - 006 gel du contrat 1.1.0 (plan + tâches faits)
-  - 007 garde-manger modifiable + autocomplétion ; 008 envie en texte libre ; 009 profil et allergènes (rejet côté back)
-- À venir : implémentation 010 → 006 → 007/008/009, puis MVP3 « ça se remplit » (72h)
+## Avancement par jalon (spec-kit)
+- **MVP1 « ça génère » (24h) livré** : features 001 → 005 mergées
+- **Jalon 48h « ça s'adapte »** : 010 (socle front), 006 (contrat 1.1.0), 007 (garde-manger CRUD + autocomplétion), 008 (envie libre) **mergées**
+- **009 profil et allergènes** : implémentée sur la branche `009-allergen-rejection` (profil mémorisé `GET/PUT /api/profile`, rejet des recettes à allergène côté back, avis de génération, écran Profil) ; PR à ouvrir
+- **012 concordance ingrédients/étapes** : spec mergée (contrôle structurel déterministe côté back, contrat inchangé)
+- **014 garde-fous LLM** : spec rédigée (relance avec retour correctif si allergène, allergènes cachés type sauce soja = gluten), issue du benchmark
+- **013 serveur MCP garde-manger/allergènes** : spec + tâches + premier code sur la branche `013-mcp-pantry-allergens`
+- À venir : MVP3 « ça se remplit » (72h)
 
 ## Workflow d'équipe
-- Branches par feature + PR mergées (12 PR à ce jour), worktrees pour paralléliser (ex. `worktree-004-...`)
+- Branches par feature + PR mergées (17 PR à ce jour), worktrees pour paralléliser (ex. `worktree-004-...`)
 - Cahier des charges aligné au fil des specs (jalons 48h/72h)
 
 ## Points ouverts
 - Coût réel des modèles du proxy (nova-2-lite jugé plus cher que nova-lite), budget partagé
-- Dictionnaire d'allergènes cachés (à bâtir pour la 009)
+- Dictionnaire d'allergènes cachés (couvert par la spec 014)
 - Liste d'ingrédients de départ (piste : `ingrds_500.txt`)
