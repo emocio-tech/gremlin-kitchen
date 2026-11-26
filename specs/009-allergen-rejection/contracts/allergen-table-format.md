@@ -19,6 +19,26 @@ exclude: suite de mots qui annule un terme pour CE groupe
 - Une `exclude` doit contenir au moins un `term` du groupe, sinon erreur au chargement.
 - Une exclusion n'agit que sur son groupe.
 
+## Règles de rejet du chargeur
+
+Chaque cas ci-dessous fait échouer le chargement (donc le démarrage) avec une `IllegalStateException`
+dont le message cite la ligne ou le groupe fautif :
+
+| Cas | Règle |
+|-----|-------|
+| Ressource absente | La ressource n'existe pas dans le classpath. |
+| Table vide | Le fichier ne contient aucun groupe (commentaires et lignes vides seuls). |
+| Directive hors groupe | Une ligne `alias:` / `term:` / `exclude:` apparaît avant le premier `[groupe]`. |
+| Directive inconnue | Le mot avant `:` n'est ni `alias`, ni `term`, ni `exclude`. |
+| Directive sans valeur | Une ligne ne contient pas de `:`. |
+| Valeur vide | Une valeur est vide ou ne contient aucun caractère alphanumérique après normalisation (ex. `term: lait \|` ou `term: !!`). |
+| Nom de groupe vide | `[]`, ou un nom qui se réduit à rien après normalisation. |
+| Groupe en double | Deux groupes portent le même nom normalisé. |
+| Groupe sans terme | Un groupe ne déclare aucun `term`. |
+| Groupe sans alias | Un groupe ne déclare aucun `alias` : aucun nom déclarable ne l'activerait, il serait inaccessible. |
+| Alias partagé | Deux groupes déclarent le même alias (comparé après normalisation, donc « lait » et « laits » sont le même alias) : le groupe activé dépendrait de l'ordre du fichier. Répéter un alias dans un même groupe est permis (ex. `œuf \| oeuf \| œufs`). |
+| Exclusion sans terme | Une `exclude` ne contient aucun `term` de son groupe. |
+
 ## Contenu initial proposé (à relire par les trois développeurs avant livraison)
 
 | Groupe | Alias de déclaration | Termes (rejet) | Exclusions |
