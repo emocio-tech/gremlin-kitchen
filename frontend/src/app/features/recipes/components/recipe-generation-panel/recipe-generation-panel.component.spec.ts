@@ -30,6 +30,10 @@ interface Inputs {
   status: GenerationStatus;
   recipes: readonly Recipe[];
   error: GenerationError | null;
+  craving: string;
+  cravingRemaining: number;
+  isCravingTooLong: boolean;
+  canGenerateWithoutCraving: boolean;
 }
 
 describe('RecipeGenerationPanelComponent', () => {
@@ -39,6 +43,10 @@ describe('RecipeGenerationPanelComponent', () => {
       status: 'idle',
       recipes: [],
       error: null,
+      craving: '',
+      cravingRemaining: 200,
+      isCravingTooLong: false,
+      canGenerateWithoutCraving: false,
       ...overrides,
     };
     const fixture = TestBed.createComponent(RecipeGenerationPanelComponent);
@@ -200,5 +208,133 @@ describe('RecipeGenerationPanelComponent', () => {
     const { text } = await render({ status: 'error', error: 'SERVICE_UNAVAILABLE' });
 
     expect(text).not.toMatch(/\b(Generate|Loading|Error|Retry|empty)\b/);
+  });
+
+  describe('craving field', () => {
+    function textarea(element: HTMLElement): HTMLTextAreaElement {
+      return element.querySelector('textarea') as HTMLTextAreaElement;
+    }
+
+    it('renders a labelled 2-row textarea without maxlength (T015, T050)', async () => {
+      const { element } = await render();
+      const field = textarea(element);
+      const label = element.querySelector(`label[for="${field.id}"]`);
+
+      expect(field.id).not.toBe('');
+      expect(label?.textContent?.trim()).toBe('Votre envie du moment (facultatif)');
+      expect(field.rows).toBe(2);
+      expect(field.hasAttribute('maxlength')).toBe(false);
+    });
+
+    it('displays the craving input (T015)', async () => {
+      const { element } = await render({ craving: 'un gâteau' });
+
+      expect(textarea(element).value).toBe('un gâteau');
+    });
+
+    it('emits cravingChanged with the typed text (T015)', async () => {
+      const { fixture, element } = await render();
+      const emitted: string[] = [];
+      fixture.componentInstance.cravingChanged.subscribe((text) => emitted.push(text));
+      const field = textarea(element);
+
+      field.value = 'une soupe';
+      field.dispatchEvent(new Event('input'));
+
+      expect(emitted).toEqual(['une soupe']);
+    });
+
+    it('shows the remaining counter linked by aria-describedby (T050)', async () => {
+      const { element } = await render({ cravingRemaining: 191 });
+      const field = textarea(element);
+      const counter = element.querySelector(`#${field.getAttribute('aria-describedby')}`);
+
+      expect(counter?.textContent?.trim()).toBe('191 caractères restants');
+    });
+
+    it('never shows a negative remaining counter over the limit (T050)', async () => {
+      const { element } = await render({ cravingRemaining: -7, isCravingTooLong: true });
+      const field = textarea(element);
+      const counter = element.querySelector(`#${field.getAttribute('aria-describedby')}`);
+
+      expect(counter?.textContent?.trim()).toBe('Limite dépassée');
+      expect(counter?.textContent).not.toContain('-');
+    });
+
+    it('shows no overflow alert and keeps the button enabled within the limit (T050)', async () => {
+      const { element, button } = await render({ cravingRemaining: 0 });
+
+      expect(element.querySelector('[role="alert"]')).toBeNull();
+      expect(button.disabled).toBe(false);
+    });
+
+    it('shows the overflow alert and disables the main button over the limit (T050)', async () => {
+      const { element, button } = await render({ cravingRemaining: -3, isCravingTooLong: true });
+
+      expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+        "L'envie dépasse de 3 caractères",
+      );
+      expect(button.disabled).toBe(true);
+      expect(textarea(element).hasAttribute('maxlength')).toBe(false);
+    });
+
+    it('uses the singular for a single character over the limit (T050)', async () => {
+      const { element } = await render({ cravingRemaining: -1, isCravingTooLong: true });
+
+      expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+        "L'envie dépasse de 1 caractère",
+      );
+    });
+
+    it('shows the INVALID_REQUEST message (T037)', async () => {
+      const { element } = await render({ status: 'error', error: 'INVALID_REQUEST' });
+
+      expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+        RECIPE_ERROR_MESSAGES.INVALID_REQUEST,
+      );
+    });
+  });
+
+  describe('generate without craving', () => {
+    function withoutCravingButton(element: HTMLElement): HTMLButtonElement | undefined {
+      return Array.from(element.querySelectorAll('button')).find(
+        (candidate) => candidate.textContent?.trim() === 'Générer sans envie',
+      );
+    }
+
+    it('is hidden by default (T039)', async () => {
+      const { element } = await render({ status: 'error', error: 'GENERATION_IMPOSSIBLE' });
+
+      expect(withoutCravingButton(element)).toBeUndefined();
+    });
+
+    it('is shown when canGenerateWithoutCraving is true and emits on click (T039)', async () => {
+      const { fixture, element } = await render({
+        status: 'error',
+        error: 'GENERATION_IMPOSSIBLE',
+        canGenerateWithoutCraving: true,
+      });
+      let emissions = 0;
+      fixture.componentInstance.generateWithoutCravingRequested.subscribe(() => emissions++);
+
+      const button = withoutCravingButton(element);
+      button?.click();
+
+      expect(button?.type).toBe('button');
+      expect(emissions).toBe(1);
+    });
+
+    it('does not render a "close recipes" button (T039)', async () => {
+      const { element } = await render({
+        status: 'error',
+        error: 'GENERATION_IMPOSSIBLE',
+        canGenerateWithoutCraving: true,
+      });
+      const labels = Array.from(element.querySelectorAll('button')).map((b) =>
+        b.textContent?.trim(),
+      );
+
+      expect(labels).toEqual(['Générer des recettes', 'Générer sans envie']);
+    });
   });
 });

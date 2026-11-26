@@ -3,10 +3,14 @@ package com.gremlinkitchen.backend.errors;
 import org.springframework.http.HttpStatus;
 
 /**
- * The three frozen contract errors (contract/openapi.yaml v1.0.0, {@code ApiError.code}).
+ * Generation errors of the contract ({@code ApiError.code} in contract/openapi.yaml): the three
+ * failures of a generation attempt plus {@link #INVALID_REQUEST} for a malformed request body.
  */
 public enum GenerationError {
 
+    INVALID_REQUEST(
+            HttpStatus.BAD_REQUEST,
+            "La demande est invalide."),
     GENERATION_IMPOSSIBLE(
             HttpStatus.UNPROCESSABLE_ENTITY,
             "Aucune recette réalisable avec le contenu du garde-manger."),

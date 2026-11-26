@@ -11,12 +11,14 @@ d'orchestration de la génération et le composant qui parle au fournisseur rée
 package com.gremlinkitchen.backend.service;
 
 public interface RecipeGenerator {
-    RawGenerationResult generate(Pantry pantry);
+    RawGenerationResult generate(Pantry pantry, Craving craving);
 }
 ```
 
 - `Pantry` : le garde-manger tel qu'exposé par la feature 003 (liste d'ingrédients nom/quantité/
   unité). En entrée uniquement, jamais modifié par le générateur.
+- `Craving` (ajouté par la feature 008, `model/Craving`) : envie du moment en texte libre, valeur
+  immuable ; l'absence d'envie est `Craving.none()`.
 - `RawGenerationResult` : union (classe scellée Java) entre un succès et un échec technique.
 
 ```java
@@ -49,6 +51,15 @@ public enum ProviderErrorCause {
    construit aucune réponse d'erreur destinée à l'interface, uniquement ce type interne.
 4. Le service d'orchestration **MUST** pouvoir invoquer plusieurs fois `generate` (nouvelle
    tentative) sans état partagé entre appels côté implémentation (pas d'effet de bord cumulatif).
+
+5. (Feature 008, voir `specs/008-free-text-craving/contracts/craving-contracts.md` §2.)
+   `craving` n'est jamais `null` ; l'absence d'envie est `Craving.none()`.
+6. Une implémentation **MUST** traiter le texte de l'envie comme une **donnée** : elle ne
+   l'interprète pas comme consigne, ne le valide pas et ne le journalise pas.
+7. Une implémentation **MUST NOT** assouplir ni contourner la cohérence avec le garde-manger :
+   celle-ci reste appliquée par le service d'orchestration à chaque recette retournée.
+8. La même valeur `Craving` est transmise à chaque nouvelle tentative (aucun état conservé entre
+   appels).
 
 ## Implémentations attendues
 

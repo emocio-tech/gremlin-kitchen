@@ -6,11 +6,12 @@ const ALL_ERRORS: GenerationError[] = [
   'GENERATION_IMPOSSIBLE',
   'MODEL_RESPONSE_INVALID',
   'SERVICE_UNAVAILABLE',
+  'INVALID_REQUEST',
   'UNKNOWN',
 ];
 
 describe('RECIPE_ERROR_MESSAGES', () => {
-  it('has exactly the four expected keys', () => {
+  it('has exactly the five expected keys', () => {
     expect(Object.keys(RECIPE_ERROR_MESSAGES).sort()).toEqual([...ALL_ERRORS].sort());
   });
 
@@ -26,8 +27,9 @@ describe('RECIPE_ERROR_MESSAGES', () => {
   });
 
   it('uses the exact French texts', () => {
-    expect(RECIPE_ERROR_MESSAGES.GENERATION_IMPOSSIBLE).toBe(
-      'Impossible de créer des recettes avec ce garde-manger. Réessayez dans un instant.',
+    expect(RECIPE_ERROR_MESSAGES.GENERATION_IMPOSSIBLE).toBe("Aucune recette n'a pu être proposée.");
+    expect(RECIPE_ERROR_MESSAGES.INVALID_REQUEST).toBe(
+      'Votre envie est trop longue ou invalide : raccourcissez-la puis réessayez.',
     );
     expect(RECIPE_ERROR_MESSAGES.MODEL_RESPONSE_INVALID).toBe(
       "La réponse du générateur de recettes n'était pas exploitable. Réessayez.",

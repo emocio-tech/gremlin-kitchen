@@ -2,18 +2,19 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../../../core/config/api-base-url';
-import { GenerationError, Recipe, RecipeApiErrorCode } from '../../../../core/contract/recipe.models';
+import { GenerateRecipesRequest, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
 
 export const GENERATE_RECIPES_PATH = '/api/recipes/generate';
 // The backend makes up to 3 attempts of 60 s each: the client must wait longer than 180 s.
 export const GENERATE_TIMEOUT_MS = 200000;
 
-const API_ERROR_CODES: readonly RecipeApiErrorCode[] = [
-  'GENERATION_IMPOSSIBLE',
-  'MODEL_RESPONSE_INVALID',
-  'SERVICE_UNAVAILABLE',
-];
-const CODED_ERROR_STATUSES: readonly number[] = [422, 502, 503];
+// Error code carried by the body of each coded HTTP status (openapi.yaml).
+const CODE_BY_STATUS: Readonly<Record<number, GenerationError>> = {
+  400: 'INVALID_REQUEST',
+  422: 'GENERATION_IMPOSSIBLE',
+  502: 'MODEL_RESPONSE_INVALID',
+  503: 'SERVICE_UNAVAILABLE',
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -67,9 +68,8 @@ function toGenerationError(error: unknown): GenerationError {
     return 'SERVICE_UNAVAILABLE';
   }
   const code = isRecord(error.error) ? error.error['code'] : undefined;
-  const knownCode = API_ERROR_CODES.find((candidate) => candidate === code);
-  if (CODED_ERROR_STATUSES.includes(error.status) && knownCode) {
-    return knownCode;
+  if (CODE_BY_STATUS[error.status] === code) {
+    return code as GenerationError;
   }
   return error.status === 503 ? 'SERVICE_UNAVAILABLE' : 'UNKNOWN';
 }
@@ -81,8 +81,11 @@ export class RecipeGenerationApiService {
 
   constructor(private readonly http: HttpClient) {}
 
-  generate(): Observable<readonly Recipe[]> {
-    return this.http.post<unknown>(`${this.apiBaseUrl}${GENERATE_RECIPES_PATH}`, {}).pipe(
+  /** Sends `{}` when the craving is absent or blank, `{craving}` (trimmed) otherwise. */
+  generate(craving?: string): Observable<readonly Recipe[]> {
+    const trimmed = craving?.trim() ?? '';
+    const body: GenerateRecipesRequest = trimmed === '' ? {} : { craving: trimmed };
+    return this.http.post<unknown>(`${this.apiBaseUrl}${GENERATE_RECIPES_PATH}`, body).pipe(
       timeout(GENERATE_TIMEOUT_MS),
       map(toRecipes),
       catchError((error: unknown) => throwError(() => toGenerationError(error))),

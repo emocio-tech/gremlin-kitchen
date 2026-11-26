@@ -79,6 +79,69 @@ describe('RecipesComponent', () => {
       expect(compiled.textContent).toContain('Génération en cours…');
     });
 
+    function typeCraving(compiled: HTMLElement, text: string): HTMLTextAreaElement {
+      const field = compiled.querySelector('textarea') as HTMLTextAreaElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      return field;
+    }
+
+    it('should send {} when generating without typing a craving (T027)', async () => {
+      const { fixture, button } = await renderWithGenerateButton([...PANTRY]);
+
+      button().click();
+      await fixture.whenStable();
+
+      expect(http.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).request.body).toEqual({});
+    });
+
+    it('should send the typed craving (T023)', async () => {
+      const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
+
+      typeCraving(compiled, 'je veux un gâteau');
+      button().click();
+      await fixture.whenStable();
+
+      expect(http.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).request.body).toEqual({
+        craving: 'je veux un gâteau',
+      });
+    });
+
+    it('should keep the craving and offer to generate without it after GENERATION_IMPOSSIBLE (T045)', async () => {
+      const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
+      const field = typeCraving(compiled, 'je veux un gâteau');
+      button().click();
+      await fixture.whenStable();
+      http
+        .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+        .flush({ code: 'GENERATION_IMPOSSIBLE', message: 'x' }, { status: 422, statusText: 'x' });
+      await fixture.whenStable();
+
+      expect(field.value).toBe('je veux un gâteau');
+      const without = Array.from(compiled.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Générer sans envie',
+      ) as HTMLButtonElement;
+      without.click();
+      await fixture.whenStable();
+
+      expect(http.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).request.body).toEqual({});
+      expect(field.value).toBe('');
+    });
+
+    it('should disable the button and not send when the craving is too long (T054)', async () => {
+      const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
+
+      typeCraving(compiled, 'a'.repeat(201));
+      await fixture.whenStable();
+      button().click();
+
+      expect(button().disabled).toBe(true);
+      expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+        "L'envie dépasse de 1 caractère",
+      );
+      http.expectNone(`${BASE}${GENERATE_RECIPES_PATH}`);
+    });
+
     it('should disable the button when the pantry is empty', async () => {
       const { compiled, button } = await renderWithGenerateButton([]);
 

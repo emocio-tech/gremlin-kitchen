@@ -36,6 +36,19 @@ export class RecipesComponent {
   readonly generatedRecipes = this.generationState.recipes;
   readonly generationError = this.generationState.error;
 
+  readonly craving = this.generationState.craving;
+  readonly cravingRemaining = this.generationState.cravingRemaining;
+  readonly isCravingTooLong = this.generationState.isCravingTooLong;
+  readonly canGenerateWithoutCraving = this.generationState.canGenerateWithoutCraving;
+
+  updateCraving(text: string): void {
+    this.generationState.setCraving(text);
+  }
+
+  generateWithoutCraving(): void {
+    this.generationState.generateWithoutCraving();
+  }
+
   generateRecipes(): void {
     this.generationState.generate();
   }

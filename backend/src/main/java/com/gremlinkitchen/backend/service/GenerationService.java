@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.errors.GenerationError;
+import com.gremlinkitchen.backend.model.Craving;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
@@ -20,13 +21,17 @@ import com.gremlinkitchen.backend.model.RecipeValidationResult;
 /**
  * Orchestrates recipe generation: reads the pantry, calls the configured {@link RecipeGenerator},
  * validates structure, retries on a globally invalid response, checks pantry consistency, and maps
- * every failure to one of the three frozen contract errors (spec.md FR-001 to FR-022).
+ * every failure to one of the contract's errors (spec.md FR-001 to FR-022). The optional craving of the
+ * moment (feature 008) only orients the model: it never relaxes the pantry consistency check, which is
+ * applied to every recipe, and it is never logged.
  */
 @Service
 public class GenerationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GenerationService.class);
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofHours(1);
+    private static final String CRAVING_TOO_LONG_MESSAGE =
+            "La demande est invalide : l'envie du moment ne doit pas dépasser " + Craving.MAX_LENGTH + " caractères.";
 
     private final PantryReader pantryReader;
     private final RecipeGenerator recipeGenerator;
@@ -53,7 +58,14 @@ public class GenerationService {
         this.properties = properties;
     }
 
-    public GenerationOutcome generate() {
+    /**
+     * @param rawCraving the craving of the moment as received (may be {@code null}, empty or blank,
+     *                   meaning no craving); validated before anything else, never logged
+     */
+    public GenerationOutcome generate(String rawCraving) {
+        if (Craving.isTooLong(rawCraving)) {
+            return new GenerationOutcome.Failure(GenerationError.INVALID_REQUEST, CRAVING_TOO_LONG_MESSAGE);
+        }
         PantryResponse pantry = pantryReader.read();
         if (pantry.ingredients().isEmpty()) {
             LOGGER.info("Generation requested with an empty pantry; returning GENERATION_IMPOSSIBLE without calling the generator");
@@ -67,12 +79,12 @@ public class GenerationService {
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }
 
-        return attemptGeneration(pantry);
+        return attemptGeneration(pantry, Craving.of(rawCraving));
     }
 
-    private GenerationOutcome attemptGeneration(PantryResponse pantry) {
+    private GenerationOutcome attemptGeneration(PantryResponse pantry, Craving craving) {
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            RawGenerationResult result = recipeGenerator.generate(pantry);
+            RawGenerationResult result = recipeGenerator.generate(pantry, craving);
 
             if (result instanceof RawGenerationResult.Failure failure) {
                 return mapProviderFailure(failure);
