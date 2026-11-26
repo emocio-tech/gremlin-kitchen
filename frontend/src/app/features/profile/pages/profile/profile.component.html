@@ -1,4 +1,31 @@
-<main>
-  <h1>Profil</h1>
-  <p>Cet écran sera disponible prochainement.</p>
+<main class="profile">
+  <div class="profile-column">
+    <h1>Profil</h1>
+
+    @switch (status()) {
+      @case ('loading') {
+        <app-loading-indicator label="Chargement de votre profil…" />
+      }
+      @case ('error') {
+        <app-error-message message="Impossible de charger votre profil." (retry)="retry()" />
+      }
+      @case ('loaded') {
+        <section aria-labelledby="profile-allergens-title">
+          <h2 id="profile-allergens-title">Allergènes à éviter</h2>
+          <p class="profile-note">
+            Les recettes contenant un de ces allergènes sont écartées. Les noms sont enregistrés
+            sous forme simplifiée (par exemple « fruit a coque ») : la liste affichée est celle
+            mémorisée.
+          </p>
+          <app-allergen-editor
+            [allergens]="allergens()"
+            [saveStatus]="saveStatus()"
+            [errorMessage]="saveError()"
+            (add)="addAllergen($event)"
+            (remove)="removeAllergen($event)"
+          />
+        </section>
+      }
+    }
+  </div>
 </main>
