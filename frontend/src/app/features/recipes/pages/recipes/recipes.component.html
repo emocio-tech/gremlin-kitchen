@@ -6,6 +6,12 @@
     [status]="generationStatus()"
     [recipes]="generatedRecipes()"
     [error]="generationError()"
+    [craving]="craving()"
+    [cravingRemaining]="cravingRemaining()"
+    [isCravingTooLong]="isCravingTooLong()"
+    [canGenerateWithoutCraving]="canGenerateWithoutCraving()"
+    (cravingChanged)="updateCraving($event)"
     (generateRequested)="generateRecipes()"
+    (generateWithoutCravingRequested)="generateWithoutCraving()"
   />
 </main>

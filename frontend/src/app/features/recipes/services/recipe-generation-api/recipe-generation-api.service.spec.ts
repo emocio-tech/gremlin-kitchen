@@ -63,6 +63,53 @@ describe('RecipeGenerationApiService', () => {
     await result;
   });
 
+  it('should POST the craving in the body when one is given (T013)', async () => {
+    const result = firstValueFrom(service.generate('je veux un gâteau'));
+
+    const request = httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`);
+    expect(request.request.body).toEqual({ craving: 'je veux un gâteau' });
+    request.flush(example('valid/generate-response-multiple-recipes.json'));
+    await result;
+  });
+
+  it('should trim the craving before sending it (T013)', async () => {
+    const result = firstValueFrom(service.generate('  un gâteau \n'));
+
+    const request = httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`);
+    expect(request.request.body).toEqual({ craving: 'un gâteau' });
+    request.flush(example('valid/generate-response-multiple-recipes.json'));
+    await result;
+  });
+
+  it.each<string | undefined>([undefined, '', '   ', ' \n\t '])(
+    'should POST an empty object for the absent or blank craving %j (T027)',
+    async (craving) => {
+      const result = firstValueFrom(service.generate(craving));
+
+      const request = httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`);
+      expect(request.request.body).toEqual({});
+      request.flush(example('valid/generate-response-multiple-recipes.json'));
+      await result;
+    },
+  );
+
+  it('should fail with INVALID_REQUEST on a 400 with that code (T040)', async () => {
+    const result = failureOf(firstValueFrom(service.generate('x')));
+    httpMock
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+      .flush({ code: 'INVALID_REQUEST', message: 'x' }, { status: 400, statusText: 'error' });
+
+    expect(await result).toBe('INVALID_REQUEST');
+  });
+
+  it('should fail with UNKNOWN on a 400 with another code (T040)', async () => {
+    expect(await expectFailure(400, { code: 'SERVICE_UNAVAILABLE', message: 'x' })).toBe('UNKNOWN');
+  });
+
+  it('should fail with UNKNOWN on a 422 carrying the INVALID_REQUEST code (T040)', async () => {
+    expect(await expectFailure(422, { code: 'INVALID_REQUEST', message: 'x' })).toBe('UNKNOWN');
+  });
+
   it('should emit the recipes of a valid response', async () => {
     const result = firstValueFrom(service.generate());
 

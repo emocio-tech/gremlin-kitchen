@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { parse } from 'yaml';
+import { CRAVING_MAX_LENGTH } from './recipe.models';
 
 interface ManifestEntry {
   file: string;
@@ -79,6 +80,13 @@ describe('API contract examples', () => {
     it('only lists files that exist', () => {
       const absent = manifest.filter((e) => !existsSync(join(EXAMPLES_DIR, e.file)));
       expect(absent.map((e) => e.file)).toEqual([]);
+    });
+  });
+
+  describe('craving limit', () => {
+    it('CRAVING_MAX_LENGTH equals the maxLength of GenerateRecipesRequest.craving', () => {
+      const maxLength = openApi.components.schemas.GenerateRecipesRequest.properties.craving.maxLength;
+      expect(CRAVING_MAX_LENGTH).toBe(maxLength);
     });
   });
 });

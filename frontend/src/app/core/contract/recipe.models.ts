@@ -31,7 +31,18 @@ export type ApiErrorCode =
   | 'INGREDIENT_NOT_FOUND'
   | 'INGREDIENT_ALREADY_EXISTS';
 
-/** `UNKNOWN` = non-conforming response or unexpected failure (generic message). */
-export type GenerationError = RecipeApiErrorCode | 'UNKNOWN';
+/** Maximum craving length, counted in Unicode code points (openapi.yaml `maxLength`). */
+export const CRAVING_MAX_LENGTH = 200;
+
+/** Request body of the generate endpoint; an absent `craving` means no craving. */
+export interface GenerateRecipesRequest {
+  readonly craving?: string;
+}
+
+/**
+ * `INVALID_REQUEST` = 400 on the generate endpoint (craving too long or body unreadable).
+ * `UNKNOWN` = non-conforming response or unexpected failure (generic message).
+ */
+export type GenerationError = RecipeApiErrorCode | 'INVALID_REQUEST' | 'UNKNOWN';
 
 export type GenerationStatus = 'idle' | 'loading' | 'success' | 'error';
