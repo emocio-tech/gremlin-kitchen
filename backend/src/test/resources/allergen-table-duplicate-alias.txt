@@ -1,0 +1,8 @@
+# Fichier de test : « lait » (et sa forme plurielle « laits ») est déclaré comme alias par deux groupes.
+[lactose]
+alias: lactose | lait
+term: lait
+
+[lait-vegetal]
+alias: laits | boisson
+term: lait de soja

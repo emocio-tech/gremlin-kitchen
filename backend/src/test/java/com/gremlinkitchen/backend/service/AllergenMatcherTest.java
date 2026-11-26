@@ -162,10 +162,13 @@ class AllergenMatcherTest {
                 if (trimmed.startsWith("[")) {
                     group = trimmed.substring(1, trimmed.length() - 1);
                     declared = null;
-                } else if (trimmed.startsWith("alias:") && declared == null) {
+                    continue;
+                }
+                if (trimmed.startsWith("alias:") && declared == null) {
                     declared = Arrays.stream(trimmed.substring("alias:".length()).split("\\|"))
                             .map(String::strip).findFirst().orElseThrow();
-                } else if (trimmed.startsWith(directive + ":")) {
+                }
+                if (trimmed.startsWith(directive + ":")) {
                     for (String value : trimmed.substring(directive.length() + 1).split("\\|")) {
                         entries.add(new TableEntry(group, declared, value.strip()));
                     }
@@ -217,10 +220,66 @@ class AllergenMatcherTest {
         return value.endsWith("s") || value.endsWith("x") ? value : value + "s";
     }
 
+    static Stream<TableEntry> realAliases() {
+        return realTableEntries("alias").stream();
+    }
+
+    /** Premier terme (orthographe d'origine) du groupe : sert de preuve que l'alias active bien CE groupe. */
+    private static String firstRealTermOf(String group) {
+        return realTableEntries("term").stream()
+                .filter(entry -> entry.group().equals(group))
+                .map(TableEntry::value)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realAliases")
+    void everyRealAliasActivatesItsGroup(TableEntry entry) {
+        String term = firstRealTermOf(entry.group());
+
+        assertThat(REAL_MATCHER.isCoveredByTable(entry.value())).isTrue();
+        assertThat(matchReal(term, entry.value())).contains(entry.value());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realAliases")
+    void everyRealAliasInThePluralActivatesItsGroup(TableEntry entry) {
+        String plural = pluralOf(entry.value());
+        String term = firstRealTermOf(entry.group());
+
+        assertThat(REAL_MATCHER.isCoveredByTable(plural)).as("%s covered by the table", plural).isTrue();
+        assertThat(matchReal(term, plural)).contains(plural);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("realExclusions")
     void everyRealExclusionIsNotRejectedForItsOwnGroup(TableEntry entry) {
         assertThat(matchReal(entry.value(), entry.declaredAllergen())).isEmpty();
+    }
+
+    /** T060 : explicit list of the common derivatives the table must reject (the parameterized tests only check what is in the file). */
+    @ParameterizedTest(name = "{0} for {1}")
+    @MethodSource("commonDerivatives")
+    void commonDerivativesAreRejectedForTheirGroup(String ingredient, String declaredAllergen) {
+        assertThat(matchReal(ingredient, declaredAllergen)).contains(declaredAllergen);
+        assertThat(matchReal(pluralOf(ingredient), declaredAllergen)).contains(declaredAllergen);
+    }
+
+    static Stream<org.junit.jupiter.params.provider.Arguments> commonDerivatives() {
+        return Stream.of(
+                        derivatives("gluten", "spaghetti", "tagliatelle", "nouilles", "macaroni", "lasagne",
+                                "baguette", "brioche", "biscuit", "bière"),
+                        derivatives("lactose", "cheddar", "comté", "camembert", "brie", "feta", "roquefort", "ghee",
+                                "chantilly", "crème glacée"),
+                        derivatives("soja", "tamari"),
+                        derivatives("poisson", "surimi", "espadon", "turbot", "lotte", "raie"))
+                .flatMap(stream -> stream);
+    }
+
+    private static Stream<org.junit.jupiter.params.provider.Arguments> derivatives(String allergen,
+            String... ingredients) {
+        return Arrays.stream(ingredients).map(ingredient -> org.junit.jupiter.params.provider.Arguments.of(ingredient, allergen));
     }
 
     @Test

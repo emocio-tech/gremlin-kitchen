@@ -10,8 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.core.io.ClassPathResource;
@@ -21,7 +23,9 @@ import com.gremlinkitchen.backend.model.AllergenGroup;
 /**
  * Table de correspondances des allergènes, lue une fois depuis une ressource texte du classpath
  * (format : {@code specs/009-allergen-rejection/contracts/allergen-table-format.md}). Un fichier mal
- * formé fait échouer le démarrage avec une {@link IllegalStateException}.
+ * formé fait échouer le démarrage avec une {@link IllegalStateException} : valeur vide, groupe en double,
+ * directive hors groupe ou inconnue, groupe sans alias ni terme, alias partagé par deux groupes, exclusion
+ * sans terme du groupe, table vide ou ressource absente.
  */
 final class AllergenTable {
 
@@ -47,6 +51,7 @@ final class AllergenTable {
     static AllergenTable parse(Reader source) {
         List<AllergenGroup> groups = new ArrayList<>();
         Set<String> names = new HashSet<>();
+        Map<List<String>, String> aliasOwners = new HashMap<>();
         GroupBuilder current = null;
         try (BufferedReader reader = new BufferedReader(source)) {
             String line;
@@ -58,7 +63,7 @@ final class AllergenTable {
                     continue;
                 }
                 if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-                    closeGroup(current, groups);
+                    closeGroup(current, groups, aliasOwners);
                     current = openGroup(trimmed, names, lineNumber);
                 } else {
                     readDirective(current, trimmed, lineNumber);
@@ -67,7 +72,7 @@ final class AllergenTable {
         } catch (IOException e) {
             throw new UncheckedIOException("Lecture impossible de la table des allergènes", e);
         }
-        closeGroup(current, groups);
+        closeGroup(current, groups, aliasOwners);
         if (groups.isEmpty()) {
             throw new IllegalStateException("La table des allergènes ne contient aucun groupe.");
         }
@@ -116,12 +121,23 @@ final class AllergenTable {
         }
     }
 
-    private static void closeGroup(GroupBuilder builder, List<AllergenGroup> groups) {
+    private static void closeGroup(GroupBuilder builder, List<AllergenGroup> groups,
+            Map<List<String>, String> aliasOwners) {
         if (builder == null) {
             return;
         }
         if (builder.terms.isEmpty()) {
             throw new IllegalStateException("Le groupe « " + builder.name + " » ne déclare aucun terme.");
+        }
+        if (builder.aliases.isEmpty()) {
+            throw new IllegalStateException("Le groupe « " + builder.name + " » ne déclare aucun alias.");
+        }
+        for (List<String> alias : builder.aliases) {
+            String owner = aliasOwners.putIfAbsent(alias, builder.name);
+            if (owner != null && !owner.equals(builder.name)) {
+                throw new IllegalStateException("L'alias « " + String.join(" ", alias)
+                        + " » est déclaré par deux groupes : « " + owner + " » et « " + builder.name + " ».");
+            }
         }
         for (List<String> exclusion : builder.exclusions) {
             boolean containsATerm = builder.terms.stream()

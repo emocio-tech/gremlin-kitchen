@@ -15,12 +15,12 @@ term: arachide | cacahuète | beurre de cacahuète | huile d'arachide
 
 [lactose]
 alias: lactose | lait | produits laitiers
-term: lait | crème | beurre | fromage | yaourt | yogourt | mascarpone | ricotta | mozzarella | parmesan | emmental | gruyère | chèvre | crème fraîche | petit-suisse | lactosérum
+term: lait | crème | beurre | fromage | yaourt | yogourt | mascarpone | ricotta | mozzarella | parmesan | emmental | gruyère | chèvre | crème fraîche | petit-suisse | lactosérum | cheddar | comté | camembert | brie | feta | roquefort | ghee | chantilly | crème glacée
 exclude: beurre de cacahuète | beurre de cacao | beurre de karité | lait de coco | beurre de noix de coco | lait de noix de coco | lait d'amande | lait de soja | lait d'avoine | lait de riz | crème de coco
 
 [gluten]
-alias: gluten | blé
-term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut
+alias: gluten | blé | blés
+term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière
 exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande
 
 [œuf]
@@ -34,7 +34,7 @@ exclude: noix de coco | noix de muscade | beurre de noix de coco | lait de noix 
 
 [poisson]
 alias: poisson
-term: poisson | saumon | thon | cabillaud | morue | sardine | anchois | maquereau | truite | merlu | colin | lieu | bar | bars | dorade | sole | hareng
+term: poisson | saumon | thon | cabillaud | morue | sardine | anchois | maquereau | truite | merlu | colin | lieu | bar | bars | dorade | sole | hareng | surimi | espadon | turbot | lotte | raie
 exclude: fond de poisson végétal
 
 [crustacés]
@@ -43,7 +43,7 @@ term: crevette | gambas | crabe | homard | langoustine | écrevisse | langouste 
 
 [soja]
 alias: soja
-term: soja | tofu | tempeh | edamame | sauce soja | miso | lait de soja
+term: soja | tofu | tempeh | edamame | sauce soja | miso | lait de soja | tamari
 
 [sésame]
 alias: sésame

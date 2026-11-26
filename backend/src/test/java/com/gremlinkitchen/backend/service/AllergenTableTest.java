@@ -93,6 +93,30 @@ class AllergenTableTest {
     }
 
     @Test
+    void rejectsAGroupWithoutAlias() {
+        assertThatThrownBy(() -> AllergenTable.fromClasspath("allergen-table-group-without-alias.txt"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("lactose")
+                .hasMessageContaining("alias");
+    }
+
+    @Test
+    void rejectsTwoGroupsDeclaringTheSameAlias() {
+        assertThatThrownBy(() -> AllergenTable.fromClasspath("allergen-table-duplicate-alias.txt"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("lait")
+                .hasMessageContaining("lactose")
+                .hasMessageContaining("lait-vegetal");
+    }
+
+    @Test
+    void acceptsTheSameAliasRepeatedInsideOneGroup() {
+        String content = "[oeuf]\nalias: œuf | oeuf | œufs\nterm: œuf\n";
+
+        assertThat(group(AllergenTable.parse(new StringReader(content)), "oeuf").declarationAliases()).isNotEmpty();
+    }
+
+    @Test
     void rejectsAMissingResource() {
         assertThatThrownBy(() -> AllergenTable.fromClasspath("does-not-exist.txt"))
                 .isInstanceOf(IllegalStateException.class);
@@ -119,7 +143,7 @@ class AllergenTableTest {
 
     @Test
     void rejectsADuplicatedGroupName() {
-        String content = "[lactose]\nterm: lait\n[lactose]\nterm: beurre\n";
+        String content = "[lactose]\nalias: lait\nterm: lait\n[lactose]\nalias: beurre\nterm: beurre\n";
 
         assertThatThrownBy(() -> AllergenTable.parse(new StringReader(content)))
                 .isInstanceOf(IllegalStateException.class)
