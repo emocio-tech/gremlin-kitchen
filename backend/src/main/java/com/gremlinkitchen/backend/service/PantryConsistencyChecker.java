@@ -41,6 +41,11 @@ public class PantryConsistencyChecker {
         return RecipeValidationResult.accepted(recipe);
     }
 
+    /** Whether {@code name} is actually present in the pantry, using the same name matching as recipe ingredients. */
+    public boolean isAvailable(String name, PantryResponse pantry) {
+        return findInPantry(name, pantry).isPresent();
+    }
+
     private Optional<RejectionReason> checkIngredient(RecipeIngredient ingredient, PantryResponse pantry) {
         if (isToleratedBaseIngredient(ingredient.name())) {
             return Optional.empty();

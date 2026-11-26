@@ -85,6 +85,27 @@ class PantryConsistencyCheckerTest {
         assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.ACCEPTED);
     }
 
+    @Test
+    void isAvailableReturnsTrueWhenNameIsPresentExactly() {
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "farine", new BigDecimal("200"), Unit.G));
+
+        assertThat(checker.isAvailable("farine", pantry)).isTrue();
+    }
+
+    @Test
+    void isAvailableReturnsTrueForCaseAccentOrPluralVariants() {
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "Œuf", new BigDecimal("6"), Unit.UNIT));
+
+        assertThat(checker.isAvailable("œufs", pantry)).isTrue();
+    }
+
+    @Test
+    void isAvailableReturnsFalseWhenNameIsAbsentFromPantry() {
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "sucre", new BigDecimal("500"), Unit.G));
+
+        assertThat(checker.isAvailable("farine", pantry)).isFalse();
+    }
+
     private RawRecipe recipeWith(RecipeIngredient... ingredients) {
         return new RawRecipe("Recette", 4, 10, 20, List.of(ingredients), List.of("Étape 1"));
     }

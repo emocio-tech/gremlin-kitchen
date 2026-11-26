@@ -46,7 +46,9 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
     public RawGenerationResult generate(PantryResponse pantry, GenerationContext context) {
         try {
             GeneratedRecipes generatedRecipes = callModelWithTimeout(pantry, context);
-            return new RawGenerationResult.Success(generatedRecipes == null ? null : generatedRecipes.recipes());
+            return generatedRecipes == null
+                    ? new RawGenerationResult.Success(null, null)
+                    : new RawGenerationResult.Success(generatedRecipes.recipes(), generatedRecipes.unavailableCravingIngredients());
         } catch (TimeoutException timeoutException) {
             return failure(ProviderErrorCause.TIMEOUT, timeoutException);
         } catch (ExecutionException executionException) {
@@ -130,6 +132,6 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
     }
 
     /** Intermediate record for Spring AI structured output deserialization (sealed interfaces are unsupported). */
-    record GeneratedRecipes(List<RawRecipe> recipes) {
+    record GeneratedRecipes(List<RawRecipe> recipes, List<String> unavailableCravingIngredients) {
     }
 }

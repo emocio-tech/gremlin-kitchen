@@ -20,7 +20,7 @@ description: "Liste des tâches : Avis sur une envie partiellement irréalisable
 
 ## Phase 1: Setup
 
-- [ ] T001 Vérifier la base saine avant de modifier : `./mvnw test` (depuis `backend/`) et `ng test --watch=false` (depuis `frontend/`) passent ; noter tout échec préexistant sans le corriger.
+- [X] T001 Vérifier la base saine avant de modifier : `./mvnw test` (depuis `backend/`) et `ng test --watch=false` (depuis `frontend/`) passent ; noter tout échec préexistant sans le corriger.
 
 ---
 
@@ -28,13 +28,13 @@ description: "Liste des tâches : Avis sur une envie partiellement irréalisable
 
 **But** : plomberie commune (vérification de présence, champs de transport internes, champ de réponse exposé). Aucun comportement visible : tous les nouveaux champs restent vides tant que la Phase 3 n'est pas faite.
 
-- [ ] T002 [P] Écrire dans `BT/service/PantryConsistencyCheckerTest.java` les tests de la nouvelle méthode publique `isAvailable(String name, PantryResponse pantry)` : un nom présent exactement renvoie vrai ; des variantes de casse/accents/pluriel du même nom renvoient vrai (même rapprochement que les ingrédients de recette) ; un nom absent renvoie faux (data-model.md « Vérification et mise en forme », étape « Vérification de présence »).
-- [ ] T003 Implémenter `isAvailable` dans `B/service/PantryConsistencyChecker.java` en réutilisant les méthodes privées existantes `normalize()`/`findInPantry()` (aucune duplication de logique) jusqu'à faire passer T002.
-- [ ] T004 [P] Écrire dans `BT/service/LlmProxyRecipeGeneratorTest.java` un test : une `GeneratedRecipes` construite avec une liste non vide de `unavailableCravingIngredients` la transmet telle quelle dans `RawGenerationResult.Success.unavailableCravingIngredients()` ; une liste `null` donne une liste vide, comme pour `recipes` aujourd'hui (data-model.md « Réponse interne du modèle », champ `GeneratedRecipes.unavailableCravingIngredients`).
-- [ ] T005 Implémenter : ajouter `List<String> unavailableCravingIngredients` à l'enregistrement `GeneratedRecipes` de `B/service/LlmProxyRecipeGenerator.java` ; ajouter le même champ, null-safe comme `recipes`, à `Success` dans `B/model/RawGenerationResult.java` (data-model.md « Résultat brut ») ; faire transiter la valeur dans `LlmProxyRecipeGenerator.generate()` jusqu'à faire passer T004.
-- [ ] T006 [P] Écrire dans `BT/controller/GenerationControllerContractTest.java` un test : une réponse de succès sans avis sérialise un JSON **sans** la clé `notices` (identique octet pour octet à `contract/examples/valid/generate-response-multiple-recipes.json`), conformément à data-model.md « Réponse exposée ».
-- [ ] T007 Implémenter : ajouter `List<String> notices` à `B/dto/GenerateRecipesResponse.java` avec omission à la sérialisation quand vide (`@JsonInclude(NON_EMPTY)` ou équivalent) ; ajouter le même champ à `Success` dans `B/model/GenerationOutcome.java` (jamais sur `Failure`, data-model.md « Résultat de génération ») ; adapter `B/controller/GenerationController.java` pour transmettre `success.notices()` jusqu'à faire passer T006.
-- [ ] T008 [P] Dans `F/core/contract/recipe.models.ts`, ajouter `notices?: readonly string[]` à `GenerateRecipesResponse` (data-model.md « Réponse exposée »).
+- [X] T002 [P] Écrire dans `BT/service/PantryConsistencyCheckerTest.java` les tests de la nouvelle méthode publique `isAvailable(String name, PantryResponse pantry)` : un nom présent exactement renvoie vrai ; des variantes de casse/accents/pluriel du même nom renvoient vrai (même rapprochement que les ingrédients de recette) ; un nom absent renvoie faux (data-model.md « Vérification et mise en forme », étape « Vérification de présence »).
+- [X] T003 Implémenter `isAvailable` dans `B/service/PantryConsistencyChecker.java` en réutilisant les méthodes privées existantes `normalize()`/`findInPantry()` (aucune duplication de logique) jusqu'à faire passer T002.
+- [X] T004 [P] Écrire dans `BT/service/LlmProxyRecipeGeneratorTest.java` un test : une `GeneratedRecipes` construite avec une liste non vide de `unavailableCravingIngredients` la transmet telle quelle dans `RawGenerationResult.Success.unavailableCravingIngredients()` ; une liste `null` donne une liste vide, comme pour `recipes` aujourd'hui (data-model.md « Réponse interne du modèle », champ `GeneratedRecipes.unavailableCravingIngredients`).
+- [X] T005 Implémenter : ajouter `List<String> unavailableCravingIngredients` à l'enregistrement `GeneratedRecipes` de `B/service/LlmProxyRecipeGenerator.java` ; ajouter le même champ, null-safe comme `recipes`, à `Success` dans `B/model/RawGenerationResult.java` (data-model.md « Résultat brut ») ; faire transiter la valeur dans `LlmProxyRecipeGenerator.generate()` jusqu'à faire passer T004.
+- [X] T006 [P] Écrire dans `BT/controller/GenerationControllerContractTest.java` un test : une réponse de succès sans avis sérialise un JSON **sans** la clé `notices` (identique octet pour octet à `contract/examples/valid/generate-response-multiple-recipes.json`), conformément à data-model.md « Réponse exposée ».
+- [X] T007 Implémenter : ajouter `List<String> notices` à `B/dto/GenerateRecipesResponse.java` avec omission à la sérialisation quand vide (`@JsonInclude(NON_EMPTY)` ou équivalent) ; ajouter le même champ à `Success` dans `B/model/GenerationOutcome.java` (jamais sur `Failure`, data-model.md « Résultat de génération ») ; adapter `B/controller/GenerationController.java` pour transmettre `success.notices()` jusqu'à faire passer T006.
+- [X] T008 [P] Dans `F/core/contract/recipe.models.ts`, ajouter `notices?: readonly string[]` à `GenerateRecipesResponse` (data-model.md « Réponse exposée »).
 
 **Checkpoint** : `./mvnw test` et `ng test --watch=false` verts ; comportement HTTP et UI strictement inchangés (tous les nouveaux champs restent vides en pratique).
 
