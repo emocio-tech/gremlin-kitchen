@@ -31,6 +31,9 @@ export class RecipeGenerationPanelComponent {
   protected readonly isButtonDisabled = computed(
     () => this.pantryStatus() !== 'ready' || this.isLoading() || this.isCravingTooLong(),
   );
+  protected readonly isSecondaryButtonDisabled = computed(
+    () => this.pantryStatus() !== 'ready' || this.isLoading(),
+  );
   protected readonly overflow = computed(() => -this.cravingRemaining());
   protected readonly errorMessage = computed(() => {
     const error = this.error();

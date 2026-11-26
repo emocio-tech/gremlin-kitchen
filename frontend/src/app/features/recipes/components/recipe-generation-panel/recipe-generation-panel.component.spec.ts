@@ -336,5 +336,29 @@ describe('RecipeGenerationPanelComponent', () => {
 
       expect(labels).toEqual(['Générer des recettes', 'Générer sans envie']);
     });
+
+    for (const pantryStatus of ['empty', 'unavailable'] as const) {
+      it(`is disabled when pantryStatus is ${pantryStatus} even if not loading`, async () => {
+        const { element } = await render({
+          status: 'error',
+          error: 'GENERATION_IMPOSSIBLE',
+          canGenerateWithoutCraving: true,
+          pantryStatus,
+        });
+
+        expect(withoutCravingButton(element)?.disabled).toBe(true);
+      });
+    }
+
+    it('stays enabled when the pantry is ready and not loading', async () => {
+      const { element } = await render({
+        status: 'error',
+        error: 'GENERATION_IMPOSSIBLE',
+        canGenerateWithoutCraving: true,
+        pantryStatus: 'ready',
+      });
+
+      expect(withoutCravingButton(element)?.disabled).toBe(false);
+    });
   });
 });

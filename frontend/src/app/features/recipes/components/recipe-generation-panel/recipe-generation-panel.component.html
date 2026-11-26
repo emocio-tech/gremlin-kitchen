@@ -35,7 +35,7 @@
     <button
       type="button"
       class="secondary"
-      [disabled]="isLoading()"
+      [disabled]="isSecondaryButtonDisabled()"
       (click)="generateWithoutCravingRequested.emit()"
     >
       Générer sans envie
