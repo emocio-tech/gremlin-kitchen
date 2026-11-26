@@ -1,5 +1,9 @@
-/* Global styles: design tokens (default font, no external resource) */
+@import '@fontsource-variable/quicksand/index.css';
+
+/* Global styles: design tokens and default font */
 :root {
+  --font-sans: 'Quicksand Variable', 'Quicksand', 'Trebuchet MS', 'Segoe UI', sans-serif;
+
   --color-green: #00c49a;
   --color-green-dark: #0b8a70;
   --color-ink: #22262b;
@@ -7,14 +11,54 @@
   --color-surface-alt: #f8f9fb;
   --color-border: #e8ebef;
   --color-error: #c0392b;
-  --radius-lg: 14px;
+
+  --color-green-500: #00c49a;
+  --color-green-600: #00a582;
+  --color-green-700: #0b8a70;
+  --color-green-800: #086b57;
+  --color-green-100: #c9f2e7;
+  --color-green-050: #eafaf7;
+  --color-ink-900: #22262b;
+  --color-ink-700: #3a4150;
+  --color-ink-500: #5a6472;
+  --color-ink-300: #9aa1ac;
+  --color-surface-page: #f8f9fb;
+  --color-surface-card: #ffffff;
+  --color-surface-sunken: #eef1f4;
+  --color-border-soft: #e8ebef;
+  --color-tint-rose: #feeeee;
+  --color-danger: #e5484d;
+  --color-focus-ring: rgba(0, 196, 154, 0.35);
+
+  --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --shadow-raised: 0 6px 24px rgba(34, 38, 43, 0.1);
+  --shadow-focus: 0 0 0 3px rgba(0, 196, 154, 0.35);
+
+  --space-1: 4px;
   --space-2: 0.5rem;
+  --space-3: 12px;
   --space-4: 1rem;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
 }
 
 body {
   margin: 0;
   color: var(--color-ink);
   background: var(--color-surface-alt);
+  font-family: var(--font-sans);
+  font-weight: 500;
 }

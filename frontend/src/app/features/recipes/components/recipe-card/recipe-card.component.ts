@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Recipe } from '../../../../core/contract/recipe.models';
-import { IngredientQuantityPipe } from '../../../pantry/pipes/ingredient-quantity/ingredient-quantity.pipe';
+import { IngredientQuantityPipe } from '../../../../shared/ingredient-quantity/ingredient-quantity.pipe';
 
 @Component({
   selector: 'app-recipe-card',

@@ -1,6 +1,7 @@
 package com.gremlinkitchen.backend.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,14 +49,14 @@ class GenerationControllerContractTest {
                 "Omelette", 2, 5, 5,
                 List.of(new RecipeIngredient("œuf", BigDecimal.TEN, "unit")),
                 List.of("Battre les œufs.", "Cuire."));
-        given(generationService.generate()).willReturn(new GenerationOutcome.Success(List.of(recipe)));
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Success(List.of(recipe)));
 
         assertBodyValidatesAgainstSchema(status().isOk(), "GenerateRecipesResponse");
     }
 
     @Test
     void generationImpossibleBodyValidatesAgainstApiErrorSchema() throws Exception {
-        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(
                 GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
 
         assertBodyValidatesAgainstSchema(status().isUnprocessableEntity(), "ApiError");
@@ -63,7 +64,7 @@ class GenerationControllerContractTest {
 
     @Test
     void modelResponseInvalidBodyValidatesAgainstApiErrorSchema() throws Exception {
-        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
 
         assertBodyValidatesAgainstSchema(status().isBadGateway(), "ApiError");
@@ -71,7 +72,7 @@ class GenerationControllerContractTest {
 
     @Test
     void serviceUnavailableBodyValidatesAgainstApiErrorSchema() throws Exception {
-        given(generationService.generate()).willReturn(new GenerationOutcome.Failure(
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(
                 GenerationError.SERVICE_UNAVAILABLE, GenerationError.SERVICE_UNAVAILABLE.defaultMessage()));
 
         assertBodyValidatesAgainstSchema(status().isServiceUnavailable(), "ApiError");

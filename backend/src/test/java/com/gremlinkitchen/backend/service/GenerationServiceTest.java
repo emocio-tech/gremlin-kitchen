@@ -51,7 +51,7 @@ class GenerationServiceTest {
     }
 
     private static PantryResponse pantryWithEgg() {
-        return new PantryResponse(List.of(new IngredientResponse("œuf", BigDecimal.TEN, Unit.UNIT)));
+        return new PantryResponse(List.of(new IngredientResponse("id", "œuf", BigDecimal.TEN, Unit.UNIT)));
     }
 
     private static RawRecipe validRecipeUsingEggs(int quantity) {
@@ -73,9 +73,9 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
         RawRecipe recipe = validRecipeUsingEggs(2);
-        given(recipeGenerator.generate(any())).willReturn(new RawGenerationResult.Success(List.of(recipe)));
+        given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(recipe)));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
         assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(recipe);
@@ -87,9 +87,9 @@ class GenerationServiceTest {
         given(keyValidator.isKeyAvailable()).willReturn(true);
         RawRecipe consistent = validRecipeUsingEggs(2);
         RawRecipe tooMuchEgg = validRecipeUsingEggs(50);
-        given(recipeGenerator.generate(any())).willReturn(new RawGenerationResult.Success(List.of(consistent, tooMuchEgg)));
+        given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(consistent, tooMuchEgg)));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
         assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(consistent);
@@ -99,9 +99,9 @@ class GenerationServiceTest {
     void returnsGenerationImpossibleWhenNoRecipeRemainsConsistent() {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
-        given(recipeGenerator.generate(any())).willReturn(new RawGenerationResult.Success(List.of(validRecipeUsingEggs(50))));
+        given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(validRecipeUsingEggs(50))));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
                 GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
@@ -111,7 +111,7 @@ class GenerationServiceTest {
     void returnsGenerationImpossibleImmediatelyOnEmptyPantry() {
         given(pantryReader.read()).willReturn(new PantryResponse(List.of()));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
                 GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
@@ -123,11 +123,11 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
         RawRecipe valid = validRecipeUsingEggs(2);
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())))
                 .willReturn(new RawGenerationResult.Success(List.of(valid)));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
         assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(valid);
@@ -137,10 +137,10 @@ class GenerationServiceTest {
     void returnsModelResponseInvalidAfterMaxAttemptsOfStructurallyInvalidResponses() {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
@@ -151,7 +151,7 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(false);
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
                 GenerationError.SERVICE_UNAVAILABLE, GenerationError.SERVICE_UNAVAILABLE.defaultMessage()));
@@ -162,10 +162,10 @@ class GenerationServiceTest {
     void mapsInvalidKeyProviderFailureToServiceUnavailable() {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Failure(ProviderErrorCause.INVALID_KEY, "401"));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Failure.class);
         assertThat(((GenerationOutcome.Failure) outcome).error()).isEqualTo(GenerationError.SERVICE_UNAVAILABLE);
@@ -175,10 +175,10 @@ class GenerationServiceTest {
     void mapsQuotaExceededProviderFailureToServiceUnavailableWithARetryLaterMessage() {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Failure(ProviderErrorCause.QUOTA_EXCEEDED, "429"));
 
-        GenerationOutcome outcome = newService().generate();
+        GenerationOutcome outcome = newService().generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Failure.class);
         GenerationOutcome.Failure failure = (GenerationOutcome.Failure) outcome;
@@ -191,14 +191,14 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
 
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Failure(ProviderErrorCause.UNAVAILABLE, "connection refused"));
-        assertThat(((GenerationOutcome.Failure) newService().generate()).error())
+        assertThat(((GenerationOutcome.Failure) newService().generate(null)).error())
                 .isEqualTo(GenerationError.SERVICE_UNAVAILABLE);
 
-        given(recipeGenerator.generate(any()))
+        given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Failure(ProviderErrorCause.TIMEOUT, "timed out"));
-        assertThat(((GenerationOutcome.Failure) newService().generate()).error())
+        assertThat(((GenerationOutcome.Failure) newService().generate(null)).error())
                 .isEqualTo(GenerationError.SERVICE_UNAVAILABLE);
     }
 
@@ -207,12 +207,12 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
         RawRecipe recipe = validRecipeUsingEggs(2);
-        RecipeGenerator anotherProviderGenerator = pantry -> new RawGenerationResult.Success(List.of(recipe));
+        RecipeGenerator anotherProviderGenerator = (pantry, craving) -> new RawGenerationResult.Success(List.of(recipe));
 
         GenerationService service = new GenerationService(
                 pantryReader, anotherProviderGenerator, responseValidator, consistencyChecker, keyValidator, properties);
 
-        GenerationOutcome outcome = service.generate();
+        GenerationOutcome outcome = service.generate(null);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
         assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(recipe);

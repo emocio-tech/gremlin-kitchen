@@ -1,11 +1,13 @@
 openapi: 3.1.0
 info:
   title: Gremlin Kitchen API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
-    Contrat d'échange MVP1 entre l'interface (Angular) et le serveur (Spring Boot).
+    Contrat d'échange MVP1 entre l'interface (Angular) et le serveur (Spring Boot),
+    étendu au jalon 48h (MVP2).
     La vérification de santé est définie par la feature 001 et n'est pas redéfinie ici.
     Un client ignore les champs inconnus des réponses.
+    Le serveur ignore les champs inconnus des requêtes (FR-004).
 servers:
   - url: http://localhost:8080
     description: Serveur local (le port exact est fixé par la feature 001)
@@ -21,10 +23,135 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Pantry"
+  /api/pantry/ingredients:
+    post:
+      operationId: createIngredient
+      summary: Ajouter un ingrédient au garde-manger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientCreateRequest"
+      responses:
+        "200":
+          description: Ingrédient créé, tel qu'enregistré (avec id)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Ingrédient déjà présent (code INGREDIENT_ALREADY_EXISTS)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/pantry/ingredients/{id}:
+    put:
+      operationId: updateIngredient
+      summary: Modifier un ingrédient du garde-manger
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngredientUpdateRequest"
+      responses:
+        "200":
+          description: Ingrédient mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingredient"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Ingrédient introuvable (code INGREDIENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Conflit avec un ingrédient existant (code INGREDIENT_ALREADY_EXISTS)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteIngredient
+      summary: Supprimer un ingrédient du garde-manger
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Ingrédient supprimé
+        "404":
+          description: Ingrédient introuvable (code INGREDIENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/pantry/ingredients/suggestions:
+    get:
+      operationId: suggestIngredients
+      summary: Suggestions d'autocomplétion à partir d'une saisie partielle
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 60
+      responses:
+        "200":
+          description: Suggestions correspondant à la saisie (éventuellement vide)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngredientSuggestions"
+        "400":
+          description: Saisie absente, vide, ou dépassant 60 caractères (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /api/recipes/generate:
     post:
       operationId: generateRecipes
       summary: Générer des recettes à partir du garde-manger connu du serveur
+      description: >-
+        Garantie allergènes : dans une réponse de succès (200), aucune recette renvoyée ne contient
+        d'allergène déclaré dans le profil mémorisé (`Profile.allergens`). Si aucune recette
+        exploitable ne reste après exclusion des allergènes, le serveur répond 422
+        GENERATION_IMPOSSIBLE (code et statut existants, pas de nouveau cas).
+        Le serveur lit lui-même le profil mémorisé lors de la génération, à la fois pour exclure
+        les recettes contenant un allergène déclaré et pour transmettre ces allergènes au modèle
+        de langage ; l'envie du moment (`craving`) et le profil sont indépendants, la génération
+        fonctionnant avec ou sans envie, avec ou sans allergènes mémorisés (FR-014).
       requestBody:
         required: true
         content:
@@ -38,6 +165,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GenerateRecipesResponse"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "422":
           description: Génération impossible (code GENERATION_IMPOSSIBLE)
           content:
@@ -56,6 +189,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+
+  /api/profile:
+    get:
+      operationId: getProfile
+      summary: Lire le profil mémorisé (allergènes au 48h)
+      responses:
+        "200":
+          description: Profil (liste d'allergènes vide si jamais renseigné)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    put:
+      operationId: replaceProfile
+      summary: Remplacer le profil mémorisé (pas de fusion)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Profile"
+      responses:
+        "200":
+          description: Profil tel que mémorisé après remplacement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Demande invalide (code INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     Unit:
@@ -63,8 +230,15 @@ components:
       enum: [g, kg, ml, l, tsp, tbsp, unit]
     Ingredient:
       type: object
+      description: >-
+        Règle d'unicité (FR-010) : deux noms d'ingrédient sont des doublons s'ils ne diffèrent
+        que par la casse, les accents, les espaces de bord, ou la ligature « œ »
+        (par exemple « œufs » = « Oeufs » = « oeufs »).
       required: [name, quantity, unit]
       properties:
+        id:
+          type: string
+          description: Identifiant technique renvoyé par le serveur, facultatif (ignoré par un client 1.0.0).
         name:
           type: string
           minLength: 1
@@ -73,6 +247,42 @@ components:
           exclusiveMinimum: 0
         unit:
           $ref: "#/components/schemas/Unit"
+    IngredientCreateRequest:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          $ref: "#/components/schemas/Unit"
+    IngredientUpdateRequest:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          $ref: "#/components/schemas/Unit"
+    IngredientSuggestions:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
     Pantry:
       type: object
       required: [ingredients]
@@ -83,7 +293,15 @@ components:
             $ref: "#/components/schemas/Ingredient"
     GenerateRecipesRequest:
       type: object
-      description: Vide au MVP1 ; les ajouts futurs seront des champs facultatifs.
+      description: >-
+        Objet vide valide (`{}`) ; tous les champs sont facultatifs et les ajouts futurs le resteront.
+      properties:
+        craving:
+          type: string
+          maxLength: 200
+          description: >-
+            Envie du moment exprimée en langage libre. Absente, vide ou ne contenant que des espaces,
+            elle est traitée comme « pas d'envie ». Longueur mesurée en points de code Unicode.
     Recipe:
       type: object
       required: [title, servings, prepTimeMinutes, cookTimeMinutes, ingredients, steps]
@@ -123,13 +341,37 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/Recipe"
+        notices:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+          description: >-
+            Messages informatifs facultatifs (ex. ingrédient du garde-manger ignoré). Absence =
+            réponse identique à la version 1.0.0 pour un client qui l'ignore.
+    Profile:
+      type: object
+      required: [allergens]
+      properties:
+        allergens:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
+          description: >-
+            Le serveur ignore les éléments vides ou blancs, fusionne les doublons, et normalise
+            chaque élément (casse, accents, pluriel) avant mémorisation ; la réponse d'un
+            remplacement (`PUT /api/profile`) peut donc légitimement différer de la liste envoyée.
+            Le contrat n'impose pas l'algorithme de normalisation, seulement ce résultat.
     ApiError:
       type: object
       required: [code, message]
       properties:
         code:
           type: string
-          enum: [GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE]
+          enum: [GENERATION_IMPOSSIBLE, MODEL_RESPONSE_INVALID, SERVICE_UNAVAILABLE, INVALID_REQUEST, INGREDIENT_NOT_FOUND, INGREDIENT_ALREADY_EXISTS]
         message:
           type: string
           minLength: 1

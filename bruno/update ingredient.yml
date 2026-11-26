@@ -1,0 +1,24 @@
+info:
+  name: update ingredient
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: http://localhost:8080/api/pantry/ingredients/1
+  body:
+    type: json
+    data: |-
+      {
+        "name": "farine",
+        "quantity": 750,
+        "unit": "g"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

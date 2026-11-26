@@ -18,12 +18,23 @@ export class RecipeGenerationPanelComponent {
   readonly recipes = input.required<readonly Recipe[]>();
   readonly error = input.required<GenerationError | null>();
 
+  readonly craving = input.required<string>();
+  readonly cravingRemaining = input.required<number>();
+  readonly isCravingTooLong = input.required<boolean>();
+  readonly canGenerateWithoutCraving = input.required<boolean>();
+
   readonly generateRequested = output<void>();
+  readonly cravingChanged = output<string>();
+  readonly generateWithoutCravingRequested = output<void>();
 
   protected readonly isLoading = computed(() => this.status() === 'loading');
   protected readonly isButtonDisabled = computed(
+    () => this.pantryStatus() !== 'ready' || this.isLoading() || this.isCravingTooLong(),
+  );
+  protected readonly isSecondaryButtonDisabled = computed(
     () => this.pantryStatus() !== 'ready' || this.isLoading(),
   );
+  protected readonly overflow = computed(() => -this.cravingRemaining());
   protected readonly errorMessage = computed(() => {
     const error = this.error();
     return error === null ? null : RECIPE_ERROR_MESSAGES[error];

@@ -24,6 +24,26 @@ Version `MAJOR.MINOR.PATCH`, portée par `info.version` dans `openapi.yaml`.
 
 ## Entrées
 
+## 1.1.0 : Gel du contrat 1.1.0 (jalon 48h) (2026-11-25)
+
+Statut : gelé le 2026-11-25, après relecture et approbation des trois développeurs.
+
+- Motif : extension du contrat MVP1 pour le jalon 48h (CRUD du garde-manger, profil allergènes/préférences, génération enrichie, autocomplétion).
+- Nature : compatible.
+- Parties impactées et adaptation attendue :
+  - Interface (Angular) : implémenter les écrans de création/modification/suppression d'ingrédients
+    du garde-manger en s'appuyant sur les nouveaux points d'accès et sur l'adressage par `id`
+    (CRUD garde-manger, US2) ; implémenter un écran de réglages pour lire et remplacer la liste des
+    allergènes du profil (Profil/allergènes, US3) ; envoyer un champ `craving` facultatif et afficher
+    le cas échéant les `notices` renvoyées par la génération (Envie + notices, US4) ; appeler le
+    point d'accès de suggestions pendant la saisie du nom d'un ingrédient (Autocomplétion, US5).
+  - Serveur (Spring Boot) : exposer `POST`/`PUT`/`DELETE` sur `/api/pantry/ingredients[/{id}]`
+    (CRUD garde-manger, US2) ; exposer `GET`/`PUT /api/profile` et exclure de la génération les
+    recettes contenant un allergène déclaré (Profil/allergènes, US3) ; lire le champ `craving` pour
+    l'intégrer au prompt du LLM et émettre des `notices` lorsque des ingrédients ou allergènes sont
+    ignorés (Envie + notices, US4) ; exposer `GET /api/pantry/ingredients/suggestions`
+    (Autocomplétion, US5).
+
 ## 1.0.0 : gel du contrat MVP1 (2026-11-24)
 
 Statut : gelé le 2026-11-24, après relecture et approbation des trois développeurs.

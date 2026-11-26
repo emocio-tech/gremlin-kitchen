@@ -1,0 +1,20 @@
+<header class="shell-header">
+  <span class="shell-title">Gremlin Kitchen</span>
+</header>
+<nav aria-label="Navigation principale" class="shell-nav">
+  @for (destination of destinations; track destination.path) {
+    <a
+      [routerLink]="'/' + destination.path"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >{{ destination.label }}</a>
+  }
+</nav>
+@if (navigationError.failedUrl() !== null) {
+  <app-error-message
+    message="Impossible de charger cet écran. Vérifiez votre connexion puis réessayez."
+    (retry)="retry()"
+  />
+} @else {
+  <router-outlet />
+}

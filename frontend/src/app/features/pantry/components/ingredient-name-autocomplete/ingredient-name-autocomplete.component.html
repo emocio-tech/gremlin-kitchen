@@ -1,0 +1,39 @@
+<div class="autocomplete">
+  <label class="autocomplete__label" [for]="inputId()">{{ label() }}</label>
+  <input
+    class="autocomplete__input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [id]="inputId()"
+    [value]="value()"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="listboxId()"
+    [attr.aria-activedescendant]="activeOptionId()"
+    [attr.aria-invalid]="invalid()"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+  />
+  @if (expanded()) {
+    <ul class="autocomplete__list" role="listbox" [id]="listboxId()" [attr.aria-label]="label()">
+      @for (suggestion of suggestions(); track suggestion; let i = $index) {
+        <li
+          class="autocomplete__option"
+          role="option"
+          [id]="optionId(i)"
+          [attr.aria-selected]="optionId(i) === activeOptionId()"
+          [class.autocomplete__option--active]="optionId(i) === activeOptionId()"
+          (mousedown)="keepInputFocus($event)"
+          (click)="choose(suggestion)"
+        >
+          {{ suggestion }}
+        </li>
+      }
+    </ul>
+  }
+  <div class="autocomplete__status" aria-live="polite">{{ announcement() }}</div>
+</div>

@@ -1,0 +1,66 @@
+<form class="ingredient-form" novalidate (submit)="onSubmit($event)">
+  <div class="field field--name">
+    <app-ingredient-name-autocomplete
+      label="Nom"
+      [inputId]="ids.name"
+      [value]="name()"
+      [suggestions]="suggestions()"
+      [invalid]="!!errors().name"
+      [describedBy]="errors().name ? ids.name + '-error' : null"
+      (suggestionChosen)="onSuggestionChosen($event)"
+      (valueChange)="onNameChange($event)"
+    />
+    @if (errors().name; as message) {
+      <p class="field-error" role="alert" [id]="ids.name + '-error'">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field field--quantity">
+    <label [for]="ids.quantity">Quantité</label>
+    <input
+      type="number"
+      [id]="ids.quantity"
+      name="quantity"
+      step="any"
+      [value]="quantity() ?? ''"
+      [attr.aria-invalid]="errors().quantity ? 'true' : 'false'"
+      [attr.aria-describedby]="errors().quantity ? ids.quantity + '-error' : null"
+      (input)="onQuantityInput($event)"
+    />
+    @if (errors().quantity; as message) {
+      <p class="field-error" role="alert" [id]="ids.quantity + '-error'">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field field--unit">
+    <label [for]="ids.unit">Unité</label>
+    <select
+      [id]="ids.unit"
+      name="unit"
+      [attr.aria-invalid]="errors().unit ? 'true' : 'false'"
+      [attr.aria-describedby]="errors().unit ? ids.unit + '-error' : null"
+      (change)="onUnitChange($event)"
+    >
+      <option value="" [selected]="unit() === null">Choisir…</option>
+      @for (option of unitOptions; track option.value) {
+        <option [value]="option.value" [selected]="unit() === option.value">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    @if (errors().unit; as message) {
+      <p class="field-error" role="alert" [id]="ids.unit + '-error'">{{ message }}</p>
+    }
+  </div>
+
+  @if (visibleErrorMessage(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <div class="actions">
+    <button type="submit" [disabled]="submitDisabled()">{{ submitLabel() }}</button>
+    @if (cancellable()) {
+      <button type="button" class="cancel" (click)="cancel.emit()">Annuler</button>
+    }
+  </div>
+</form>

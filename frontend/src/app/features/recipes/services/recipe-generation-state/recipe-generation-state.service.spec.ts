@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import { CRAVING_MAX_LENGTH, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
 import { RecipeGenerationApiService } from '../recipe-generation-api/recipe-generation-api.service';
 import { RecipeGenerationStateService } from './recipe-generation-state.service';
 
@@ -134,5 +134,163 @@ describe('RecipeGenerationStateService', () => {
     expect(response$.observed).toBe(false);
     expect(service.status()).toBe('loading');
     expect(service.error()).toBeNull();
+  });
+
+  describe('craving', () => {
+    const FAMILY = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}'; // 7 code points
+
+    it('should start with an empty craving', () => {
+      const service = createService();
+
+      expect(service.craving()).toBe('');
+      expect(service.lastRequestHadCraving()).toBe(false);
+      expect(service.canGenerateWithoutCraving()).toBe(false);
+    });
+
+    it('setCraving updates the craving signal (T014)', () => {
+      const service = createService();
+
+      service.setCraving('un gâteau');
+
+      expect(service.craving()).toBe('un gâteau');
+    });
+
+    it('generate() sends the trimmed current craving (T014)', () => {
+      const service = createService();
+      service.setCraving('  un gâteau \n');
+
+      service.generate();
+
+      expect(generate).toHaveBeenCalledWith('un gâteau');
+    });
+
+    it.each(['', '   ', ' \n '])('generate() sends no craving for %j (T027)', (text) => {
+      const service = createService();
+      service.setCraving(text);
+
+      service.generate();
+
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect(generate.mock.calls[0][0]).toBeUndefined();
+    });
+
+    it('keeps the craving in the field after an error (FR-013)', () => {
+      const service = createService();
+      service.setCraving('un gâteau');
+      service.generate();
+
+      response$.error('GENERATION_IMPOSSIBLE');
+
+      expect(service.craving()).toBe('un gâteau');
+    });
+
+    it('lastRequestHadCraving is fixed at send time (T038)', () => {
+      const service = createService();
+      service.setCraving('un gâteau');
+      service.generate();
+      expect(service.lastRequestHadCraving()).toBe(true);
+
+      service.setCraving('');
+      expect(service.lastRequestHadCraving()).toBe(true);
+
+      response$.error('SERVICE_UNAVAILABLE');
+      response$ = new Subject<readonly Recipe[]>();
+      service.generate();
+      expect(service.lastRequestHadCraving()).toBe(false);
+    });
+
+    it('canGenerateWithoutCraving is true only after a GENERATION_IMPOSSIBLE following a craving (T038)', () => {
+      const service = createService();
+      service.setCraving('un gâteau');
+      service.generate();
+      expect(service.canGenerateWithoutCraving()).toBe(false);
+
+      response$.error('GENERATION_IMPOSSIBLE');
+
+      expect(service.canGenerateWithoutCraving()).toBe(true);
+    });
+
+    it('canGenerateWithoutCraving is false without a craving or for another error (T038)', () => {
+      const withoutCraving = createService();
+      withoutCraving.generate();
+      response$.error('GENERATION_IMPOSSIBLE');
+      expect(withoutCraving.canGenerateWithoutCraving()).toBe(false);
+
+      TestBed.resetTestingModule();
+      response$ = new Subject<readonly Recipe[]>();
+      const otherError = createService();
+      otherError.setCraving('un gâteau');
+      otherError.generate();
+      response$.error('SERVICE_UNAVAILABLE');
+      expect(otherError.canGenerateWithoutCraving()).toBe(false);
+    });
+
+    it('generateWithoutCraving() clears the field then sends no craving (T038)', () => {
+      const service = createService();
+      service.setCraving('un gâteau');
+      service.generate();
+      response$.error('GENERATION_IMPOSSIBLE');
+      response$ = new Subject<readonly Recipe[]>();
+
+      service.generateWithoutCraving();
+
+      expect(service.craving()).toBe('');
+      expect(generate).toHaveBeenCalledTimes(2);
+      expect(generate.mock.calls[1][0]).toBeUndefined();
+      expect(service.status()).toBe('loading');
+      expect(service.canGenerateWithoutCraving()).toBe(false);
+    });
+
+    it('editing the craving after the error allows a new generation (T038)', () => {
+      const service = createService();
+      service.setCraving('un gâteau');
+      service.generate();
+      response$.error('GENERATION_IMPOSSIBLE');
+      response$ = new Subject<readonly Recipe[]>();
+
+      service.setCraving('une soupe');
+      service.generate();
+
+      expect(generate).toHaveBeenLastCalledWith('une soupe');
+    });
+
+    it('counts the craving length in code points (T049)', () => {
+      const service = createService();
+
+      service.setCraving('é' + FAMILY + 'a');
+
+      expect(service.cravingLength()).toBe(9);
+      expect(service.cravingRemaining()).toBe(CRAVING_MAX_LENGTH - 9);
+    });
+
+    it('flags a craving over the limit only from 201 code points (T049)', () => {
+      const service = createService();
+
+      service.setCraving('a'.repeat(CRAVING_MAX_LENGTH));
+      expect(service.cravingRemaining()).toBe(0);
+      expect(service.isCravingTooLong()).toBe(false);
+
+      service.setCraving('a'.repeat(CRAVING_MAX_LENGTH + 1));
+      expect(service.cravingRemaining()).toBe(-1);
+      expect(service.isCravingTooLong()).toBe(true);
+    });
+
+    it('accepts exactly 200 code points ending with a composite emoji (T049)', () => {
+      const service = createService();
+
+      service.setCraving('a'.repeat(CRAVING_MAX_LENGTH - 7) + FAMILY);
+
+      expect(service.isCravingTooLong()).toBe(false);
+    });
+
+    it('generate() sends nothing when the craving is too long (T049)', () => {
+      const service = createService();
+      service.setCraving('a'.repeat(CRAVING_MAX_LENGTH + 1));
+
+      service.generate();
+
+      expect(generate).not.toHaveBeenCalled();
+      expect(service.status()).toBe('idle');
+    });
   });
 });

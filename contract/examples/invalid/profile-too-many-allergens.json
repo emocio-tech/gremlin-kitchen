@@ -1,0 +1,8 @@
+{
+  "allergens": [
+    "arachide", "gluten", "lactose", "oeuf", "soja", "poisson", "crustace",
+    "mollusque", "sesame", "moutarde", "celeri", "lupin", "sulfite", "noix",
+    "noisette", "amande", "pistache", "cajou", "macadamia", "noix-du-bresil",
+    "noix-de-pecan"
+  ]
+}

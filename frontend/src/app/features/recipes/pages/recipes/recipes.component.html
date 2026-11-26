@@ -1,0 +1,17 @@
+<main class="recipes">
+  <h1>Recettes</h1>
+
+  <app-recipe-generation-panel
+    [pantryStatus]="pantryAvailability()"
+    [status]="generationStatus()"
+    [recipes]="generatedRecipes()"
+    [error]="generationError()"
+    [craving]="craving()"
+    [cravingRemaining]="cravingRemaining()"
+    [isCravingTooLong]="isCravingTooLong()"
+    [canGenerateWithoutCraving]="canGenerateWithoutCraving()"
+    (cravingChanged)="updateCraving($event)"
+    (generateRequested)="generateRecipes()"
+    (generateWithoutCravingRequested)="generateWithoutCraving()"
+  />
+</main>

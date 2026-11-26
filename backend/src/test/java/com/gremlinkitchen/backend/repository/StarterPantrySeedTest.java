@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -28,6 +29,9 @@ class StarterPantrySeedTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void loadsBetween35And45Ingredients() {
@@ -66,5 +70,26 @@ class StarterPantrySeedTest {
         new ResourceDatabasePopulator(new ClassPathResource("data.sql")).execute(dataSource);
 
         assertThat(repository.count()).isEqualTo(countBefore);
+    }
+
+    @Test
+    void rerunningSeedScriptRestoresExactlyTheStarterSetAfterModifications() {
+        List<String> starterSnapshot = snapshot();
+
+        jdbcTemplate.update("UPDATE pantry_ingredient SET quantity = 999, unit = 'L' WHERE name = 'Pâtes'");
+        jdbcTemplate.update("DELETE FROM pantry_ingredient WHERE name = 'Sel'");
+        jdbcTemplate.update(
+                "INSERT INTO pantry_ingredient (name, normalized_name, quantity, unit) VALUES ('Extra', 'extra', 1, 'G')");
+        assertThat(snapshot()).isNotEqualTo(starterSnapshot);
+
+        new ResourceDatabasePopulator(new ClassPathResource("data.sql")).execute(dataSource);
+
+        assertThat(snapshot()).isEqualTo(starterSnapshot);
+    }
+
+    private List<String> snapshot() {
+        return jdbcTemplate.queryForList(
+                "SELECT name || '|' || quantity || '|' || unit FROM pantry_ingredient ORDER BY name",
+                String.class);
     }
 }

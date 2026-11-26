@@ -1,6 +1,4 @@
-import type { Unit } from '../../features/pantry/models/pantry/pantry.model';
-
-export type { Unit };
+export type Unit = 'g' | 'kg' | 'ml' | 'l' | 'tsp' | 'tbsp' | 'unit';
 
 export interface Ingredient {
   readonly name: string;
@@ -21,9 +19,30 @@ export interface GenerateRecipesResponse {
   readonly recipes: readonly Recipe[];
 }
 
-export type ApiErrorCode = 'GENERATION_IMPOSSIBLE' | 'MODEL_RESPONSE_INVALID' | 'SERVICE_UNAVAILABLE';
+/** Codes returned by the recipe generation endpoint. */
+export type RecipeApiErrorCode =
+  | 'GENERATION_IMPOSSIBLE'
+  | 'MODEL_RESPONSE_INVALID'
+  | 'SERVICE_UNAVAILABLE';
 
-/** `UNKNOWN` = non-conforming response or unexpected failure (generic message). */
-export type GenerationError = ApiErrorCode | 'UNKNOWN';
+export type ApiErrorCode =
+  | RecipeApiErrorCode
+  | 'INVALID_REQUEST'
+  | 'INGREDIENT_NOT_FOUND'
+  | 'INGREDIENT_ALREADY_EXISTS';
+
+/** Maximum craving length, counted in Unicode code points (openapi.yaml `maxLength`). */
+export const CRAVING_MAX_LENGTH = 200;
+
+/** Request body of the generate endpoint; an absent `craving` means no craving. */
+export interface GenerateRecipesRequest {
+  readonly craving?: string;
+}
+
+/**
+ * `INVALID_REQUEST` = 400 on the generate endpoint (craving too long or body unreadable).
+ * `UNKNOWN` = non-conforming response or unexpected failure (generic message).
+ */
+export type GenerationError = RecipeApiErrorCode | 'INVALID_REQUEST' | 'UNKNOWN';
 
 export type GenerationStatus = 'idle' | 'loading' | 'success' | 'error';

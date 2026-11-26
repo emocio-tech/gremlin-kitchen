@@ -1,46 +1,67 @@
 <main class="pantry">
-  <h1>Mon garde-manger</h1>
-
-  @switch (status()) {
-    @case ('loading') {
-      <p class="pantry-message" role="status">Chargement de votre garde-manger…</p>
-    }
-    @case ('error') {
-      <div class="pantry-message pantry-message--error" role="alert">
-        <p>Impossible de charger votre garde-manger.</p>
-        <button type="button" (click)="retry()">Réessayer</button>
-      </div>
-    }
-    @case ('loaded') {
-      @if (isEmpty()) {
-        <p class="pantry-message">Votre garde-manger est vide</p>
-      } @else {
+  <div class="pantry-column">
+    <header class="pantry-title">
+      <h1>Mon garde-manger</h1>
+      @if (status() === 'loaded' && !isEmpty()) {
         <p class="pantry-count">{{ count() }} {{ count() > 1 ? 'ingrédients' : 'ingrédient' }}</p>
-        <table class="pantry-table">
-          <thead>
-            <tr>
-              <th scope="col">Ingrédient</th>
-              <th scope="col">Quantité</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (ingredient of ingredients(); track ingredient.name) {
-              <tr>
-                <td>{{ ingredient.name }}</td>
-                <td>{{ ingredient | ingredientQuantity }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      }
+    </header>
+
+    @switch (status()) {
+      @case ('loading') {
+        <app-loading-indicator label="Chargement de votre garde-manger…" />
+      }
+      @case ('error') {
+        <app-error-message message="Impossible de charger votre garde-manger." (retry)="retry()" />
+      }
+      @case ('loaded') {
+        <section class="pantry-add" aria-labelledby="pantry-add-title">
+          <h2 id="pantry-add-title" class="sr-only">Ajouter un ingrédient</h2>
+          <app-ingredient-form
+            [saveStatus]="addSaveStatus()"
+            [errorMessage]="addErrorMessage()"
+            [initialValue]="addDraft()"
+            [suggestions]="addSuggestions()"
+            [otherWriteInProgress]="addOtherWriteInProgress()"
+            (save)="addIngredient($event)"
+            (nameChange)="searchSuggestions('add', $event)"
+            (suggestionChosen)="closeSuggestions()"
+          />
+        </section>
+
+        @if (isEmpty()) {
+          <p class="pantry-message">Votre garde-manger est vide</p>
+        } @else {
+          <div class="pantry-list">
+            <table class="pantry-table">
+              <thead>
+                <tr>
+                  <th scope="col">Ingrédient</th>
+                  <th scope="col">Quantité</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ingredient of ingredients(); track ingredient.id) {
+                  <tr
+                    app-ingredient-row
+                    [ingredient]="ingredient"
+                    [saveStatus]="rowSaveStatus(ingredient.id)"
+                    [errorMessage]="rowErrorMessage(ingredient.id)"
+                    [suggestions]="rowSuggestions(ingredient.id)"
+                    [otherWriteInProgress]="rowOtherWriteInProgress(ingredient.id)"
+                    (update)="updateIngredient($event)"
+                    (remove)="removeIngredient($event)"
+                    (nameChange)="searchSuggestions(ingredient.id, $event)"
+                    (suggestionChosen)="closeSuggestions()"
+                    (editCancelled)="cancelRowEdit()"
+                  ></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       }
     }
-  }
-
-  <app-recipe-generation-panel
-    [pantryStatus]="pantryAvailability()"
-    [status]="generationStatus()"
-    [recipes]="generatedRecipes()"
-    [error]="generationError()"
-    (generateRequested)="generateRecipes()"
-  />
+  </div>
 </main>

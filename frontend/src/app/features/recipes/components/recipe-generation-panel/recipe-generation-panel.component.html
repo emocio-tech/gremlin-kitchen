@@ -1,4 +1,27 @@
 <section class="generation" [class]="'generation generation--' + status()">
+  <div class="craving">
+    <label for="craving-input">Votre envie du moment (facultatif)</label>
+    <textarea
+      id="craving-input"
+      rows="2"
+      [value]="craving()"
+      aria-describedby="craving-counter"
+      (input)="cravingChanged.emit($any($event.target).value)"
+    ></textarea>
+    <p id="craving-counter" class="craving-counter">
+      @if (isCravingTooLong()) {
+        Limite dépassée
+      } @else {
+        {{ cravingRemaining() }} caractères restants
+      }
+    </p>
+    @if (isCravingTooLong()) {
+      <p class="generation-message generation-message--error" role="alert">
+        L'envie dépasse de {{ overflow() }} {{ overflow() > 1 ? 'caractères' : 'caractère' }}
+      </p>
+    }
+  </div>
+
   <button
     type="button"
     [disabled]="isButtonDisabled()"
@@ -7,6 +30,17 @@
   >
     Générer des recettes
   </button>
+
+  @if (canGenerateWithoutCraving()) {
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="isSecondaryButtonDisabled()"
+      (click)="generateWithoutCravingRequested.emit()"
+    >
+      Générer sans envie
+    </button>
+  }
 
   <div class="generation-status" aria-live="polite">
     @if (isLoading()) {
