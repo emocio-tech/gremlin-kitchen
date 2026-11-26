@@ -89,8 +89,10 @@ public class GenerationService {
 
         List<String> allergens;
         try {
-            allergens = profileService.readProfile().allergens().stream().map(String.class::cast).toList();
-        } catch (ProfileUnreadableException exception) {
+            allergens = profileService.readProfile().allergenNames();
+        } catch (RuntimeException exception) {
+            // Fail closed on any profile read failure (ProfileUnreadableException or not): never generate
+            // without a reliable allergen control. The try block holds only the profile read.
             LOGGER.warn("Profile unreadable; refusing to generate without allergen control", exception);
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }

@@ -15,9 +15,14 @@ import com.gremlinkitchen.backend.service.ProfileUnreadableException;
 import com.gremlinkitchen.backend.errors.GenerationError;
 
 /**
- * Maps pantry write errors to the {@code ApiError} body of the API contract. Scoped by exception
- * type only: {@code GenerationController} never throws these exceptions and reads no request body,
- * so its behaviour is unchanged.
+ * Traduit les erreurs du garde-manger et du profil en corps {@code ApiError} du contrat d'API :
+ * erreurs d'écriture du garde-manger (400, 404, 409), remplacement de profil invalide (400
+ * {@code INVALID_REQUEST}), profil illisible (503 {@code SERVICE_UNAVAILABLE}) et corps de requête
+ * illisible (400). Limité par type d'exception : {@code GenerationController} ne lève jamais ces
+ * exceptions et ne lit aucun corps (le service de génération traduit un profil illisible en résultat),
+ * son comportement est donc inchangé. Un seul advice partagé plutôt qu'un par ressource : les deux
+ * méthodes du profil réutilisent le même helper {@code ApiError} et le même message
+ * {@code INVALID_REQUEST} que le garde-manger.
  */
 @RestControllerAdvice
 class PantryExceptionHandler {

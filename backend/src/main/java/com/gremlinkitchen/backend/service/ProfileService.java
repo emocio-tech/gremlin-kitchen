@@ -3,7 +3,6 @@ package com.gremlinkitchen.backend.service;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.dao.DataAccessException;
@@ -33,16 +32,19 @@ public class ProfileService {
     /**
      * Renvoie le profil mémorisé, ou une liste vide s'il n'y en a pas encore (aucune ligne créée).
      *
-     * @throws ProfileUnreadableException si l'accès aux données échoue
+     * @throws ProfileUnreadableException si l'accès aux données échoue ou si le contenu mémorisé est incohérent
+     *                                    (élément vide ou sans caractère alphanumérique, trop long, trop d'éléments)
      */
     @Transactional(readOnly = true)
     public ProfileDto readProfile() {
+        List<String> stored;
         try {
-            Optional<Profile> stored = repository.findById(Profile.SINGLE_ID);
-            return toDto(stored.map(Profile::getAllergens).orElse(List.of()));
+            stored = repository.findById(Profile.SINGLE_ID).map(Profile::getAllergens).orElse(List.of());
         } catch (DataAccessException exception) {
             throw new ProfileUnreadableException("Le profil est illisible.", exception);
         }
+        requireConsistent(stored);
+        return ProfileDto.ofNames(stored);
     }
 
     /**
@@ -50,14 +52,20 @@ public class ProfileService {
      * normalisation et fusion des doublons en gardant l'ordre de première apparition.
      *
      * @return le profil tel que mémorisé
-     * @throws InvalidProfileException si la demande ne respecte pas le contrat ; le profil reste inchangé
+     * @throws InvalidProfileException    si la demande ne respecte pas le contrat (dont un nom non vide sans
+     *                                    caractère alphanumérique) ; le profil reste inchangé
+     * @throws ProfileUnreadableException si l'accès aux données échoue
      */
     @Transactional
     public ProfileDto replaceProfile(ProfileDto request) {
         List<String> normalized = normalize(validate(request));
-        Profile profile = repository.findById(Profile.SINGLE_ID).orElseGet(Profile::empty);
-        profile.replaceAllergens(normalized);
-        return toDto(repository.saveAndFlush(profile).getAllergens());
+        try {
+            Profile profile = repository.findById(Profile.SINGLE_ID).orElseGet(Profile::empty);
+            profile.replaceAllergens(normalized);
+            return ProfileDto.ofNames(repository.saveAndFlush(profile).getAllergens());
+        } catch (DataAccessException exception) {
+            throw new ProfileUnreadableException("Le profil est illisible.", exception);
+        }
     }
 
     private static List<String> validate(ProfileDto request) {
@@ -81,19 +89,35 @@ public class ProfileService {
         return texts;
     }
 
-    /** Un nom sans aucun caractère alphanumérique (ex. « !! ») ne désigne rien : il est ignoré comme un blanc. */
+    /**
+     * Les éléments vides ou blancs sont ignorés ; un élément non blanc qui ne contient aucun caractère
+     * alphanumérique latin (ex. « 花生 », « !! ») serait sinon perdu sans prévenir : il est refusé.
+     */
     private static List<String> normalize(List<String> texts) {
         Set<String> unique = new LinkedHashSet<>();
         for (String text : texts) {
-            List<String> tokens = IngredientNameNormalizer.tokens(text);
-            if (!tokens.isEmpty()) {
-                unique.add(String.join(" ", tokens));
+            if (text.isBlank()) {
+                continue;
             }
+            List<String> tokens = IngredientNameNormalizer.tokens(text);
+            if (tokens.isEmpty()) {
+                throw new InvalidProfileException("Un allergène doit contenir au moins une lettre ou un chiffre latin.");
+            }
+            unique.add(String.join(" ", tokens));
         }
         return List.copyOf(unique);
     }
 
-    private static ProfileDto toDto(List<String> allergens) {
-        return new ProfileDto(new ArrayList<Object>(allergens));
+    /** Un profil mémorisé que les règles d'écriture n'auraient pas produit ne doit jamais être utilisé à moitié. */
+    private static void requireConsistent(List<String> stored) {
+        if (stored.size() > MAX_ALLERGENS) {
+            throw new ProfileUnreadableException("Le profil mémorisé contient trop d'allergènes.");
+        }
+        for (String allergen : stored) {
+            boolean tooLong = allergen.codePointCount(0, allergen.length()) > MAX_ALLERGEN_CODE_POINTS;
+            if (tooLong || allergen.isBlank() || IngredientNameNormalizer.tokens(allergen).isEmpty()) {
+                throw new ProfileUnreadableException("Le profil mémorisé contient un allergène inexploitable.");
+            }
+        }
     }
 }

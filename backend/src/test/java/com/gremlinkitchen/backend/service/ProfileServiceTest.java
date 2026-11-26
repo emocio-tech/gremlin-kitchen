@@ -125,10 +125,11 @@ class ProfileServiceTest {
 
     @Test
     void replaceCountsCodePointsNotUtf16Units() {
-        String thirtyEmojis = EMOJI.repeat(30);
-        assertThat(thirtyEmojis.length()).isEqualTo(60);
+        String thirtyCodePoints = "a" + EMOJI.repeat(29);
+        assertThat(thirtyCodePoints.length()).isEqualTo(59);
 
-        assertThat(service.replaceProfile(request(thirtyEmojis, "lait")).allergens()).containsExactly("lait");
+        assertThat(service.replaceProfile(request(thirtyCodePoints, "lait")).allergens())
+                .containsExactly("a", "lait");
         assertRejectedAndProfileUnchanged(request(EMOJI.repeat(51)));
     }
 
@@ -137,6 +138,21 @@ class ProfileServiceTest {
         assertRejectedAndProfileUnchanged(request("lait", 42));
         assertRejectedAndProfileUnchanged(request("lait", (Object) null));
         assertRejectedAndProfileUnchanged(request("lait", List.of("gluten")));
+    }
+
+    @Test
+    void replaceRejectsNonBlankElementReducingToZeroTokens() {
+        assertRejectedAndProfileUnchanged(request("花生"));
+        assertRejectedAndProfileUnchanged(request("!!"));
+        assertRejectedAndProfileUnchanged(request(EMOJI));
+        assertRejectedAndProfileUnchanged(request("lait", "!!", "gluten"));
+    }
+
+    @Test
+    void replaceRejectionOfAnUnusableElementDoesNotRevealItsContent() {
+        assertThatThrownBy(() -> service.replaceProfile(request("花生")))
+                .isInstanceOf(InvalidProfileException.class)
+                .hasMessageNotContaining("花生");
     }
 
     @Test
