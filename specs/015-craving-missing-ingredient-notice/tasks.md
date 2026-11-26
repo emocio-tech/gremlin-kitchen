@@ -93,11 +93,11 @@ description: "Liste des tâches : Avis sur une envie partiellement irréalisable
 
 ### Tests (écrire d'abord, vérifier qu'ils échouent)
 
-- [ ] T022 [P] [US3] Dans `BT/service/GenerationServiceCravingNoticeTest.java`, ajouter les cas : liste `unavailableCravingIngredients` vide (envie vague) → `notices` vide ; nom rapporté correspondant, après normalisation, à un ingrédient réellement présent au garde-manger → aucun avis pour ce nom (data-model.md « Vérification de présence », réutilise `isAvailable` testé en T002).
+- [X] T022 [P] [US3] Dans `BT/service/GenerationServiceCravingNoticeTest.java`, ajouter les cas : liste `unavailableCravingIngredients` vide (envie vague) → `notices` vide ; nom rapporté correspondant, après normalisation, à un ingrédient réellement présent au garde-manger → aucun avis pour ce nom (data-model.md « Vérification de présence », réutilise `isAvailable` testé en T002).
 
 ### Implémentation
 
-- [ ] T023 [US3] Ajuster `B/service/GenerationService.java` si T022 révèle un cas non couvert par T015 (normalement aucun changement de code : la vérification de présence de T015 couvre déjà ce cas par construction).
+- [X] T023 [US3] Ajuster `B/service/GenerationService.java` si T022 révèle un cas non couvert par T015 (normalement aucun changement de code : la vérification de présence de T015 couvre déjà ce cas par construction).
 
 **Checkpoint** : toutes les user stories passent indépendamment ; aucun faux positif observé.
 

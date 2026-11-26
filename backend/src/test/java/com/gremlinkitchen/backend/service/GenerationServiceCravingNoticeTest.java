@@ -58,6 +58,17 @@ class GenerationServiceCravingNoticeTest {
                 List.of("Battre les œufs.", "Cuire."));
     }
 
+    private static PantryResponse pantryWithSpinach() {
+        return new PantryResponse(List.of(new IngredientResponse("1", "Épinard", BigDecimal.TEN, Unit.UNIT)));
+    }
+
+    private static RawRecipe recipeUsingSpinach(int quantity) {
+        return new RawRecipe(
+                "Quiche aux épinards", 2, 5, 5,
+                List.of(new RecipeIngredient("Épinard", BigDecimal.valueOf(quantity), "unit")),
+                List.of("Laver les épinards.", "Cuire."));
+    }
+
     private void givenReadyPantryAndKey() {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
@@ -125,6 +136,28 @@ class GenerationServiceCravingNoticeTest {
         givenGeneratorReports(List.of("poulet"));
 
         GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
+    }
+
+    @Test
+    void aVagueCravingWithNoReportedNameProducesNoNotice() {
+        givenReadyPantryAndKey();
+        givenGeneratorReports(List.of());
+
+        GenerationOutcome outcome = newService().generate("quelque chose de réconfortant");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
+    }
+
+    @Test
+    void aNameMatchingAPantryIngredientUnderAnotherCaseAccentOrPluralNeverBecomesANotice() {
+        given(pantryReader.read()).willReturn(pantryWithSpinach());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeUsingSpinach(2)), List.of("epinards")));
+
+        GenerationOutcome outcome = newService().generate("un plat aux épinards");
 
         assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
     }
