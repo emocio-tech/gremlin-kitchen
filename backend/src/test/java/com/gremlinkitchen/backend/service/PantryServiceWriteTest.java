@@ -77,6 +77,22 @@ class PantryServiceWriteTest {
         assertInvalidCreation(new IngredientRequest("Sel fin", new BigDecimal("-1"), Unit.G));
     }
 
+    /** The storage column is precision=10, scale=3: at most 9999999.999. */
+    @Test
+    void createAcceptsQuantityAtTheColumnCapacityLimit() {
+        IngredientResponse created = service.createIngredient(
+                new IngredientRequest("Farine en gros sac", new BigDecimal("9999999.999"), Unit.KG));
+
+        assertThat(created.quantity()).isEqualByComparingTo("9999999.999");
+    }
+
+    @Test
+    void createRejectsQuantityJustAboveTheColumnCapacityLimitWithAnExplicitValidationError() {
+        assertThatThrownBy(() -> service.createIngredient(
+                new IngredientRequest("Farine en gros sac", new BigDecimal("10000000.000"), Unit.KG)))
+                .isInstanceOf(InvalidIngredientException.class);
+    }
+
     @Test
     void createRejectsNullUnit() {
         assertInvalidCreation(new IngredientRequest("Sel fin", HALF, null));

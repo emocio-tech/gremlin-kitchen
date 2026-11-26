@@ -1,10 +1,8 @@
 package com.gremlinkitchen.backend.service;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
@@ -25,7 +23,6 @@ import com.gremlinkitchen.backend.model.Unit;
 @Component
 public class PantryConsistencyChecker {
 
-    private static final Pattern DIACRITICS = Pattern.compile("\\p{M}");
     private static final BigDecimal MASS_OR_VOLUME_SCALE = BigDecimal.valueOf(1000);
 
     private final GenerationProperties properties;
@@ -123,9 +120,7 @@ public class PantryConsistencyChecker {
     }
 
     private String normalize(String name) {
-        String withoutDiacritics = DIACRITICS.matcher(Normalizer.normalize(name, Normalizer.Form.NFD))
-                .replaceAll("");
-        String lowerCase = withoutDiacritics.toLowerCase(Locale.ROOT);
+        String lowerCase = TextNormalization.stripDiacriticsAndLowerCase(name);
         return lowerCase.endsWith("s") ? lowerCase.substring(0, lowerCase.length() - 1) : lowerCase;
     }
 }

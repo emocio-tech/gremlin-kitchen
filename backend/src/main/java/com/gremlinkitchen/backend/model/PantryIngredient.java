@@ -13,6 +13,8 @@ import jakarta.persistence.Table;
 
 import org.hibernate.annotations.Check;
 
+import com.gremlinkitchen.backend.service.IngredientNameNormalizer;
+
 @Entity
 @Table(name = "pantry_ingredient")
 @Check(constraints = "quantity > 0")
@@ -26,6 +28,14 @@ public class PantryIngredient {
     @Column(nullable = false, unique = true, length = 400)
     private String name;
 
+    /**
+     * {@link IngredientNameNormalizer#key(String)} applied to {@link #name}, persisted with a
+     * unique constraint so that the database (not just the in-memory pre-check) rejects
+     * concurrent writes of names that only differ by case, accents or the "œ" ligature.
+     */
+    @Column(nullable = false, unique = true, length = 400)
+    private String normalizedName;
+
     @Column(nullable = false, precision = 10, scale = 3)
     private BigDecimal quantity;
 
@@ -38,6 +48,7 @@ public class PantryIngredient {
 
     public PantryIngredient(String name, BigDecimal quantity, Unit unit) {
         this.name = name;
+        this.normalizedName = name == null ? null : IngredientNameNormalizer.key(name);
         this.quantity = quantity;
         this.unit = unit;
     }
@@ -50,6 +61,10 @@ public class PantryIngredient {
         return name;
     }
 
+    public String getNormalizedName() {
+        return normalizedName;
+    }
+
     public BigDecimal getQuantity() {
         return quantity;
     }
@@ -60,6 +75,7 @@ public class PantryIngredient {
 
     public void update(String name, BigDecimal quantity, Unit unit) {
         this.name = name;
+        this.normalizedName = name == null ? null : IngredientNameNormalizer.key(name);
         this.quantity = quantity;
         this.unit = unit;
     }

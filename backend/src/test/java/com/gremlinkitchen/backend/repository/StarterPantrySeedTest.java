@@ -78,7 +78,8 @@ class StarterPantrySeedTest {
 
         jdbcTemplate.update("UPDATE pantry_ingredient SET quantity = 999, unit = 'L' WHERE name = 'Pâtes'");
         jdbcTemplate.update("DELETE FROM pantry_ingredient WHERE name = 'Sel'");
-        jdbcTemplate.update("INSERT INTO pantry_ingredient (name, quantity, unit) VALUES ('Extra', 1, 'G')");
+        jdbcTemplate.update(
+                "INSERT INTO pantry_ingredient (name, normalized_name, quantity, unit) VALUES ('Extra', 'extra', 1, 'G')");
         assertThat(snapshot()).isNotEqualTo(starterSnapshot);
 
         new ResourceDatabasePopulator(new ClassPathResource("data.sql")).execute(dataSource);

@@ -48,7 +48,7 @@ class IngredientSuggestionServiceTest {
 
     @Test
     void curatedFileFindsEggsAndCreamFromAccentlessInput() {
-        IngredientSuggestionService real = new IngredientSuggestionService();
+        IngredientSuggestionService real = new IngredientSuggestionService(new IngredientSuggestionNameLoader());
 
         assertThat(real.suggest("oeuf")).contains("Œufs");
         assertThat(real.suggest("creme")).contains("Crème fraîche");

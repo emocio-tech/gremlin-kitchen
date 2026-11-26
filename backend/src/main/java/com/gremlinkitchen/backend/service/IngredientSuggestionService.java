@@ -1,14 +1,9 @@
 package com.gremlinkitchen.backend.service;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,16 +15,14 @@ public class IngredientSuggestionService {
 
     static final int MAX_SUGGESTIONS = 10;
 
-    private static final String SUGGESTIONS_FILE = "ingredient-suggestions.txt";
-
     private record Candidate(String name, String key) {
     }
 
     private final List<Candidate> candidates;
 
     @Autowired
-    public IngredientSuggestionService() {
-        this(loadNames());
+    public IngredientSuggestionService(IngredientSuggestionNameLoader loader) {
+        this(loader.load());
     }
 
     IngredientSuggestionService(List<String> names) {
@@ -55,18 +48,5 @@ public class IngredientSuggestionService {
         }
         prefixMatches.addAll(containedMatches);
         return List.copyOf(prefixMatches.subList(0, Math.min(MAX_SUGGESTIONS, prefixMatches.size())));
-    }
-
-    private static List<String> loadNames() {
-        ClassPathResource resource = new ClassPathResource(SUGGESTIONS_FILE);
-        if (!resource.exists()) {
-            throw new IllegalStateException(
-                    "Fichier de suggestions d'ingrédients introuvable dans le classpath : " + SUGGESTIONS_FILE);
-        }
-        try (InputStream in = resource.getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Lecture impossible de " + SUGGESTIONS_FILE, e);
-        }
     }
 }

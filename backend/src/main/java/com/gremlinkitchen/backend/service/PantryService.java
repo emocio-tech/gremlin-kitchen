@@ -1,7 +1,6 @@
 package com.gremlinkitchen.backend.service;
 
 import java.math.BigDecimal;
-import java.util.Objects;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -22,6 +21,8 @@ import com.gremlinkitchen.backend.repository.PantryIngredientRepository;
 public class PantryService {
 
     private static final int MAX_NAME_CODE_POINTS = 100;
+    /** The storage column is {@code precision = 10, scale = 3}: at most 9999999.999. */
+    private static final BigDecimal MAX_QUANTITY = new BigDecimal("9999999.999");
     private static final Sort STABLE_ORDER = Sort.by(Sort.Direction.ASC, "id");
 
     private final PantryIngredientRepository repository;
@@ -80,6 +81,9 @@ public class PantryService {
         if (request.quantity() == null || request.quantity().signum() <= 0) {
             throw new InvalidIngredientException("La quantité doit être strictement positive.");
         }
+        if (request.quantity().compareTo(MAX_QUANTITY) > 0) {
+            throw new InvalidIngredientException("La quantité ne doit pas dépasser " + MAX_QUANTITY + ".");
+        }
         if (request.unit() == null) {
             throw new InvalidIngredientException("L'unité est obligatoire.");
         }
@@ -88,9 +92,9 @@ public class PantryService {
 
     private void requireNameAvailable(String name, PantryIngredient updated) {
         String key = IngredientNameNormalizer.key(name);
-        boolean taken = repository.findAll().stream()
-                .filter(existing -> !Objects.equals(existing.getId(), updated == null ? null : updated.getId()))
-                .anyMatch(existing -> IngredientNameNormalizer.key(existing.getName()).equals(key));
+        boolean taken = updated == null
+                ? repository.existsByNormalizedName(key)
+                : repository.existsByNormalizedNameAndIdNot(key, updated.getId());
         if (taken) {
             throw new DuplicateIngredientException("Ingredient already in the pantry: " + name);
         }
