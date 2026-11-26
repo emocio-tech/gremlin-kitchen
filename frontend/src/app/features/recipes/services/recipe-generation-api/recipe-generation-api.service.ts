@@ -1,9 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError, timeout } from 'rxjs';
+import { API_BASE_URL } from '../../../../core/config/api-base-url';
 import { ApiErrorCode, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
 
-export const GENERATE_RECIPES_URL = 'http://localhost:8080/api/recipes/generate';
+export const GENERATE_RECIPES_PATH = '/api/recipes/generate';
 // The backend makes up to 3 attempts of 60 s each: the client must wait longer than 180 s.
 export const GENERATE_TIMEOUT_MS = 200000;
 
@@ -76,10 +77,12 @@ function toGenerationError(error: unknown): GenerationError {
 /** Calls the recipe generation endpoint; failures are mapped to a GenerationError string. */
 @Injectable({providedIn: 'root'})
 export class RecipeGenerationApiService {
+  private readonly apiBaseUrl = inject(API_BASE_URL);
+
   constructor(private readonly http: HttpClient) {}
 
   generate(): Observable<readonly Recipe[]> {
-    return this.http.post<unknown>(GENERATE_RECIPES_URL, {}).pipe(
+    return this.http.post<unknown>(`${this.apiBaseUrl}${GENERATE_RECIPES_PATH}`, {}).pipe(
       timeout(GENERATE_TIMEOUT_MS),
       map(toRecipes),
       catchError((error: unknown) => throwError(() => toGenerationError(error))),

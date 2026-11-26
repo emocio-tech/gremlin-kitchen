@@ -4,12 +4,15 @@ import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../../core/config/api-base-url';
 import { GenerationError, Recipe } from '../../../../core/contract/recipe.models';
 import {
-  GENERATE_RECIPES_URL,
+  GENERATE_RECIPES_PATH,
   GENERATE_TIMEOUT_MS,
   RecipeGenerationApiService,
 } from './recipe-generation-api.service';
+
+const BASE = 'http://localhost:8080';
 
 // `ng test` runs from frontend/: the contract examples live next to it.
 const EXAMPLES_DIR = resolve(process.cwd(), '..', 'contract', 'examples');
@@ -46,14 +49,14 @@ describe('RecipeGenerationApiService', () => {
 
   function expectFailure(status: number, body: object | string): Promise<GenerationError> {
     const result = failureOf(firstValueFrom(service.generate()));
-    httpMock.expectOne(GENERATE_RECIPES_URL).flush(body, { status, statusText: 'error' });
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(body, { status, statusText: 'error' });
     return result;
   }
 
   it('should POST an empty object to the generate endpoint', async () => {
     const result = firstValueFrom(service.generate());
 
-    const request = httpMock.expectOne(GENERATE_RECIPES_URL);
+    const request = httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({});
     request.flush(example('valid/generate-response-multiple-recipes.json'));
@@ -64,7 +67,7 @@ describe('RecipeGenerationApiService', () => {
     const result = firstValueFrom(service.generate());
 
     httpMock
-      .expectOne(GENERATE_RECIPES_URL)
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
       .flush(example('valid/generate-response-multiple-recipes.json'));
 
     const recipes: readonly Recipe[] = await result;
@@ -76,7 +79,7 @@ describe('RecipeGenerationApiService', () => {
   it('should fail with GENERATION_IMPOSSIBLE when a 200 response has no recipe', async () => {
     const result = failureOf(firstValueFrom(service.generate()));
 
-    httpMock.expectOne(GENERATE_RECIPES_URL).flush({ recipes: [] });
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush({ recipes: [] });
 
     expect(await result).toBe('GENERATION_IMPOSSIBLE');
   });
@@ -85,7 +88,7 @@ describe('RecipeGenerationApiService', () => {
     const result = failureOf(firstValueFrom(service.generate()));
 
     httpMock
-      .expectOne(GENERATE_RECIPES_URL)
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
       .flush(example('invalid/recipe-missing-required-field.json'));
 
     expect(await result).toBe('UNKNOWN');
@@ -94,7 +97,7 @@ describe('RecipeGenerationApiService', () => {
   it('should fail with UNKNOWN when a 200 response body is not a recipe list', async () => {
     const result = failureOf(firstValueFrom(service.generate()));
 
-    httpMock.expectOne(GENERATE_RECIPES_URL).flush({ foo: 'bar' });
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush({ foo: 'bar' });
 
     expect(await result).toBe('UNKNOWN');
   });
@@ -103,7 +106,7 @@ describe('RecipeGenerationApiService', () => {
     const text = readFileSync(join(EXAMPLES_DIR, 'invalid', 'not-json.txt'), 'utf8');
     const result = failureOf(firstValueFrom(service.generate()));
 
-    httpMock.expectOne(GENERATE_RECIPES_URL).flush(text);
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(text);
 
     expect(await result).toBe('UNKNOWN');
   });
@@ -141,7 +144,7 @@ describe('RecipeGenerationApiService', () => {
   it('should fail with SERVICE_UNAVAILABLE when the server is unreachable', async () => {
     const result = failureOf(firstValueFrom(service.generate()));
 
-    httpMock.expectOne(GENERATE_RECIPES_URL).error(new ProgressEvent('error'));
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).error(new ProgressEvent('error'));
 
     expect(await result).toBe('SERVICE_UNAVAILABLE');
   });
@@ -151,7 +154,7 @@ describe('RecipeGenerationApiService', () => {
     try {
       const result = failureOf(firstValueFrom(service.generate()));
 
-      httpMock.expectOne(GENERATE_RECIPES_URL);
+      httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`);
       await vi.advanceTimersByTimeAsync(GENERATE_TIMEOUT_MS + 1);
 
       expect(await result).toBe('SERVICE_UNAVAILABLE');
@@ -165,5 +168,27 @@ describe('RecipeGenerationApiService', () => {
 
     expect(typeof error).toBe('string');
     expect(error).not.toContain('garde-manger');
+  });
+
+  it('should call the overridden API base URL when API_BASE_URL is provided', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        RecipeGenerationApiService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: 'http://example.test' },
+      ],
+    });
+    const overriddenService = TestBed.inject(RecipeGenerationApiService);
+    const overriddenMock = TestBed.inject(HttpTestingController);
+
+    const result = firstValueFrom(overriddenService.generate());
+
+    overriddenMock
+      .expectOne(`http://example.test${GENERATE_RECIPES_PATH}`)
+      .flush(example('valid/generate-response-multiple-recipes.json'));
+    await result;
+    overriddenMock.verify();
   });
 });

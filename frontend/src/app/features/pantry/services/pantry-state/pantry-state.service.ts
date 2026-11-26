@@ -1,4 +1,5 @@
-import { Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, inject } from '@angular/core';
+import { createApiCall } from '../../../../core/api/api-call';
 import { PantryApiService } from '../pantry-api/pantry-api.service';
 import { PantryIngredient, PantryStatus } from '../../models/pantry/pantry.model';
 
@@ -9,36 +10,35 @@ const FRENCH_COLLATOR = new Intl.Collator('fr');
 export class PantryStateService {
   private readonly pantryApi = inject(PantryApiService);
 
-  private readonly statusSignal = signal<PantryStatus>('loading');
-  private readonly ingredientsSignal = signal<readonly PantryIngredient[]>([]);
+  private readonly pantryCall = createApiCall(() => this.pantryApi.getPantry());
 
-  readonly status: Signal<PantryStatus> = this.statusSignal.asReadonly();
-  readonly ingredients: Signal<readonly PantryIngredient[]> = this.ingredientsSignal.asReadonly();
+  readonly status: Signal<PantryStatus> = computed<PantryStatus>(() => {
+    switch (this.pantryCall.status()) {
+      case 'success':
+        return 'loaded';
+      case 'error':
+        return 'error';
+      default:
+        return 'loading';
+    }
+  });
+  readonly ingredients: Signal<readonly PantryIngredient[]> = computed(
+    () => this.pantryCall.data()?.ingredients ?? [],
+  );
 
   readonly sortedIngredients = computed<readonly PantryIngredient[]>(() =>
-    [...this.ingredientsSignal()].sort((a, b) => FRENCH_COLLATOR.compare(a.name, b.name)),
+    [...this.ingredients()].sort((a, b) => FRENCH_COLLATOR.compare(a.name, b.name)),
   );
-  readonly count = computed(() => this.ingredientsSignal().length);
+  readonly count = computed(() => this.ingredients().length);
   readonly isEmpty = computed(
-    () => this.statusSignal() === 'loaded' && this.ingredientsSignal().length === 0,
+    () => this.status() === 'loaded' && this.ingredients().length === 0,
   );
 
   constructor() {
-    this.load();
+    this.pantryCall.run();
   }
 
   retry(): void {
-    this.load();
-  }
-
-  private load(): void {
-    this.statusSignal.set('loading');
-    this.pantryApi.getPantry().subscribe({
-      next: (response) => {
-        this.ingredientsSignal.set(response.ingredients);
-        this.statusSignal.set('loaded');
-      },
-      error: () => this.statusSignal.set('error'),
-    });
+    this.pantryCall.retry();
   }
 }

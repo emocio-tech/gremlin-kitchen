@@ -1,0 +1,7 @@
+.recipes {
+  display: block;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  color: var(--color-ink);
+}

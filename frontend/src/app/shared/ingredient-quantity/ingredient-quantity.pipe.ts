@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { PantryIngredient, Unit } from '../../models/pantry/pantry.model';
+import { Ingredient, Unit } from '../../core/contract/recipe.models';
 
 const UNIT_LABELS: Readonly<Record<Unit, string>> = {
   g: 'g',
@@ -16,7 +16,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 
 /** Formats an ingredient quantity with its French unit label (e.g. "1,5 kg", "6"). */
 @Pipe({ name: 'ingredientQuantity' })
 export class IngredientQuantityPipe implements PipeTransform {
-  transform(ingredient: PantryIngredient): string {
+  transform(ingredient: Ingredient): string {
     const label = UNIT_LABELS[ingredient.unit];
     const quantity = NUMBER_FORMAT.format(ingredient.quantity);
     return label ? `${quantity} ${label}` : quantity;

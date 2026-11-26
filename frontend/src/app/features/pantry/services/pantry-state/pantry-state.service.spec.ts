@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subject, TimeoutError, throwError } from 'rxjs';
 import { PantryApiService } from '../pantry-api/pantry-api.service';
 import { PantryStateService } from './pantry-state.service';
 import { PantryIngredient, PantryResponse } from '../../models/pantry/pantry.model';
@@ -92,5 +93,41 @@ describe('PantryStateService', () => {
     expect('update' in service.status).toBe(false);
     expect('set' in service.ingredients).toBe(false);
     expect('update' in service.ingredients).toBe(false);
+  });
+
+  it('should move to error when the server is unreachable', () => {
+    getPantry.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' })),
+    );
+    const service = createService();
+
+    expect(service.status()).toBe('error');
+  });
+
+  it('should move to error when the request times out', () => {
+    getPantry.mockReturnValueOnce(throwError(() => new TimeoutError()));
+    const service = createService();
+
+    expect(service.status()).toBe('error');
+  });
+
+  it('should move to error on an unexpected response', () => {
+    getPantry.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
+    );
+    const service = createService();
+
+    expect(service.status()).toBe('error');
+  });
+
+  it('should return to loading on retry() after a failure', () => {
+    getPantry.mockReturnValueOnce(throwError(() => new TimeoutError()));
+    const service = createService();
+    expect(service.status()).toBe('error');
+
+    service.retry();
+
+    expect(service.status()).toBe('loading');
+    expect(getPantry).toHaveBeenCalledTimes(2);
   });
 });
