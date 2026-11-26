@@ -2,7 +2,10 @@ package com.gremlinkitchen.backend.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.slf4j.Logger;
@@ -34,6 +37,10 @@ public class GenerationService {
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofHours(1);
     private static final String CRAVING_TOO_LONG_MESSAGE =
             "La demande est invalide : l'envie du moment ne doit pas dépasser " + Craving.MAX_LENGTH + " caractères.";
+    private static final String NOTICE_TEMPLATE =
+            "L'ingrédient « %s » mentionné dans votre envie n'est pas disponible dans votre garde-manger.";
+    private static final int MAX_NOTICE_NAME_LENGTH = 100;
+    private static final int MAX_NOTICES = 5;
 
     private final PantryReader pantryReader;
     private final RecipeGenerator recipeGenerator;
@@ -129,7 +136,7 @@ public class GenerationService {
                 continue;
             }
 
-            return acceptConsistentRecipes(structuralResults, pantry, context.allergens(), notices);
+            return acceptConsistentRecipes(structuralResults, pantry, context, notices, success.unavailableCravingIngredients());
         }
 
         LOGGER.warn("Model response still invalid after {} attempts", properties.maxAttempts());
@@ -138,12 +145,12 @@ public class GenerationService {
     }
 
     private GenerationOutcome acceptConsistentRecipes(
-            List<RecipeValidationResult> structuralResults, PantryResponse pantry, List<String> allergens,
-            List<String> notices) {
+            List<RecipeValidationResult> structuralResults, PantryResponse pantry, GenerationContext context,
+            List<String> notices, List<String> unavailableCravingIngredients) {
         List<RawRecipe> consistentRecipes = structuralResults.stream()
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)
-                .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, allergens))
+                .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, context.allergens()))
                 .map(recipe -> consistencyChecker.check(recipe, pantry))
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)
@@ -154,7 +161,41 @@ public class GenerationService {
             LOGGER.info("No recipe remained consistent with the pantry; returning GENERATION_IMPOSSIBLE");
             return generationImpossible(notices);
         }
-        return new GenerationOutcome.Success(consistentRecipes, notices);
+
+        List<String> cravingNotices = context.craving().isPresent()
+                ? missingCravingIngredientNotices(unavailableCravingIngredients, pantry)
+                : List.of();
+        return new GenerationOutcome.Success(consistentRecipes, mergeNotices(notices, cravingNotices));
+    }
+
+    /** Allergen notices first, then craving notices (production order), capped at the contract's maximum. */
+    private static List<String> mergeNotices(List<String> allergenNotices, List<String> cravingNotices) {
+        return Stream.concat(allergenNotices.stream(), cravingNotices.stream())
+                .limit(MAX_NOTICES)
+                .toList();
+    }
+
+    /**
+     * Turns names the model reported as absent from the craving into user-facing notices, in this
+     * exact order: drop oversized names, deduplicate case/accent/plural variants of the same
+     * ingredient, re-verify each remaining name against the real pantry (the model's claim is never
+     * trusted), format the message, then apply the contract's safety truncation.
+     */
+    private List<String> missingCravingIngredientNotices(List<String> reportedNames, PantryResponse pantry) {
+        Set<String> seenKeys = new LinkedHashSet<>();
+        return reportedNames.stream()
+                .filter(name -> name.codePointCount(0, name.length()) <= MAX_NOTICE_NAME_LENGTH)
+                .filter(name -> seenKeys.add(deduplicationKey(name)))
+                .filter(name -> !consistencyChecker.isAvailable(name, pantry))
+                .map(NOTICE_TEMPLATE::formatted)
+                .limit(MAX_NOTICES)
+                .toList();
+    }
+
+    /** {@link IngredientNameNormalizer#key(String)}, with a final "s" also folded to tolerate plural variants. */
+    private static String deduplicationKey(String name) {
+        String key = IngredientNameNormalizer.key(name);
+        return key.endsWith("s") ? key.substring(0, key.length() - 1) : key;
     }
 
     private GenerationOutcome mapProviderFailure(RawGenerationResult.Failure failure) {

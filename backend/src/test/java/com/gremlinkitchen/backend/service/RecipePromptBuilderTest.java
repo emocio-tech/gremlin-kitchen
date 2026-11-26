@@ -78,6 +78,22 @@ class RecipePromptBuilderTest {
         assertThat(prompt).contains("6 recettes").contains("10");
     }
 
+    // --- US1 back (T009) ---
+
+    @Test
+    void cravingPromptInstructsToReportUnavailableIngredientsInTheDedicatedField() {
+        String prompt = builder.userPrompt(pantryOf("tomate"), Craving.of("un gâteau au poulet"));
+
+        assertThat(prompt).contains("unavailableCravingIngredients");
+    }
+
+    @Test
+    void withoutCravingTheUserPromptNeverMentionsTheUnavailableIngredientsField() {
+        String prompt = builder.userPrompt(pantryOf("tomate"), Craving.none());
+
+        assertThat(prompt).doesNotContain("unavailableCravingIngredients");
+    }
+
     // --- US2 (T026) ---
 
     @Test
