@@ -10,6 +10,9 @@ import com.gremlinkitchen.backend.dto.ApiErrorResponse;
 import com.gremlinkitchen.backend.service.DuplicateIngredientException;
 import com.gremlinkitchen.backend.service.IngredientNotFoundException;
 import com.gremlinkitchen.backend.service.InvalidIngredientException;
+import com.gremlinkitchen.backend.service.InvalidProfileException;
+import com.gremlinkitchen.backend.service.ProfileUnreadableException;
+import com.gremlinkitchen.backend.errors.GenerationError;
 
 /**
  * Maps pantry write errors to the {@code ApiError} body of the API contract. Scoped by exception
@@ -25,6 +28,17 @@ class PantryExceptionHandler {
     @ExceptionHandler(InvalidIngredientException.class)
     ResponseEntity<ApiErrorResponse> handleInvalidIngredient(InvalidIngredientException exception) {
         return error(HttpStatus.BAD_REQUEST, INVALID_REQUEST, INVALID_REQUEST_MESSAGE);
+    }
+
+    @ExceptionHandler(InvalidProfileException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidProfile(InvalidProfileException exception) {
+        return error(HttpStatus.BAD_REQUEST, INVALID_REQUEST, INVALID_REQUEST_MESSAGE);
+    }
+
+    @ExceptionHandler(ProfileUnreadableException.class)
+    ResponseEntity<ApiErrorResponse> handleUnreadableProfile() {
+        GenerationError unavailable = GenerationError.SERVICE_UNAVAILABLE;
+        return error(unavailable.httpStatus(), unavailable.name(), unavailable.defaultMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
