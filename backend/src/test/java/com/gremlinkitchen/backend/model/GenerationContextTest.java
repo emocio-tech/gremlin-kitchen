@@ -12,19 +12,34 @@ class GenerationContextTest {
 
     @Test
     void keepsTheDeclaredAllergens() {
-        assertThat(new GenerationContext(List.of("lactose", "arachide")).allergens())
+        assertThat(new GenerationContext(List.of("lactose", "arachide"), Craving.none()).allergens())
                 .containsExactly("lactose", "arachide");
     }
 
     @Test
+    void keepsTheCraving() {
+        assertThat(new GenerationContext(List.of(), Craving.of("un gâteau")).craving()).isEqualTo(Craving.of("un gâteau"));
+    }
+
+    @Test
     void allergensMayBeEmpty() {
-        assertThat(new GenerationContext(List.of()).allergens()).isEmpty();
+        assertThat(new GenerationContext(List.of(), Craving.none()).allergens()).isEmpty();
+    }
+
+    @Test
+    void isEqualToAContextWithTheSameValues() {
+        GenerationContext context = new GenerationContext(List.of("lactose"), Craving.of("un gâteau"));
+
+        assertThat(context).isEqualTo(new GenerationContext(List.of("lactose"), Craving.of("un gâteau")))
+                .hasSameHashCodeAs(new GenerationContext(List.of("lactose"), Craving.of("un gâteau")))
+                .isNotEqualTo(new GenerationContext(List.of("lactose"), Craving.none()))
+                .isNotEqualTo(new GenerationContext(List.of(), Craving.of("un gâteau")));
     }
 
     @Test
     void copiesTheListDefensively() {
         List<String> source = new ArrayList<>(List.of("lactose"));
-        GenerationContext context = new GenerationContext(source);
+        GenerationContext context = new GenerationContext(source, Craving.none());
 
         source.add("arachide");
 
@@ -33,7 +48,7 @@ class GenerationContextTest {
 
     @Test
     void exposesAnImmutableList() {
-        GenerationContext context = new GenerationContext(List.of("lactose"));
+        GenerationContext context = new GenerationContext(List.of("lactose"), Craving.none());
 
         assertThatThrownBy(() -> context.allergens().add("arachide"))
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -41,12 +56,17 @@ class GenerationContextTest {
 
     @Test
     void rejectsANullList() {
-        assertThatThrownBy(() -> new GenerationContext(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new GenerationContext(null, Craving.none())).isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void rejectsANullElement() {
-        assertThatThrownBy(() -> new GenerationContext(java.util.Arrays.asList("lactose", null)))
+        assertThatThrownBy(() -> new GenerationContext(java.util.Arrays.asList("lactose", null), Craving.none()))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void rejectsANullCraving() {
+        assertThatThrownBy(() -> new GenerationContext(List.of(), null)).isInstanceOf(NullPointerException.class);
     }
 }

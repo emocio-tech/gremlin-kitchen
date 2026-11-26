@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
@@ -23,7 +24,8 @@ import com.gremlinkitchen.backend.model.RecipeValidationResult;
  * validates structure, retries on a globally invalid response, checks pantry consistency, and maps
  * every failure to one of the contract's errors (spec.md FR-001 to FR-022). The optional craving of the
  * moment (feature 008) only orients the model: it never relaxes the pantry consistency check, which is
- * applied to every recipe, and it is never logged.
+ * applied to every recipe, and it is never logged. The declared allergens (feature 009) filter the
+ * pantry before the call and reject trapped recipes after it; an unreadable profile refuses the generation.
  */
 @Service
 public class GenerationService {
@@ -39,6 +41,8 @@ public class GenerationService {
     private final PantryConsistencyChecker consistencyChecker;
     private final ProviderKeyValidator keyValidator;
     private final GenerationProperties properties;
+    private final ProfileService profileService;
+    private final AllergenGuard allergenGuard;
 
     private final AtomicInteger generationsInWindow = new AtomicInteger();
     private volatile Instant windowStart = Instant.now();
@@ -49,13 +53,17 @@ public class GenerationService {
             RecipeResponseValidator responseValidator,
             PantryConsistencyChecker consistencyChecker,
             ProviderKeyValidator keyValidator,
-            GenerationProperties properties) {
+            GenerationProperties properties,
+            ProfileService profileService,
+            AllergenGuard allergenGuard) {
         this.pantryReader = pantryReader;
         this.recipeGenerator = recipeGenerator;
         this.responseValidator = responseValidator;
         this.consistencyChecker = consistencyChecker;
         this.keyValidator = keyValidator;
         this.properties = properties;
+        this.profileService = profileService;
+        this.allergenGuard = allergenGuard;
     }
 
     /**
@@ -79,12 +87,31 @@ public class GenerationService {
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }
 
-        return attemptGeneration(pantry, Craving.of(rawCraving));
+        List<String> allergens;
+        try {
+            allergens = profileService.readProfile().allergens().stream().map(String.class::cast).toList();
+        } catch (ProfileUnreadableException exception) {
+            LOGGER.warn("Profile unreadable; refusing to generate without allergen control", exception);
+            return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
+        }
+        Craving craving = Craving.of(rawCraving);
+        if (allergens.isEmpty()) {
+            return attemptGeneration(pantry, new GenerationContext(allergens, craving), List.of());
+        }
+
+        AllergenGuard.FilteredPantry filtered = allergenGuard.filterPantry(pantry, allergens);
+        PantryResponse filteredPantry = filtered.pantry();
+        if (filteredPantry.ingredients().isEmpty()) {
+            LOGGER.info("Every pantry ingredient matches a declared allergen; returning GENERATION_IMPOSSIBLE without calling the generator");
+            return generationImpossible();
+        }
+        return attemptGeneration(
+                filteredPantry, new GenerationContext(allergens, craving), allergenGuard.noticesFor(filtered, allergens));
     }
 
-    private GenerationOutcome attemptGeneration(PantryResponse pantry, Craving craving) {
+    private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext context, List<String> notices) {
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            RawGenerationResult result = recipeGenerator.generate(pantry, craving);
+            RawGenerationResult result = recipeGenerator.generate(pantry, context);
 
             if (result instanceof RawGenerationResult.Failure failure) {
                 return mapProviderFailure(failure);
@@ -100,7 +127,7 @@ public class GenerationService {
                 continue;
             }
 
-            return acceptConsistentRecipes(structuralResults, pantry);
+            return acceptConsistentRecipes(structuralResults, pantry, context.allergens(), notices);
         }
 
         LOGGER.warn("Model response still invalid after {} attempts", properties.maxAttempts());
@@ -108,10 +135,13 @@ public class GenerationService {
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage());
     }
 
-    private GenerationOutcome acceptConsistentRecipes(List<RecipeValidationResult> structuralResults, PantryResponse pantry) {
+    private GenerationOutcome acceptConsistentRecipes(
+            List<RecipeValidationResult> structuralResults, PantryResponse pantry, List<String> allergens,
+            List<String> notices) {
         List<RawRecipe> consistentRecipes = structuralResults.stream()
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)
+                .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, allergens))
                 .map(recipe -> consistencyChecker.check(recipe, pantry))
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)
@@ -122,7 +152,7 @@ public class GenerationService {
             LOGGER.info("No recipe remained consistent with the pantry; returning GENERATION_IMPOSSIBLE");
             return generationImpossible();
         }
-        return new GenerationOutcome.Success(consistentRecipes);
+        return new GenerationOutcome.Success(consistentRecipes, notices);
     }
 
     private GenerationOutcome mapProviderFailure(RawGenerationResult.Failure failure) {

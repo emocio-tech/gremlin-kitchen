@@ -35,7 +35,7 @@ class GenerationController {
         String craving = request == null ? null : request.craving();
         return switch (generationService.generate(craving)) {
             case GenerationOutcome.Success success ->
-                    ResponseEntity.ok(new GenerateRecipesResponse(success.recipes()));
+                    ResponseEntity.ok(new GenerateRecipesResponse(success.recipes(), success.notices()));
             case GenerationOutcome.Failure failure ->
                     ResponseEntity.status(failure.error().httpStatus())
                             .body(new ApiErrorResponse(failure.error().name(), failure.message()));
