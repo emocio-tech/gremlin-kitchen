@@ -10,6 +10,7 @@ import { ProfileComponent } from './profile.component';
 class FakeProfileStateService {
   readonly status = signal<ProfileStatus>('loading');
   readonly allergens = signal<readonly string[]>([]);
+  readonly loadError = signal('Impossible de charger votre profil.');
   readonly saveStatus = signal<SaveStatus>('idle');
   readonly saveError = signal<string | null>(null);
   readonly retry = vi.fn();
@@ -59,6 +60,15 @@ describe('ProfileComponent', () => {
     expect(root.querySelector('app-error-message')?.textContent).toContain('profil');
     root.querySelector<HTMLButtonElement>('app-error-message button')!.click();
     expect(fakeState.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show the load error message provided by the state', async () => {
+    const root = await render();
+    fakeState.loadError.set('Le service est indisponible pour le moment.');
+    fakeState.status.set('error');
+    await fixture.whenStable();
+
+    expect(root.querySelector('app-error-message')?.textContent).toContain('indisponible');
   });
 
   it('should list the allergens exactly as returned by the server', async () => {

@@ -7,7 +7,7 @@
         <app-loading-indicator label="Chargement de votre profil…" />
       }
       @case ('error') {
-        <app-error-message message="Impossible de charger votre profil." (retry)="retry()" />
+        <app-error-message [message]="loadError()" (retry)="retry()" />
       }
       @case ('loaded') {
         <section aria-labelledby="profile-allergens-title">

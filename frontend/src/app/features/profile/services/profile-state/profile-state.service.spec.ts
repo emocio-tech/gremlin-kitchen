@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, TimeoutError, of, throwError } from 'rxjs';
+import { API_ERROR_MESSAGES } from '../../../../core/api/api-error-messages';
 import { Profile } from '../../../../core/contract/profile.models';
 import { ProfileApiService } from '../profile-api/profile-api.service';
 import { PROFILE_ERROR_MESSAGES } from '../profile-error-messages/profile-error-messages';
@@ -55,6 +56,29 @@ describe('ProfileStateService', () => {
 
     profile$.next({ allergens: [] });
     expect(service.status()).toBe('loaded');
+  });
+
+  it('should expose the unavailable-service message as loadError on a 503 SERVICE_UNAVAILABLE', () => {
+    getProfile.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 503,
+            error: { code: 'SERVICE_UNAVAILABLE', message: 'x' },
+          }),
+      ),
+    );
+    const service = createService();
+
+    expect(service.status()).toBe('error');
+    expect(service.loadError()).toBe(API_ERROR_MESSAGES.SERVICE_UNAVAILABLE);
+  });
+
+  it('should keep the generic load message for any other loading failure', () => {
+    getProfile.mockReturnValueOnce(throwError(() => new Error('network')));
+    const service = createService();
+
+    expect(service.loadError()).toBe('Impossible de charger votre profil.');
   });
 
   it('should replace the list with the server answer after adding (normalised form)', async () => {

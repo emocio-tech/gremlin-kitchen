@@ -17,6 +17,7 @@ export class ProfileComponent {
   private readonly profileState = inject(ProfileStateService);
 
   readonly status = this.profileState.status;
+  readonly loadError = this.profileState.loadError;
   readonly allergens = this.profileState.allergens;
   readonly saveStatus = this.profileState.saveStatus;
   readonly saveError = this.profileState.saveError;

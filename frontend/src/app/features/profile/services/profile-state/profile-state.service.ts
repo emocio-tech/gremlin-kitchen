@@ -34,6 +34,14 @@ export class ProfileStateService {
     }
   });
 
+  /** Message for a failed load: a distinct one when the service is unavailable. */
+  readonly loadError: Signal<string> = computed(() => {
+    const error = this.profileCall.error();
+    return error?.kind === 'CONTRACT' && error.code === 'SERVICE_UNAVAILABLE'
+      ? messageFor(error)
+      : 'Impossible de charger votre profil.';
+  });
+
   /** Follows the loaded profile; a successful write then replaces it with the server answer. */
   private readonly localAllergens = linkedSignal<readonly string[]>(
     () => this.profileCall.data()?.allergens ?? [],
