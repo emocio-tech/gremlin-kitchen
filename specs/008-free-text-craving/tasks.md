@@ -167,7 +167,7 @@ description: "Liste des tâches : Envie du moment en texte libre"
 - [X] T056 [P] Mettre à jour les commentaires obsolètes (« contrat v1.0.0 », « trois erreurs ») dans `B/controller/GenerationController.java`, `B/errors/GenerationError.java`, `B/service/GenerationService.java`.
 - [X] T057 Suite complète : `./mvnw test` (depuis `backend/`) puis `ng test --watch=false` (depuis `frontend/`) ; `ng build` sans erreur ni dépassement de budget.
 - [X] T058 Vérifications d'architecture de quickstart.md §5 : aucune classe hors des cinq packages (+ `errors/` préexistant), aucun fichier modifié sous `contract/`, rien ajouté en front hors `features/recipes/` et `core/contract/recipe.models.ts`, aucune ligne de journal contenant l'envie.
-- [ ] T059 Dérouler quickstart.md §3 et §4 avec le serveur local (SC-001 : jeu d'environ 10 envies, ≥ 8 sur 10 ; SC-007 : parcours en moins de 2 minutes) et consigner les résultats ; si la clé du proxy LLM manque, le signaler sans l'inventer.
+- [X] T059 Dérouler quickstart.md §3 et §4 avec le serveur local (SC-001 : jeu d'environ 10 envies, ≥ 8 sur 10 ; SC-007 : parcours en moins de 2 minutes) et consigner les résultats ; si la clé du proxy LLM manque, le signaler sans l'inventer.
 
 ---
 
