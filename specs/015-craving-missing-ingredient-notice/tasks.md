@@ -105,9 +105,9 @@ description: "Liste des tâches : Avis sur une envie partiellement irréalisable
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T024 Étendre le test `OutputCaptureExtension` existant (spec 008, dans `BT/service/GenerationServiceCravingTest.java` ou équivalent) à ce nouveau chemin : aucun nom rapporté par le modèle ni aucun avis composé n'apparaît dans les journaux (FR-008, research D7).
-- [ ] T025 Exécuter le parcours de bout en bout de `quickstart.md` (§3) et noter le résultat.
-- [ ] T026 Vérification d'architecture de `quickstart.md` (§4) : aucune classe ajoutée hors des cinq couches partagées, aucun fichier modifié sous `contract/`.
+- [X] T024 Étendre le test `OutputCaptureExtension` existant (spec 008, dans `BT/service/GenerationServiceCravingTest.java` ou équivalent) à ce nouveau chemin : aucun nom rapporté par le modèle ni aucun avis composé n'apparaît dans les journaux (FR-008, research D7).
+- [X] T025 Exécuter le parcours de bout en bout de `quickstart.md` (§3) et noter le résultat.
+- [X] T026 Vérification d'architecture de `quickstart.md` (§4) : aucune classe ajoutée hors des cinq couches partagées, aucun fichier modifié sous `contract/`.
 
 ---
 

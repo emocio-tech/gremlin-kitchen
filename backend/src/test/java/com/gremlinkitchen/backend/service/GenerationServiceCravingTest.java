@@ -282,6 +282,21 @@ class GenerationServiceCravingTest {
                 new GenerationContext(List.of("noix"), Craving.of("gâteau aux noix")));
     }
 
+    // --- feature 015 (T024): neither a reported ingredient name nor the composed notice is ever logged ---
+
+    @Test
+    void aReportedAbsentIngredientNameAndItsComposedNoticeAreNeverLogged(CapturedOutput output) {
+        givenReadyPantryAndKey();
+        given(recipeGenerator.generate(any(), any())).willReturn(
+                new RawGenerationResult.Success(List.of(recipeUsingEggs(2)), List.of("zorglub")));
+
+        GenerationOutcome outcome = newService().generate("un gâteau au zorglub");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).containsExactly(
+                "L'ingrédient « zorglub » mentionné dans votre envie n'est pas disponible dans votre garde-manger.");
+        assertThat(output.getAll()).doesNotContain("zorglub");
+    }
+
     // --- US4 (T041) ---
 
     @Test
