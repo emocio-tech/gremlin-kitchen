@@ -1,0 +1,76 @@
+.ingredient-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+  color: var(--color-ink);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field--name {
+  flex: 1 1 200px;
+}
+
+.field--quantity {
+  flex: 0 1 120px;
+}
+
+label {
+  font-weight: 600;
+}
+
+input,
+select {
+  padding: var(--space-2);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.form-error {
+  flex: 1 1 100%;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  align-self: flex-end;
+}
+
+button {
+  padding: var(--space-2) var(--space-4);
+  color: #ffffff;
+  background: var(--color-green);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.cancel {
+  color: var(--color-ink);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}

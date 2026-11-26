@@ -1,0 +1,63 @@
+@if (mode() === 'edit') {
+  <td colspan="3">
+    <app-ingredient-form
+      [saveStatus]="saveStatus()"
+      [errorMessage]="errorMessage()"
+      [initialValue]="draft()"
+      [suggestions]="suggestions()"
+      submitLabel="Enregistrer"
+      [cancellable]="true"
+      (save)="save($event)"
+      (cancel)="cancel()"
+      (nameChange)="nameChange.emit($event)"
+      (suggestionChosen)="suggestionChosen.emit($event)"
+    />
+  </td>
+} @else {
+  <td>{{ ingredient().name }}</td>
+  <td>{{ ingredient() | ingredientQuantity }}</td>
+  <td class="actions">
+    @if (mode() === 'confirmingDelete') {
+      @if (errorMessage(); as message) {
+        <p class="row-error" role="alert">{{ message }}</p>
+      }
+      <button
+        type="button"
+        class="danger"
+        [attr.aria-label]="'Confirmer la suppression de ' + ingredient().name"
+        [disabled]="saveStatus() === 'saving'"
+        (click)="confirmDelete()"
+      >
+        Confirmer
+      </button>
+      <button
+        type="button"
+        class="secondary"
+        [attr.aria-label]="'Annuler la suppression de ' + ingredient().name"
+        [disabled]="saveStatus() === 'saving'"
+        (click)="cancel()"
+      >
+        Annuler
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="secondary"
+        [attr.aria-label]="'Modifier ' + ingredient().name"
+        [disabled]="saveStatus() === 'saving'"
+        (click)="startEditing()"
+      >
+        Modifier
+      </button>
+      <button
+        type="button"
+        class="danger"
+        [attr.aria-label]="'Supprimer ' + ingredient().name"
+        [disabled]="saveStatus() === 'saving'"
+        (click)="askDeleteConfirmation()"
+      >
+        Supprimer
+      </button>
+    }
+  </td>
+}

@@ -52,9 +52,12 @@ propositions du plan, à relire à la validation du plan.
 - **Decision** : un `@RestControllerAdvice` (`PantryExceptionHandler`, package `controller/`) traduit
   `InvalidIngredientException` et `HttpMessageNotReadableException` en 400 `INVALID_REQUEST`,
   `IngredientNotFoundException` en 404 `INGREDIENT_NOT_FOUND`, `DuplicateIngredientException` en 409
-  `INGREDIENT_ALREADY_EXISTS`, avec `ApiErrorResponse(code, message)`. Il est limité par
-  `assignableTypes` aux contrôleurs du garde-manger pour ne pas changer le comportement de
-  `GenerationController` (qui construit ses erreurs inline).
+  `INGREDIENT_ALREADY_EXISTS`, avec `ApiErrorResponse(code, message)`. Il est limité par **type
+  d'exception** (pas par `assignableTypes`, ce qui rendrait le test isolé et le futur contrôleur de
+  suggestions plus lourds) : `GenerationController` ne lève aucune de ces exceptions et ne lit
+  aucun corps, donc son comportement est inchangé (il construit ses erreurs inline). Conséquence
+  assumée : tout futur contrôleur recevant un corps JSON illisible obtient aussi un 400
+  `INVALID_REQUEST`, ce qui est conforme au contrat 1.1.0.
 - **Rationale** : aucun gestionnaire d'erreurs n'existe ; garder les contrôleurs minces.
 - **Identifiant non numérique** dans `{id}` : traité comme introuvable (404), puisque l'`id` du
   contrat est une chaîne opaque.

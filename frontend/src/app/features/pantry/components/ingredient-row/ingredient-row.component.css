@@ -1,0 +1,37 @@
+.actions {
+  white-space: nowrap;
+}
+
+.row-error {
+  margin: 0 0 var(--space-2);
+  color: var(--color-error);
+  white-space: normal;
+}
+
+button {
+  padding: var(--space-2) var(--space-4);
+  color: #ffffff;
+  background: var(--color-green);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+button + button {
+  margin-left: var(--space-2);
+}
+
+button.secondary {
+  color: var(--color-ink);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+button.danger {
+  background: var(--color-error);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
