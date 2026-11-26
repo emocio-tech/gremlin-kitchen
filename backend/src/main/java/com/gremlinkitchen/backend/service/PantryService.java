@@ -33,7 +33,11 @@ public class PantryService {
     }
 
     private static IngredientResponse toResponse(PantryIngredient ingredient) {
-        return new IngredientResponse(ingredient.getName(), cleanQuantity(ingredient.getQuantity()), ingredient.getUnit());
+        return new IngredientResponse(
+                String.valueOf(ingredient.getId()),
+                ingredient.getName(),
+                cleanQuantity(ingredient.getQuantity()),
+                ingredient.getUnit());
     }
 
     /** Drops the storage scale so 500.000 is sent as 500 and 1.500 as 1.5 (never as 5E+2). */

@@ -38,11 +38,12 @@ class PantryControllerTest {
     }
 
     @Test
-    void eachIngredientExposesOnlyNameQuantityAndUnit() {
+    void eachIngredientExposesOnlyIdNameQuantityAndUnit() {
         List<Map<String, Object>> ingredients = JsonPath.read(readPantry().getBody(), "$.ingredients");
 
         assertThat(ingredients).allSatisfy(ingredient -> {
-            assertThat(ingredient).containsOnlyKeys("name", "quantity", "unit");
+            assertThat(ingredient).containsOnlyKeys("id", "name", "quantity", "unit");
+            assertThat(ingredient.get("id")).isInstanceOf(String.class);
             assertThat(ingredient.get("name")).isInstanceOf(String.class);
             assertThat(((Number) ingredient.get("quantity")).doubleValue()).isPositive();
         });
@@ -58,9 +59,9 @@ class PantryControllerTest {
     @Test
     void quantitiesAreSerializedAsCleanNumbers() {
         assertThat(readPantry().getBody())
-                .contains("{\"name\":\"Farine de blé\",\"quantity\":1,\"unit\":\"kg\"}")
-                .contains("{\"name\":\"Pommes de terre\",\"quantity\":1.5,\"unit\":\"kg\"}")
-                .contains("{\"name\":\"Pâtes\",\"quantity\":500,\"unit\":\"g\"}");
+                .contains("\"name\":\"Farine de blé\",\"quantity\":1,\"unit\":\"kg\"}")
+                .contains("\"name\":\"Pommes de terre\",\"quantity\":1.5,\"unit\":\"kg\"}")
+                .contains("\"name\":\"Pâtes\",\"quantity\":500,\"unit\":\"g\"}");
     }
 
     @Test

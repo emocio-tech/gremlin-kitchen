@@ -27,7 +27,7 @@ describe('PantryApiService', () => {
 
   it('should send a GET request to the pantry URL and return the typed response', async () => {
     const body: PantryResponse = {
-      ingredients: [{ name: 'Farine de blé', quantity: 1, unit: 'kg' }],
+      ingredients: [{ id: 'id-1', name: 'Farine de blé', quantity: 1, unit: 'kg' }],
     };
     const result = firstValueFrom(service.getPantry());
 

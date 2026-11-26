@@ -56,9 +56,9 @@ describe('PantryComponent', () => {
 
   it('should display one row per ingredient with its name and quantity, and the count', async () => {
     fakeState.setState('loaded', [
-      { name: 'Farine de blé', quantity: 1, unit: 'kg' },
-      { name: 'Œufs', quantity: 12, unit: 'unit' },
-      { name: 'Crème fraîche', quantity: 250, unit: 'ml' },
+      { id: 'id-1', name: 'Farine de blé', quantity: 1, unit: 'kg' },
+      { id: 'id-2', name: 'Œufs', quantity: 12, unit: 'unit' },
+      { id: 'id-3', name: 'Crème fraîche', quantity: 250, unit: 'ml' },
     ]);
 
     const compiled = await render();
@@ -94,7 +94,7 @@ describe('PantryComponent', () => {
   });
 
   it('should no longer display the recipe generation panel nor its button (FR-020)', async () => {
-    fakeState.setState('loaded', [{ name: 'Œufs', quantity: 12, unit: 'unit' }]);
+    fakeState.setState('loaded', [{ id: 'id-2', name: 'Œufs', quantity: 12, unit: 'unit' }]);
 
     const compiled = await render();
 

@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Vérifier la base de départ : lancer `./mvnw test` (depuis `backend/`) et `ng test --watch=false` (depuis `frontend/`) et noter les échecs préexistants éventuels avant toute modification.
+- [X] T001 Vérifier la base de départ : lancer `./mvnw test` (depuis `backend/`) et `ng test --watch=false` (depuis `frontend/`) et noter les échecs préexistants éventuels avant toute modification.
 
 ---
 
@@ -22,23 +22,23 @@
 
 ### Back
 
-- [ ] T002 Écrire le test `BACKTEST/repository/StarterPantrySeedTest.java` : après modification/suppression d'ingrédients, ré-exécuter `data.sql` ramène exactement le jeu de départ (FR-018, SC-008) ; conserver les assertions existantes (35 à 45 lignes, noms uniques, quantités > 0).
-- [ ] T003 Modifier `backend/src/main/resources/data.sql` : ajouter `DELETE FROM pantry_ingredient;` avant le `MERGE` existant et corriger le commentaire d'en-tête (« idempotent… » devient « remise à zéro à chaque démarrage », FR-018).
-- [ ] T004 [P] Écrire `BACKTEST/service/IngredientNameNormalizerTest.java` : « Œufs », « Oeufs », « oeufs » et « ` oeufs ` » donnent la même clé ; « Crème fraîche » donne `creme fraiche` ; casse et espaces de bord ignorés (FR-005, research.md §2).
-- [ ] T005 Créer `BACK/service/IngredientNameNormalizer.java` (package-private) : clé = NFD, suppression des diacritiques, « œ » → « oe », trim, minuscules ; faire passer T004.
-- [ ] T006 [P] Créer les exceptions métier dans `BACK/service/` : `InvalidIngredientException.java`, `IngredientNotFoundException.java`, `DuplicateIngredientException.java` (sans détail technique dans les messages).
-- [ ] T007 [P] Créer `BACK/dto/IngredientRequest.java` (record `name`, `quantity`, `unit` ; corps commun de POST et PUT, champs inconnus ignorés) et `BACK/dto/IngredientSuggestionsResponse.java` (record `suggestions`).
-- [ ] T008 Modifier `BACK/model/PantryIngredient.java` : ajouter `getId()` et `update(name, quantity, unit)` (pas de setters) ; contraintes de `data-model.md` « Ingrédient du garde-manger.name », « .quantity », « .unit » inchangées.
-- [ ] T009 Modifier `BACK/dto/IngredientResponse.java` (ajout de `String id`, chaîne) et son mapping dans `BACK/service/PantryService.java` ; adapter les tests existants qui comparent le JSON exact : `BACKTEST/repository/PantryReadsFromStorageTest.java`, `BACKTEST/controller/PantryControllerTest.java`, `BACKTEST/controller/PantryControllerEmptyAndErrorTest.java` (ajout de `id` dans les attentes, cf. `contract/examples/valid/ingredient-with-id.json`).
-- [ ] T010 [P] Écrire `BACKTEST/controller/PantryExceptionHandlerTest.java` : chaque exception métier et `HttpMessageNotReadableException` (JSON invalide, unité inconnue, type de champ erroné) produisent le `{code, message}` du contrat (400 `INVALID_REQUEST`, 404 `INGREDIENT_NOT_FOUND`, 409 `INGREDIENT_ALREADY_EXISTS`) ; `GenerationController` reste inchangé.
-- [ ] T011 Créer `BACK/controller/PantryExceptionHandler.java` (`@RestControllerAdvice` limité aux contrôleurs du garde-manger par `assignableTypes`, renvoie `ApiErrorResponse`, messages en français) ; faire passer T010.
+- [X] T002 Écrire le test `BACKTEST/repository/StarterPantrySeedTest.java` : après modification/suppression d'ingrédients, ré-exécuter `data.sql` ramène exactement le jeu de départ (FR-018, SC-008) ; conserver les assertions existantes (35 à 45 lignes, noms uniques, quantités > 0).
+- [X] T003 Modifier `backend/src/main/resources/data.sql` : ajouter `DELETE FROM pantry_ingredient;` avant le `MERGE` existant et corriger le commentaire d'en-tête (« idempotent… » devient « remise à zéro à chaque démarrage », FR-018).
+- [X] T004 [P] Écrire `BACKTEST/service/IngredientNameNormalizerTest.java` : « Œufs », « Oeufs », « oeufs » et « ` oeufs ` » donnent la même clé ; « Crème fraîche » donne `creme fraiche` ; casse et espaces de bord ignorés (FR-005, research.md §2).
+- [X] T005 Créer `BACK/service/IngredientNameNormalizer.java` (package-private) : clé = NFD, suppression des diacritiques, « œ » → « oe », trim, minuscules ; faire passer T004.
+- [X] T006 [P] Créer les exceptions métier dans `BACK/service/` : `InvalidIngredientException.java`, `IngredientNotFoundException.java`, `DuplicateIngredientException.java` (sans détail technique dans les messages).
+- [X] T007 [P] Créer `BACK/dto/IngredientRequest.java` (record `name`, `quantity`, `unit` ; corps commun de POST et PUT, champs inconnus ignorés) et `BACK/dto/IngredientSuggestionsResponse.java` (record `suggestions`).
+- [X] T008 Modifier `BACK/model/PantryIngredient.java` : ajouter `getId()` et `update(name, quantity, unit)` (pas de setters) ; contraintes de `data-model.md` « Ingrédient du garde-manger.name », « .quantity », « .unit » inchangées.
+- [X] T009 Modifier `BACK/dto/IngredientResponse.java` (ajout de `String id`, chaîne) et son mapping dans `BACK/service/PantryService.java` ; adapter les tests existants qui comparent le JSON exact : `BACKTEST/repository/PantryReadsFromStorageTest.java`, `BACKTEST/controller/PantryControllerTest.java`, `BACKTEST/controller/PantryControllerEmptyAndErrorTest.java` (ajout de `id` dans les attentes, cf. `contract/examples/valid/ingredient-with-id.json`).
+- [X] T010 [P] Écrire `BACKTEST/controller/PantryExceptionHandlerTest.java` : chaque exception métier et `HttpMessageNotReadableException` (JSON invalide, unité inconnue, type de champ erroné) produisent le `{code, message}` du contrat (400 `INVALID_REQUEST`, 404 `INGREDIENT_NOT_FOUND`, 409 `INGREDIENT_ALREADY_EXISTS`) ; `GenerationController` reste inchangé.
+- [X] T011 Créer `BACK/controller/PantryExceptionHandler.java` (`@RestControllerAdvice` limité aux contrôleurs du garde-manger par `assignableTypes`, renvoie `ApiErrorResponse`, messages en français) ; faire passer T010.
 
 ### Front
 
-- [ ] T012 [P] Étendre `FRONT/core/api/api-error.spec.ts` puis modifier `FRONT/core/contract/recipe.models.ts` (`ApiErrorCode` + `INVALID_REQUEST`, `INGREDIENT_NOT_FOUND`, `INGREDIENT_ALREADY_EXISTS`), `FRONT/core/api/api-error.ts` (`API_ERROR_CODES` et `CODED_ERROR_STATUSES` + 400, 404, 409) et `FRONT/core/api/api-error-messages.ts` (message commun pour chaque nouveau code, exigé par `Record<ApiErrorCause, string>`). Si la 008 ou la 009 a déjà ajouté `INVALID_REQUEST`, ne pas le dupliquer.
-- [ ] T013 [P] Modifier `FRONT/features/pantry/models/pantry/pantry.model.ts` : `PantryIngredient.id`, `IngredientDraft`, `IngredientFormErrors`, `SaveStatus`, requête d'écriture, `IngredientSuggestions` (voir `data-model.md`, section Front) ; adapter les fakes des specs existantes du garde-manger.
-- [ ] T014 [P] Créer `FRONT/features/pantry/services/pantry-error-messages/pantry-error-messages.ts` : surcharges `ApiErrorMessageOverrides` pour `INGREDIENT_ALREADY_EXISTS` (« Cet ingrédient existe déjà dans votre garde-manger. »), `INGREDIENT_NOT_FOUND` (« Cet ingrédient n'existe plus. ») et `INVALID_REQUEST` ; avec son test.
-- [ ] T015 Supprimer `FRONT/features/pantry/pages/pantry/pantry.component.readonly.spec.ts` (contredit FR-001 à FR-003).
+- [X] T012 [P] Étendre `FRONT/core/api/api-error.spec.ts` puis modifier `FRONT/core/contract/recipe.models.ts` (`ApiErrorCode` + `INVALID_REQUEST`, `INGREDIENT_NOT_FOUND`, `INGREDIENT_ALREADY_EXISTS`), `FRONT/core/api/api-error.ts` (`API_ERROR_CODES` et `CODED_ERROR_STATUSES` + 400, 404, 409) et `FRONT/core/api/api-error-messages.ts` (message commun pour chaque nouveau code, exigé par `Record<ApiErrorCause, string>`). Si la 008 ou la 009 a déjà ajouté `INVALID_REQUEST`, ne pas le dupliquer.
+- [X] T013 [P] Modifier `FRONT/features/pantry/models/pantry/pantry.model.ts` : `PantryIngredient.id`, `IngredientDraft`, `IngredientFormErrors`, `SaveStatus`, requête d'écriture, `IngredientSuggestions` (voir `data-model.md`, section Front) ; adapter les fakes des specs existantes du garde-manger.
+- [X] T014 [P] Créer `FRONT/features/pantry/services/pantry-error-messages/pantry-error-messages.ts` : surcharges `ApiErrorMessageOverrides` pour `INGREDIENT_ALREADY_EXISTS` (« Cet ingrédient existe déjà dans votre garde-manger. »), `INGREDIENT_NOT_FOUND` (« Cet ingrédient n'existe plus. ») et `INVALID_REQUEST` ; avec son test.
+- [X] T015 Supprimer `FRONT/features/pantry/pages/pantry/pantry.component.readonly.spec.ts` (contredit FR-001 à FR-003).
 
 **Checkpoint**: `./mvnw test` vert (T002 et T004 passent, tests adaptés compris) ; `ng test --watch=false` vert.
 

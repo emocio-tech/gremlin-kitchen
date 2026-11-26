@@ -6,7 +6,7 @@ import { PantryStateService } from './pantry-state.service';
 import { PantryIngredient, PantryResponse } from '../../models/pantry/pantry.model';
 
 function ingredient(name: string): PantryIngredient {
-  return { name, quantity: 1, unit: 'kg' };
+  return { id: `id-${name}`, name, quantity: 1, unit: 'kg' };
 }
 
 describe('PantryStateService', () => {

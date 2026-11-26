@@ -12,6 +12,9 @@ export const API_ERROR_MESSAGES: Readonly<Record<ApiErrorCause, string>> = {
     "La réponse du générateur de recettes n'était pas exploitable. Réessayez.",
   SERVICE_UNAVAILABLE:
     'Le service est indisponible pour le moment. Réessayez dans quelques instants.',
+  INVALID_REQUEST: 'Les informations saisies ne sont pas valides. Vérifiez-les, puis réessayez.',
+  INGREDIENT_NOT_FOUND: "Cet élément n'existe plus.",
+  INGREDIENT_ALREADY_EXISTS: 'Cet élément existe déjà.',
   UNREACHABLE: 'Le service est injoignable. Vérifiez que le serveur est lancé, puis réessayez.',
   TIMEOUT: 'Le délai est dépassé. Réessayez.',
   UNEXPECTED: 'Une erreur est survenue. Réessayez.',

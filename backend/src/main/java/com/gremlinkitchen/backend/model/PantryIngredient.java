@@ -41,6 +41,10 @@ public class PantryIngredient {
         this.unit = unit;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public String getName() {
         return name;
     }
@@ -51,5 +55,11 @@ public class PantryIngredient {
 
     public Unit getUnit() {
         return unit;
+    }
+
+    public void update(String name, BigDecimal quantity, Unit unit) {
+        this.name = name;
+        this.quantity = quantity;
+        this.unit = unit;
     }
 }

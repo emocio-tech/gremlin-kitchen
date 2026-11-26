@@ -1,5 +1,6 @@
--- Starter pantry (feature 003). Idempotent: only inserts names that do not exist yet,
--- never overwrites existing rows (quantities may be edited later).
+-- Starter pantry (feature 003). Reset at each startup: the table is emptied then reloaded with the
+-- starter set, so edits made through the API do not survive a restart (feature 007, FR-018).
+DELETE FROM pantry_ingredient;
 MERGE INTO pantry_ingredient AS target
 USING (VALUES
         ('Farine de blé', 1, 'KG'),
