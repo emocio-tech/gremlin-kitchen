@@ -68,7 +68,9 @@ Aucun `NEEDS CLARIFICATION` restant. Décisions prises pour fixer ce que la spec
   changement de contrat ni de base. L'écran indique que les noms sont enregistrés sous forme
   simplifiée.
 - **Pluriel** : seuil et idempotence à tester (un jeton n'est amputé de son `s`/`x` final que s'il
-  fait ≥ 4 caractères ; normaliser deux fois donne le même résultat). Un élément brut > 50 points de
+  fait ≥ 5 caractères, de sorte que le résultat garde ≥ 4 caractères : « pois », « noix », « riz »
+  restent intacts ; décision d'implémentation T004, 2026-11-26 ; normaliser deux fois donne le même
+  résultat sauf pour un jeton finissant par « ss », sans effet sur la table). Un élément brut > 50 points de
   code est refusé même si son `trim` tient en 50 (la limite du contrat porte sur la valeur reçue).
 
 ## R6bis. Persistance du profil
