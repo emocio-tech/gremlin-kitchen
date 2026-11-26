@@ -51,6 +51,10 @@ class GenerationServiceCravingNoticeTest {
         return new PantryResponse(List.of(new IngredientResponse("1", "œuf", BigDecimal.TEN, Unit.UNIT)));
     }
 
+    private static PantryResponse pantryWithEggSpelledWithoutTheLigature() {
+        return new PantryResponse(List.of(new IngredientResponse("1", "Oeuf", BigDecimal.TEN, Unit.UNIT)));
+    }
+
     private static RawRecipe recipeUsingEggs(int quantity) {
         return new RawRecipe(
                 "Omelette", 2, 5, 5,
@@ -124,6 +128,17 @@ class GenerationServiceCravingNoticeTest {
     void aNameReallyPresentInThePantryNeverBecomesANotice() {
         givenReadyPantryAndKey();
         givenGeneratorReports(List.of("œuf"));
+
+        GenerationOutcome outcome = newService().generate("une omelette aux œufs");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
+    }
+
+    @Test
+    void aNameReallyPresentInThePantryUnderAnUnligaturedSpellingNeverBecomesANotice() {
+        given(pantryReader.read()).willReturn(pantryWithEggSpelledWithoutTheLigature());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        givenGeneratorReports(List.of("œufs"));
 
         GenerationOutcome outcome = newService().generate("une omelette aux œufs");
 

@@ -192,10 +192,8 @@ public class GenerationService {
                 .toList();
     }
 
-    /** {@link IngredientNameNormalizer#key(String)}, with a final "s" also folded to tolerate plural variants. */
     private static String deduplicationKey(String name) {
-        String key = IngredientNameNormalizer.key(name);
-        return key.endsWith("s") ? key.substring(0, key.length() - 1) : key;
+        return IngredientNameNormalizer.matchKey(name);
     }
 
     private GenerationOutcome mapProviderFailure(RawGenerationResult.Failure failure) {

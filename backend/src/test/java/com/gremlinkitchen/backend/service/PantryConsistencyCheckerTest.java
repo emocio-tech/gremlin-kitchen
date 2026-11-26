@@ -74,6 +74,26 @@ class PantryConsistencyCheckerTest {
     }
 
     @Test
+    void matchesPantryEntryWrittenWithoutTheLigatureAgainstARecipeIngredientUsingIt() {
+        RawRecipe recipe = recipeWith(new RecipeIngredient("œufs", new BigDecimal("2"), "unit"));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "Oeuf", new BigDecimal("6"), Unit.UNIT));
+
+        RecipeValidationResult result = checker.check(recipe, pantry);
+
+        assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.ACCEPTED);
+    }
+
+    @Test
+    void matchesPantryEntryWrittenWithTheLigatureAgainstARecipeIngredientWithoutIt() {
+        RawRecipe recipe = recipeWith(new RecipeIngredient("oeuf", new BigDecimal("2"), "unit"));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "Œufs", new BigDecimal("6"), Unit.UNIT));
+
+        RecipeValidationResult result = checker.check(recipe, pantry);
+
+        assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.ACCEPTED);
+    }
+
+    @Test
     void acceptsToleratedBaseIngredientEvenWhenAbsentFromPantry() {
         RawRecipe recipe = recipeWith(
                 new RecipeIngredient("farine", new BigDecimal("100"), "g"),
@@ -95,6 +115,13 @@ class PantryConsistencyCheckerTest {
     @Test
     void isAvailableReturnsTrueForCaseAccentOrPluralVariants() {
         PantryResponse pantry = pantryWith(new IngredientResponse("id", "Œuf", new BigDecimal("6"), Unit.UNIT));
+
+        assertThat(checker.isAvailable("œufs", pantry)).isTrue();
+    }
+
+    @Test
+    void isAvailableReturnsTrueWhenPantryEntryLacksTheLigatureTheQueriedNameUses() {
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "Oeuf", new BigDecimal("6"), Unit.UNIT));
 
         assertThat(checker.isAvailable("œufs", pantry)).isTrue();
     }
