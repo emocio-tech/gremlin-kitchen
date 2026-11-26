@@ -1,0 +1,4 @@
+{
+  "code": "INGREDIENT_ALREADY_EXISTS",
+  "message": "Un ingrédient portant ce nom est déjà présent dans votre garde-manger."
+}
