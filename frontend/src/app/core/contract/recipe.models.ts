@@ -40,10 +40,9 @@ export interface GenerateRecipesRequest {
 }
 
 /**
- * `INVALID_REQUEST` = 400 on the generate endpoint (craving too long or body unreadable); already
- * part of {@link ApiErrorCode}.
+ * `INVALID_REQUEST` = 400 on the generate endpoint (craving too long or body unreadable).
  * `UNKNOWN` = non-conforming response or unexpected failure (generic message).
  */
-export type GenerationError = ApiErrorCode | 'UNKNOWN';
+export type GenerationError = RecipeApiErrorCode | 'INVALID_REQUEST' | 'UNKNOWN';
 
 export type GenerationStatus = 'idle' | 'loading' | 'success' | 'error';

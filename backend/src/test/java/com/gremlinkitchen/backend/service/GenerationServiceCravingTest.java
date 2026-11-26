@@ -62,7 +62,7 @@ class GenerationServiceCravingTest {
     }
 
     private static PantryResponse pantryWithEgg() {
-        return new PantryResponse(List.of(new IngredientResponse("œuf", BigDecimal.TEN, Unit.UNIT)));
+        return new PantryResponse(List.of(new IngredientResponse("1", "œuf", BigDecimal.TEN, Unit.UNIT)));
     }
 
     private static RawRecipe recipeUsingEggs(int quantity) {

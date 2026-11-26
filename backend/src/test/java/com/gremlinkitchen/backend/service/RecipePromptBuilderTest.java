@@ -29,7 +29,7 @@ class RecipePromptBuilderTest {
 
     private static PantryResponse pantryOf(String... names) {
         return new PantryResponse(Stream.of(names)
-                .map(name -> new IngredientResponse(name, BigDecimal.TEN, Unit.UNIT))
+                .map(name -> new IngredientResponse("1", name, BigDecimal.TEN, Unit.UNIT))
                 .toList());
     }
 
