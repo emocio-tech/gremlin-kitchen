@@ -58,7 +58,7 @@
   }
 
   <div class="actions">
-    <button type="submit" [disabled]="saveStatus() === 'saving'">{{ submitLabel() }}</button>
+    <button type="submit" [disabled]="submitDisabled()">{{ submitLabel() }}</button>
     @if (cancellable()) {
       <button type="button" class="cancel" (click)="cancel.emit()">Annuler</button>
     }

@@ -5,6 +5,7 @@
       [errorMessage]="errorMessage()"
       [initialValue]="draft()"
       [suggestions]="suggestions()"
+      [otherWriteInProgress]="otherWriteInProgress()"
       submitLabel="Enregistrer"
       [cancellable]="true"
       (save)="save($event)"
@@ -25,7 +26,7 @@
         type="button"
         class="danger"
         [attr.aria-label]="'Confirmer la suppression de ' + ingredient().name"
-        [disabled]="saveStatus() === 'saving'"
+        [disabled]="actionsDisabled()"
         (click)="confirmDelete()"
       >
         Confirmer
@@ -34,7 +35,7 @@
         type="button"
         class="secondary"
         [attr.aria-label]="'Annuler la suppression de ' + ingredient().name"
-        [disabled]="saveStatus() === 'saving'"
+        [disabled]="actionsDisabled()"
         (click)="cancel()"
       >
         Annuler
@@ -45,7 +46,7 @@
         class="icon"
         [attr.aria-label]="'Modifier ' + ingredient().name"
         [attr.title]="'Modifier ' + ingredient().name"
-        [disabled]="saveStatus() === 'saving'"
+        [disabled]="actionsDisabled()"
         (click)="startEditing()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -58,7 +59,7 @@
         class="icon"
         [attr.aria-label]="'Supprimer ' + ingredient().name"
         [attr.title]="'Supprimer ' + ingredient().name"
-        [disabled]="saveStatus() === 'saving'"
+        [disabled]="actionsDisabled()"
         (click)="askDeleteConfirmation()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

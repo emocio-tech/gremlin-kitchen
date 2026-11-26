@@ -38,6 +38,8 @@ export class IngredientRowComponent {
   readonly saveStatus = input.required<SaveStatus>();
   readonly errorMessage = input<string | null>(null);
   readonly suggestions = input<readonly string[]>([]);
+  /** True while a write is in progress on a different form/row, to prevent a concurrent write. */
+  readonly otherWriteInProgress = input(false);
 
   readonly update = output<{ id: string; request: IngredientWriteRequest }>();
   readonly remove = output<string>();
@@ -54,6 +56,11 @@ export class IngredientRowComponent {
     const { name, quantity, unit } = this.ingredient();
     return { name, quantity, unit };
   });
+
+  /** Disabled while this row's own write is saving, or another write is in progress elsewhere. */
+  protected readonly actionsDisabled = computed(
+    () => this.saveStatus() === 'saving' || this.otherWriteInProgress(),
+  );
 
   private previousStatus: SaveStatus | null = null;
 

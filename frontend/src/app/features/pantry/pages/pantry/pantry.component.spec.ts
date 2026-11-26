@@ -214,7 +214,7 @@ describe('PantryComponent', () => {
       expect(fakeSuggestions.clear).not.toHaveBeenCalled();
     });
 
-    it('disables only the add button while the add is saving', async () => {
+    it('disables the add button and every other row while the add is saving', async () => {
       fakeState.setState('loaded', [FLOUR]);
       fakeState.addIngredient.mockImplementation(() => {
         fakeState.saveStatus.set('saving');
@@ -227,8 +227,8 @@ describe('PantryComponent', () => {
       expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(
         true,
       );
-      expect(rowButton(root, 'Modifier Farine de blé').disabled).toBe(false);
-      expect(rowButton(root, 'Supprimer Farine de blé').disabled).toBe(false);
+      expect(rowButton(root, 'Modifier Farine de blé').disabled).toBe(true);
+      expect(rowButton(root, 'Supprimer Farine de blé').disabled).toBe(true);
     });
 
     it('does not submit an invalid form and shows the field errors', async () => {
@@ -244,7 +244,7 @@ describe('PantryComponent', () => {
   });
 
   describe('rows', () => {
-    it('updates a row with its id and request without disabling the other rows nor the add form', async () => {
+    it('updates a row with its id and request, disabling the other rows and the add form while saving', async () => {
       fakeState.setState('loaded', [FLOUR, EGGS]);
       fakeState.updateIngredient.mockImplementation(() => {
         fakeState.saveStatus.set('saving');
@@ -264,10 +264,10 @@ describe('PantryComponent', () => {
         unit: 'kg',
       });
       expect((row.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
-      expect(rowButton(root, 'Modifier Œufs').disabled).toBe(false);
+      expect(rowButton(root, 'Modifier Œufs').disabled).toBe(true);
       expect(
         (addForm(root).querySelector('button[type="submit"]') as HTMLButtonElement).disabled,
-      ).toBe(false);
+      ).toBe(true);
     });
 
     it('does not call the state when an edit is cancelled', async () => {

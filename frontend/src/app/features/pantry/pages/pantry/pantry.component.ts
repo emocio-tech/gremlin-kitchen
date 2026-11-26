@@ -49,6 +49,7 @@ export class PantryComponent {
   protected readonly addSaveStatus = computed(() => this.saveStatusFor(ADD_FORM));
   protected readonly addErrorMessage = computed(() => this.errorMessageFor(ADD_FORM));
   protected readonly addSuggestions = computed(() => this.suggestionsFor(ADD_FORM));
+  protected readonly addOtherWriteInProgress = computed(() => this.otherWriteInProgressFor(ADD_FORM));
 
   retry(): void {
     this.pantryState.retry();
@@ -64,6 +65,10 @@ export class PantryComponent {
 
   protected rowSuggestions(id: string): readonly string[] {
     return this.suggestionsFor(id);
+  }
+
+  protected rowOtherWriteInProgress(id: string): boolean {
+    return this.otherWriteInProgressFor(id);
   }
 
   protected async addIngredient(request: IngredientWriteRequest): Promise<void> {
@@ -125,5 +130,14 @@ export class PantryComponent {
 
   private suggestionsFor(target: FormTarget): readonly string[] {
     return this.suggestionsOwner() === target ? this.ingredientSuggestions.suggestions() : [];
+  }
+
+  /**
+   * True when a write is in progress on a different target, so this one must stay disabled too:
+   * a single write is handled at a time (see `PantryStateService.write`), and letting any other
+   * button stay clickable would let the user trigger a second write that would be silently ignored.
+   */
+  private otherWriteInProgressFor(target: FormTarget): boolean {
+    return this.pantryState.saveStatus() === 'saving' && this.writeTarget() !== target;
   }
 }

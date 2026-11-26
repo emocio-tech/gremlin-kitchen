@@ -75,6 +75,14 @@ describe('IngredientRowComponent', () => {
       expect(button('Modifier')?.disabled).toBe(false);
       expect(button('Supprimer')?.disabled).toBe(false);
     });
+
+    it('disables both buttons when another write is in progress elsewhere', async () => {
+      const { fixture, button } = await render();
+      fixture.componentRef.setInput('otherWriteInProgress', true);
+      await fixture.whenStable();
+      expect(button('Modifier')?.disabled).toBe(true);
+      expect(button('Supprimer')?.disabled).toBe(true);
+    });
   });
 
   describe('edit mode', () => {
@@ -192,6 +200,14 @@ describe('IngredientRowComponent', () => {
       expect(button('Enregistrer')?.disabled).toBe(true);
     });
 
+    it('disables Enregistrer when another write is in progress elsewhere', async () => {
+      const { fixture, click, button } = await render();
+      await click('Modifier');
+      fixture.componentRef.setInput('otherWriteInProgress', true);
+      await fixture.whenStable();
+      expect(button('Enregistrer')?.disabled).toBe(true);
+    });
+
     it('goes back to view mode when the save succeeds (saving then idle)', async () => {
       const { root, click, button, setSaveStatus } = await render();
       await click('Modifier');
@@ -257,6 +273,15 @@ describe('IngredientRowComponent', () => {
       const { click, button, setSaveStatus } = await render();
       await click('Supprimer');
       await setSaveStatus('saving');
+      expect(button('Confirmer')?.disabled).toBe(true);
+      expect(button('Annuler')?.disabled).toBe(true);
+    });
+
+    it('disables Confirmer and Annuler when another write is in progress elsewhere', async () => {
+      const { fixture, click, button } = await render();
+      await click('Supprimer');
+      fixture.componentRef.setInput('otherWriteInProgress', true);
+      await fixture.whenStable();
       expect(button('Confirmer')?.disabled).toBe(true);
       expect(button('Annuler')?.disabled).toBe(true);
     });

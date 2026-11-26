@@ -66,6 +66,8 @@ export class IngredientFormComponent {
   readonly submitLabel = input('Ajouter');
   readonly cancellable = input(false);
   readonly suggestions = input<readonly string[]>([]);
+  /** True while a write is in progress on a different form/row, to prevent a concurrent write. */
+  readonly otherWriteInProgress = input(false);
 
   readonly save = output<IngredientWriteRequest>();
   readonly cancel = output<void>();
@@ -92,6 +94,11 @@ export class IngredientFormComponent {
     this.serverErrorDismissed() ? null : this.errorMessage(),
   );
   private chosenName: string | null = null;
+
+  /** Disabled while this form's own write is saving, or another write is in progress elsewhere. */
+  protected readonly submitDisabled = computed(
+    () => this.saveStatus() === 'saving' || this.otherWriteInProgress(),
+  );
 
   protected readonly errors = computed(() =>
     this.submitted()
@@ -141,7 +148,7 @@ export class IngredientFormComponent {
 
   protected onSubmit(event: Event): void {
     event.preventDefault();
-    if (this.saveStatus() === 'saving') {
+    if (this.submitDisabled()) {
       return;
     }
     this.submitted.set(true);

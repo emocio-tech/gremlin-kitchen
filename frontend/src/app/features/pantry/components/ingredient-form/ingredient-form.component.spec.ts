@@ -188,6 +188,26 @@ describe('IngredientFormComponent', () => {
     expect(saves).toEqual([]);
   });
 
+  it('disables the submit button while another write is in progress elsewhere', async () => {
+    const { fixture, root } = await render();
+    expect(submitButton(root).disabled).toBe(false);
+    fixture.componentRef.setInput('otherWriteInProgress', true);
+    await fixture.whenStable();
+    expect(submitButton(root).disabled).toBe(true);
+    fixture.componentRef.setInput('otherWriteInProgress', false);
+    await fixture.whenStable();
+    expect(submitButton(root).disabled).toBe(false);
+  });
+
+  it('ignores a submission while another write is in progress elsewhere', async () => {
+    const { fixture, root, saves } = await render();
+    await fill(fixture, root, { name: 'Sel', quantity: '1', unit: 'g' });
+    fixture.componentRef.setInput('otherWriteInProgress', true);
+    await fixture.whenStable();
+    await submit(fixture, root);
+    expect(saves).toEqual([]);
+  });
+
   it('shows the server error in an alert and keeps the typed values', async () => {
     const { fixture, root } = await render();
     await fill(fixture, root, { name: 'Sel', quantity: '3', unit: 'g' });
