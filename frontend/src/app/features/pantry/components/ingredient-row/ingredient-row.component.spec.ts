@@ -23,7 +23,11 @@ describe('IngredientRowComponent', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const button = (label: string) =>
-      Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as
+      Array.from(root.querySelectorAll('button')).find(
+        (b) =>
+          b.textContent?.trim() === label ||
+          (b.classList.contains('icon') && b.getAttribute('aria-label')?.startsWith(label + ' ')),
+      ) as
         HTMLButtonElement | undefined;
     const click = async (label: string) => {
       button(label)!.click();

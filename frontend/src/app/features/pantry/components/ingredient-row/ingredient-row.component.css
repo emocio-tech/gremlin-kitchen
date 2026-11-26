@@ -1,4 +1,27 @@
-.actions {
+:host {
+  color: var(--color-ink-500);
+}
+
+td {
+  padding: 10px var(--space-5);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+td:first-child {
+  color: var(--color-ink-900);
+  font-weight: 600;
+}
+
+td[colspan] {
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-ink-500);
+  font-weight: 500;
+  background: var(--color-surface-page);
+}
+
+td.actions {
+  padding: 6px var(--space-5);
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -9,11 +32,11 @@
 }
 
 button {
-  padding: var(--space-2) var(--space-4);
-  color: #ffffff;
-  background: var(--color-green);
-  border: none;
-  border-radius: var(--radius-md);
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -21,17 +44,91 @@ button + button {
   margin-left: var(--space-2);
 }
 
+button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+button.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  color: var(--color-ink-700);
+  background: transparent;
+  border: 0;
+}
+
+button.icon:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+button.icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 button.secondary {
-  color: var(--color-ink);
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
+  color: var(--color-ink-900);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-soft);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
 }
 
 button.danger {
+  color: var(--color-surface-card);
   background: var(--color-error);
+  border: 0;
+}
+
+button.danger:hover:not(:disabled) {
+  background: #a93226;
 }
 
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  :host {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    border-bottom: 1px solid var(--color-border-soft);
+  }
+
+  td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  td:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  td.actions {
+    padding: 0;
+  }
+
+  td[colspan] {
+    flex: 1 1 100%;
+    padding: var(--space-3) var(--space-3) var(--space-3) 0;
+    font-weight: 500;
+    margin-left: calc(-1 * var(--space-4));
+    padding-left: var(--space-4);
+    background: var(--color-surface-page);
+  }
 }
