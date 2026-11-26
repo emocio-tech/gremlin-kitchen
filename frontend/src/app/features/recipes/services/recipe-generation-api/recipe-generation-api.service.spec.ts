@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../../core/config/api-base-url';
-import { GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import { GenerationError, GenerationResult } from '../../../../core/contract/recipe.models';
 import {
   GENERATE_RECIPES_PATH,
   GENERATE_TIMEOUT_MS,
@@ -49,7 +49,9 @@ describe('RecipeGenerationApiService', () => {
 
   function expectFailure(status: number, body: object | string): Promise<GenerationError> {
     const result = failureOf(firstValueFrom(service.generate()));
-    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(body, { status, statusText: 'error' });
+    httpMock
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+      .flush(body, { status, statusText: 'error' });
     return result;
   }
 
@@ -117,10 +119,58 @@ describe('RecipeGenerationApiService', () => {
       .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
       .flush(example('valid/generate-response-multiple-recipes.json'));
 
-    const recipes: readonly Recipe[] = await result;
+    const { recipes }: GenerationResult = await result;
     expect(recipes.length).toBeGreaterThan(1);
     expect(recipes[0].title).toEqual(expect.any(String));
     expect(recipes[0].ingredients.length).toBeGreaterThan(0);
+  });
+
+  it('should default the notices to an empty list when the response has none', async () => {
+    const result = firstValueFrom(service.generate());
+
+    httpMock
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+      .flush(example('valid/generate-response-multiple-recipes.json'));
+
+    expect((await result).notices).toEqual([]);
+  });
+
+  it('should carry the notices of the contract example, text unchanged', async () => {
+    const body = example('valid/generate-response-with-notice.json') as { notices: string[] };
+    const result = firstValueFrom(service.generate());
+
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(body);
+
+    const outcome = await result;
+    expect(outcome.recipes).toHaveLength(1);
+    expect(outcome.notices).toEqual(body.notices);
+    expect(outcome.notices).toHaveLength(1);
+  });
+
+  it('should keep several notices in the received order', async () => {
+    const body = {
+      ...example('valid/generate-response-with-notice.json'),
+      notices: ['B avis.', 'A avis.', 'C avis.'],
+    };
+    const result = firstValueFrom(service.generate());
+
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(body);
+
+    expect((await result).notices).toEqual(['B avis.', 'A avis.', 'C avis.']);
+  });
+
+  it('should still return the recipes when the notices field is malformed', async () => {
+    const body = {
+      ...example('valid/generate-response-with-notice.json'),
+      notices: 'not a list',
+    };
+    const result = firstValueFrom(service.generate());
+
+    httpMock.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(body);
+
+    const outcome = await result;
+    expect(outcome.recipes).toHaveLength(1);
+    expect(outcome.notices).toEqual([]);
   });
 
   it('should fail with GENERATION_IMPOSSIBLE when a 200 response has no recipe', async () => {

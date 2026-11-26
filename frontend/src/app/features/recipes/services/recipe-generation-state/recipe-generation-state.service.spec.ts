@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { CRAVING_MAX_LENGTH, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import {
+  CRAVING_MAX_LENGTH,
+  GenerationError,
+  GenerationResult,
+  Recipe,
+} from '../../../../core/contract/recipe.models';
 import { RecipeGenerationApiService } from '../recipe-generation-api/recipe-generation-api.service';
 import { RecipeGenerationStateService } from './recipe-generation-state.service';
 
@@ -15,8 +20,12 @@ function recipe(title: string): Recipe {
   };
 }
 
+function result(recipes: readonly Recipe[], notices: readonly string[] = []): GenerationResult {
+  return { recipes, notices };
+}
+
 describe('RecipeGenerationStateService', () => {
-  let response$: Subject<readonly Recipe[]>;
+  let response$: Subject<GenerationResult>;
   let generate: ReturnType<typeof vi.fn>;
 
   function createService(): RecipeGenerationStateService {
@@ -30,7 +39,7 @@ describe('RecipeGenerationStateService', () => {
   }
 
   beforeEach(() => {
-    response$ = new Subject<readonly Recipe[]>();
+    response$ = new Subject<GenerationResult>();
     generate = vi.fn(() => response$);
   });
 
@@ -51,7 +60,7 @@ describe('RecipeGenerationStateService', () => {
     expect(service.status()).toBe('loading');
     expect(service.isLoading()).toBe(true);
 
-    response$.next([recipe('A')]);
+    response$.next(result([recipe('A')]));
 
     expect(service.status()).toBe('success');
     expect(service.isLoading()).toBe(false);
@@ -62,15 +71,61 @@ describe('RecipeGenerationStateService', () => {
   it('should replace the recipes on a second successful generation', () => {
     const service = createService();
     service.generate();
-    response$.next([recipe('A')]);
-    response$ = new Subject<readonly Recipe[]>();
+    response$.next(result([recipe('A')]));
+    response$ = new Subject<GenerationResult>();
 
     service.generate();
     expect(service.recipes()).toEqual([recipe('A')]);
-    response$.next([recipe('B'), recipe('C')]);
+    response$.next(result([recipe('B'), recipe('C')]));
 
     expect(service.recipes()).toEqual([recipe('B'), recipe('C')]);
     expect(service.status()).toBe('success');
+  });
+
+  it('should start with no notice', () => {
+    const service = createService();
+
+    expect(service.notices()).toEqual([]);
+  });
+
+  it('should expose the notices of the response, in the received order, with the recipes', () => {
+    const service = createService();
+    service.generate();
+
+    response$.next(result([recipe('A')], ['Premier avis.', 'Second avis.']));
+
+    expect(service.recipes()).toEqual([recipe('A')]);
+    expect(service.notices()).toEqual(['Premier avis.', 'Second avis.']);
+  });
+
+  it('should replace the notices on a new successful generation', () => {
+    const service = createService();
+    service.generate();
+    response$.next(result([recipe('A')], ['Avis.']));
+    response$ = new Subject<GenerationResult>();
+
+    service.generate();
+    response$.next(result([recipe('B')]));
+
+    expect(service.notices()).toEqual([]);
+  });
+
+  it('should keep the previous recipes and notices after a failure', () => {
+    const service = createService();
+    service.generate();
+    response$.next(result([recipe('A')], ['Avis.']));
+    response$ = new Subject<GenerationResult>();
+
+    service.generate();
+    response$.error('SERVICE_UNAVAILABLE');
+
+    expect(service.notices()).toEqual(['Avis.']);
+  });
+
+  it('should expose the notices as a read-only signal', () => {
+    const service = createService();
+
+    expect((service.notices as unknown as { set?: unknown }).set).toBeUndefined();
   });
 
   it('should ignore generate() while loading (single HTTP call)', () => {
@@ -101,8 +156,8 @@ describe('RecipeGenerationStateService', () => {
   it('should keep the previous recipes after a failure', () => {
     const service = createService();
     service.generate();
-    response$.next([recipe('A')]);
-    response$ = new Subject<readonly Recipe[]>();
+    response$.next(result([recipe('A')]));
+    response$ = new Subject<GenerationResult>();
 
     service.generate();
     response$.error('SERVICE_UNAVAILABLE');
@@ -115,7 +170,7 @@ describe('RecipeGenerationStateService', () => {
     const service = createService();
     service.generate();
     response$.error('UNKNOWN');
-    response$ = new Subject<readonly Recipe[]>();
+    response$ = new Subject<GenerationResult>();
 
     service.generate();
 
@@ -194,7 +249,7 @@ describe('RecipeGenerationStateService', () => {
       expect(service.lastRequestHadCraving()).toBe(true);
 
       response$.error('SERVICE_UNAVAILABLE');
-      response$ = new Subject<readonly Recipe[]>();
+      response$ = new Subject<GenerationResult>();
       service.generate();
       expect(service.lastRequestHadCraving()).toBe(false);
     });
@@ -217,7 +272,7 @@ describe('RecipeGenerationStateService', () => {
       expect(withoutCraving.canGenerateWithoutCraving()).toBe(false);
 
       TestBed.resetTestingModule();
-      response$ = new Subject<readonly Recipe[]>();
+      response$ = new Subject<GenerationResult>();
       const otherError = createService();
       otherError.setCraving('un gâteau');
       otherError.generate();
@@ -230,7 +285,7 @@ describe('RecipeGenerationStateService', () => {
       service.setCraving('un gâteau');
       service.generate();
       response$.error('GENERATION_IMPOSSIBLE');
-      response$ = new Subject<readonly Recipe[]>();
+      response$ = new Subject<GenerationResult>();
 
       service.generateWithoutCraving();
 
@@ -246,7 +301,7 @@ describe('RecipeGenerationStateService', () => {
       service.setCraving('un gâteau');
       service.generate();
       response$.error('GENERATION_IMPOSSIBLE');
-      response$ = new Subject<readonly Recipe[]>();
+      response$ = new Subject<GenerationResult>();
 
       service.setCraving('une soupe');
       service.generate();

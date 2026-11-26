@@ -65,6 +65,10 @@
     <p class="generation-message generation-message--error" role="alert">{{ message }}</p>
   }
 
+  @if (notices().length > 0) {
+    <app-generation-notices [notices]="notices()" />
+  }
+
   @if (recipes().length > 0) {
     <div class="generation-recipes">
       @for (recipe of recipes(); track $index) {

@@ -2,7 +2,12 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../../../core/config/api-base-url';
-import { GenerateRecipesRequest, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import {
+  GenerateRecipesRequest,
+  GenerationError,
+  GenerationResult,
+  Recipe,
+} from '../../../../core/contract/recipe.models';
 
 export const GENERATE_RECIPES_PATH = '/api/recipes/generate';
 // The backend makes up to 3 attempts of 60 s each: the client must wait longer than 180 s.
@@ -43,7 +48,12 @@ function isRecipe(value: unknown): value is Recipe {
   );
 }
 
-function toRecipes(body: unknown): readonly Recipe[] {
+/** Notices are optional and informative: a malformed field never prevents showing the recipes. */
+function toNotices(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value.filter((notice) => typeof notice === 'string') : [];
+}
+
+function toGenerationResult(body: unknown): GenerationResult {
   if (!isRecord(body) || !Array.isArray(body['recipes'])) {
     throw 'UNKNOWN' satisfies GenerationError;
   }
@@ -53,7 +63,7 @@ function toRecipes(body: unknown): readonly Recipe[] {
   if (!body['recipes'].every(isRecipe)) {
     throw 'UNKNOWN' satisfies GenerationError;
   }
-  return body['recipes'];
+  return { recipes: body['recipes'], notices: toNotices(body['notices']) };
 }
 
 function toGenerationError(error: unknown): GenerationError {
@@ -75,19 +85,22 @@ function toGenerationError(error: unknown): GenerationError {
 }
 
 /** Calls the recipe generation endpoint; failures are mapped to a GenerationError string. */
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class RecipeGenerationApiService {
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
   constructor(private readonly http: HttpClient) {}
 
-  /** Sends `{}` when the craving is absent or blank, `{craving}` (trimmed) otherwise. */
-  generate(craving?: string): Observable<readonly Recipe[]> {
+  /**
+   * Sends `{}` when the craving is absent or blank, `{craving}` (trimmed) otherwise. Emits the
+   * recipes together with the optional notices of the response.
+   */
+  generate(craving?: string): Observable<GenerationResult> {
     const trimmed = craving?.trim() ?? '';
     const body: GenerateRecipesRequest = trimmed === '' ? {} : { craving: trimmed };
     return this.http.post<unknown>(`${this.apiBaseUrl}${GENERATE_RECIPES_PATH}`, body).pipe(
       timeout(GENERATE_TIMEOUT_MS),
-      map(toRecipes),
+      map(toGenerationResult),
       catchError((error: unknown) => throwError(() => toGenerationError(error))),
     );
   }

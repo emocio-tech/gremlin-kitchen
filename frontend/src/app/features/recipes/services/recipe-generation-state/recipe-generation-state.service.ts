@@ -16,12 +16,14 @@ export class RecipeGenerationStateService {
 
   private readonly statusState = signal<GenerationStatus>('idle');
   private readonly recipesState = signal<readonly Recipe[]>([]);
+  private readonly noticesState = signal<readonly string[]>([]);
   private readonly errorState = signal<GenerationError | null>(null);
   private readonly cravingState = signal('');
   private readonly lastRequestHadCravingState = signal(false);
 
   readonly status = this.statusState.asReadonly();
   readonly recipes = this.recipesState.asReadonly();
+  readonly notices = this.noticesState.asReadonly();
   readonly error = this.errorState.asReadonly();
   readonly isLoading = computed(() => this.statusState() === 'loading');
   readonly craving = this.cravingState.asReadonly();
@@ -54,8 +56,9 @@ export class RecipeGenerationStateService {
       .generate(craving === '' ? undefined : craving)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (recipes) => {
+        next: ({ recipes, notices }) => {
           this.recipesState.set(recipes);
+          this.noticesState.set(notices);
           this.statusState.set('success');
         },
         error: (error: GenerationError) => {
