@@ -49,11 +49,12 @@ class PantryReadsFromStorageTest {
 
     @Test
     void rowAddedDirectlyInStorageIsReturnedAsIs() {
-        repository.save(new PantryIngredient(PROBE_NAME, new BigDecimal("42.5"), Unit.ML));
+        PantryIngredient saved = repository.save(new PantryIngredient(PROBE_NAME, new BigDecimal("42.5"), Unit.ML));
 
         String body = readPantryBody();
 
-        assertThat(body).contains("{\"name\":\"" + PROBE_NAME + "\",\"quantity\":42.5,\"unit\":\"ml\"}");
+        assertThat(body).contains("{\"id\":\"" + saved.getId() + "\",\"name\":\"" + PROBE_NAME
+                + "\",\"quantity\":42.5,\"unit\":\"ml\"}");
         assertThat(JsonPath.<java.util.List<String>>read(body, "$.ingredients[*].name")).contains("Pâtes");
     }
 

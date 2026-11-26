@@ -2,13 +2,13 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../../../core/config/api-base-url';
-import { ApiErrorCode, GenerationError, Recipe } from '../../../../core/contract/recipe.models';
+import { GenerationError, Recipe, RecipeApiErrorCode } from '../../../../core/contract/recipe.models';
 
 export const GENERATE_RECIPES_PATH = '/api/recipes/generate';
 // The backend makes up to 3 attempts of 60 s each: the client must wait longer than 180 s.
 export const GENERATE_TIMEOUT_MS = 200000;
 
-const API_ERROR_CODES: readonly ApiErrorCode[] = [
+const API_ERROR_CODES: readonly RecipeApiErrorCode[] = [
   'GENERATION_IMPOSSIBLE',
   'MODEL_RESPONSE_INVALID',
   'SERVICE_UNAVAILABLE',

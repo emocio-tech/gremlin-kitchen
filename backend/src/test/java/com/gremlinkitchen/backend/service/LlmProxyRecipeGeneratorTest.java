@@ -51,7 +51,7 @@ class LlmProxyRecipeGeneratorTest {
     }
 
     private PantryResponse samplePantry() {
-        return new PantryResponse(List.of(new IngredientResponse("tomate", BigDecimal.TEN, Unit.UNIT)));
+        return new PantryResponse(List.of(new IngredientResponse("id", "tomate", BigDecimal.TEN, Unit.UNIT)));
     }
 
     @Test

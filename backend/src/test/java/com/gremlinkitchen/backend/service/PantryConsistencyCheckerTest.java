@@ -22,7 +22,7 @@ class PantryConsistencyCheckerTest {
     @Test
     void rejectsRecipeWithIngredientMissingFromPantry() {
         RawRecipe recipe = recipeWith(new RecipeIngredient("farine", new BigDecimal("200"), "g"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("sucre", new BigDecimal("500"), Unit.G));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "sucre", new BigDecimal("500"), Unit.G));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 
@@ -33,7 +33,7 @@ class PantryConsistencyCheckerTest {
     @Test
     void rejectsRecipeWhenPantryQuantityIsInsufficient() {
         RawRecipe recipe = recipeWith(new RecipeIngredient("farine", new BigDecimal("500"), "g"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("farine", new BigDecimal("200"), Unit.G));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "farine", new BigDecimal("200"), Unit.G));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 
@@ -44,7 +44,7 @@ class PantryConsistencyCheckerTest {
     @Test
     void rejectsRecipeWhenUnitHasNoKnownConversion() {
         RawRecipe recipe = recipeWith(new RecipeIngredient("huile d'olive", new BigDecimal("2"), "tbsp"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("huile d'olive", new BigDecimal("500"), Unit.ML));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "huile d'olive", new BigDecimal("500"), Unit.ML));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 
@@ -55,7 +55,7 @@ class PantryConsistencyCheckerTest {
     @Test
     void acceptsRecipeWhenQuantityIsSufficientAfterUnitConversion() {
         RawRecipe recipe = recipeWith(new RecipeIngredient("farine", new BigDecimal("500"), "g"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("farine", new BigDecimal("1"), Unit.KG));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "farine", new BigDecimal("1"), Unit.KG));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 
@@ -66,7 +66,7 @@ class PantryConsistencyCheckerTest {
     @Test
     void matchesIngredientNamesIgnoringAccentsAndPlural() {
         RawRecipe recipe = recipeWith(new RecipeIngredient("œufs", new BigDecimal("2"), "unit"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("Œuf", new BigDecimal("6"), Unit.UNIT));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "Œuf", new BigDecimal("6"), Unit.UNIT));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 
@@ -78,7 +78,7 @@ class PantryConsistencyCheckerTest {
         RawRecipe recipe = recipeWith(
                 new RecipeIngredient("farine", new BigDecimal("100"), "g"),
                 new RecipeIngredient("sel", new BigDecimal("1"), "g"));
-        PantryResponse pantry = pantryWith(new IngredientResponse("farine", new BigDecimal("200"), Unit.G));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "farine", new BigDecimal("200"), Unit.G));
 
         RecipeValidationResult result = checker.check(recipe, pantry);
 

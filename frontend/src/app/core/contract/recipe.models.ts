@@ -19,9 +19,19 @@ export interface GenerateRecipesResponse {
   readonly recipes: readonly Recipe[];
 }
 
-export type ApiErrorCode = 'GENERATION_IMPOSSIBLE' | 'MODEL_RESPONSE_INVALID' | 'SERVICE_UNAVAILABLE';
+/** Codes returned by the recipe generation endpoint. */
+export type RecipeApiErrorCode =
+  | 'GENERATION_IMPOSSIBLE'
+  | 'MODEL_RESPONSE_INVALID'
+  | 'SERVICE_UNAVAILABLE';
+
+export type ApiErrorCode =
+  | RecipeApiErrorCode
+  | 'INVALID_REQUEST'
+  | 'INGREDIENT_NOT_FOUND'
+  | 'INGREDIENT_ALREADY_EXISTS';
 
 /** `UNKNOWN` = non-conforming response or unexpected failure (generic message). */
-export type GenerationError = ApiErrorCode | 'UNKNOWN';
+export type GenerationError = RecipeApiErrorCode | 'UNKNOWN';
 
 export type GenerationStatus = 'idle' | 'loading' | 'success' | 'error';

@@ -14,8 +14,11 @@ const API_ERROR_CODES: readonly ApiErrorCode[] = [
   'GENERATION_IMPOSSIBLE',
   'MODEL_RESPONSE_INVALID',
   'SERVICE_UNAVAILABLE',
+  'INVALID_REQUEST',
+  'INGREDIENT_NOT_FOUND',
+  'INGREDIENT_ALREADY_EXISTS',
 ];
-const CODED_ERROR_STATUSES: readonly number[] = [422, 502, 503];
+const CODED_ERROR_STATUSES: readonly number[] = [400, 404, 409, 422, 502, 503];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

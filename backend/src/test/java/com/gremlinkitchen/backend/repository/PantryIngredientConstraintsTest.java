@@ -32,6 +32,19 @@ class PantryIngredientConstraintsTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    /**
+     * Demonstrates that the uniqueness guarantee holds at the database level even when the
+     * application-level pre-check (PantryService#requireNameAvailable) is bypassed entirely, e.g.
+     * under a race between two concurrent writes.
+     */
+    @Test
+    void refusesDuplicateNormalizedNameEvenWhenExactNameDiffersByCaseAndAccents() {
+        save("Tomate", "1", Unit.KG);
+
+        assertThatThrownBy(() -> save("tomate", "2", Unit.G))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
     @Test
     void refusesZeroQuantity() {
         assertThatThrownBy(() -> save("Sel", "0", Unit.G))

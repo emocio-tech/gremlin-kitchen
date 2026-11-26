@@ -11,6 +11,9 @@ describe('toApiError', () => {
     [422, 'GENERATION_IMPOSSIBLE'],
     [502, 'MODEL_RESPONSE_INVALID'],
     [503, 'SERVICE_UNAVAILABLE'],
+    [400, 'INVALID_REQUEST'],
+    [404, 'INGREDIENT_NOT_FOUND'],
+    [409, 'INGREDIENT_ALREADY_EXISTS'],
   ])('classifies HTTP %i with a known code as CONTRACT', (status, code) => {
     expect(toApiError(httpError(status, { code, message: 'details' }))).toEqual({
       kind: 'CONTRACT',
