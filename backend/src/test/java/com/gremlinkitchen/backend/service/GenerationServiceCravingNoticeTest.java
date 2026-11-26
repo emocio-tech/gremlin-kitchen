@@ -128,4 +128,17 @@ class GenerationServiceCravingNoticeTest {
 
         assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
     }
+
+    @Test
+    void aGenerationImpossibleOutcomeNeverCarriesAnyNotice() {
+        givenReadyPantryAndKey();
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeUsingEggs(999)), List.of("poulet")));
+
+        GenerationOutcome outcome = newService().generate("un gâteau au poulet");
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Failure.class);
+        assertThat(((GenerationOutcome.Failure) outcome).error())
+                .isEqualTo(com.gremlinkitchen.backend.errors.GenerationError.GENERATION_IMPOSSIBLE);
+    }
 }

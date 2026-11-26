@@ -75,11 +75,11 @@ description: "Liste des tâches : Avis sur une envie partiellement irréalisable
 
 ### Tests (écrire d'abord, vérifier qu'ils échouent)
 
-- [ ] T020 [P] [US2] Dans `BT/service/GenerationServiceCravingNoticeTest.java` (même fichier que T010, à enchaîner après lui), ajouter un cas : toutes les recettes rejetées malgré un ingrédient d'envie signalé absent → `GenerationOutcome.Failure(GENERATION_IMPOSSIBLE)`, sans aucun avis calculé (research D5).
+- [X] T020 [P] [US2] Dans `BT/service/GenerationServiceCravingNoticeTest.java` (même fichier que T010, à enchaîner après lui), ajouter un cas : toutes les recettes rejetées malgré un ingrédient d'envie signalé absent → `GenerationOutcome.Failure(GENERATION_IMPOSSIBLE)`, sans aucun avis calculé (research D5).
 
 ### Implémentation
 
-- [ ] T021 [US2] Vérifier que l'ordre du code de `B/service/GenerationService.java` (T015) place bien le calcul des avis strictement après la vérification que `consistentRecipes` n'est pas vide ; ajuster si nécessaire pour faire passer T020 (aucune régression attendue, le calcul est déjà conditionné par construction).
+- [X] T021 [US2] Vérifier que l'ordre du code de `B/service/GenerationService.java` (T015) place bien le calcul des avis strictement après la vérification que `consistentRecipes` n'est pas vide ; ajuster si nécessaire pour faire passer T020 (aucune régression attendue, le calcul est déjà conditionné par construction).
 
 **Checkpoint** : les deux messages restent mutuellement exclusifs (spec.md SC-003).
 
