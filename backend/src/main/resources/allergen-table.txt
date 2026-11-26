@@ -1,0 +1,50 @@
+# Table de correspondances des allergènes (spec 009).
+# Format : voir specs/009-allergen-rejection/contracts/allergen-table-format.md
+#   [groupe]   début d'un groupe
+#   alias:     noms déclarables qui activent le groupe
+#   term:      mot ou suite de mots qui provoque le rejet d'un ingrédient
+#   exclude:   suite de mots qui annule un terme pour CE groupe seulement
+# Plusieurs valeurs par ligne, séparées par « | ». Accents, casse et pluriel sont ignorés au chargement.
+# Contenu initial à relire par les trois développeurs avant livraison.
+# NB : « châtaigne » (exclusion proposée dans le format) est omise : elle ne contient aucun terme du groupe, donc sans effet,
+# et le chargeur refuse ce type d'exclusion.
+
+[arachide]
+alias: arachide | cacahuète
+term: arachide | cacahuète | beurre de cacahuète | huile d'arachide
+
+[lactose]
+alias: lactose | lait | produits laitiers
+term: lait | crème | beurre | fromage | yaourt | yogourt | mascarpone | ricotta | mozzarella | parmesan | emmental | gruyère | chèvre | crème fraîche | petit-suisse | lactosérum
+exclude: beurre de cacahuète | beurre de cacao | beurre de karité | lait de coco | beurre de noix de coco | lait de noix de coco | lait d'amande | lait de soja | lait d'avoine | lait de riz | crème de coco
+
+[gluten]
+alias: gluten | blé
+term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut
+exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande
+
+[œuf]
+alias: œuf | oeuf | œufs
+term: œuf | jaune d'œuf | blanc d'œuf | mayonnaise | meringue
+
+[fruits à coque]
+alias: fruits à coque | noix
+term: noix | amande | noisette | pistache | cajou | noix de cajou | noix de pécan | pécan | macadamia | noix du brésil | pignon | praliné
+exclude: noix de coco | noix de muscade | beurre de noix de coco | lait de noix de coco
+
+[poisson]
+alias: poisson
+term: poisson | saumon | thon | cabillaud | morue | sardine | anchois | maquereau | truite | merlu | colin | lieu | bar | bars | dorade | sole | hareng
+exclude: fond de poisson végétal
+
+[crustacés]
+alias: crustacés | crustace
+term: crevette | gambas | crabe | homard | langoustine | écrevisse | langouste | tourteau
+
+[soja]
+alias: soja
+term: soja | tofu | tempeh | edamame | sauce soja | miso | lait de soja
+
+[sésame]
+alias: sésame
+term: sésame | tahini | tahin | huile de sésame
