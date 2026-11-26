@@ -1,0 +1,320 @@
+Œufs
+Lait
+Crème fraîche
+Crème liquide
+Beurre
+Beurre demi-sel
+Fromage râpé
+Gruyère
+Emmental
+Comté
+Parmesan
+Mozzarella
+Chèvre frais
+Fromage de chèvre
+Roquefort
+Camembert
+Brie
+Feta
+Ricotta
+Mascarpone
+Fromage blanc
+Yaourt nature
+Yaourt grec
+Lait de coco
+Lait d'amande
+Lait ribot
+Pomme de terre
+Patate douce
+Carotte
+Oignon
+Oignon rouge
+Oignon blanc
+Échalote
+Ail
+Poireau
+Courgette
+Aubergine
+Poivron rouge
+Poivron vert
+Poivron jaune
+Tomate
+Tomate cerise
+Tomates concassées
+Concentré de tomate
+Coulis de tomate
+Concombre
+Salade verte
+Laitue
+Mâche
+Roquette
+Épinards
+Chou blanc
+Chou rouge
+Chou-fleur
+Brocoli
+Chou de Bruxelles
+Chou kale
+Haricots verts
+Petits pois
+Maïs
+Champignons de Paris
+Champignons shiitake
+Cèpes
+Girolles
+Asperges
+Artichaut
+Betterave
+Céleri branche
+Céleri rave
+Fenouil
+Navet
+Radis
+Panais
+Potiron
+Courge butternut
+Citrouille
+Endive
+Avocat
+Pomme
+Poire
+Banane
+Orange
+Citron
+Citron vert
+Pamplemousse
+Mandarine
+Clémentine
+Fraise
+Framboise
+Myrtille
+Cerise
+Abricot
+Pêche
+Nectarine
+Prune
+Raisin
+Figue
+Kiwi
+Mangue
+Ananas
+Melon
+Pastèque
+Noix de coco
+Dattes
+Pruneaux
+Raisins secs
+Poulet
+Blanc de poulet
+Cuisse de poulet
+Dinde
+Canard
+Magret de canard
+Bœuf haché
+Steak de bœuf
+Rôti de bœuf
+Veau
+Escalope de veau
+Porc
+Filet mignon de porc
+Côte de porc
+Saucisse
+Chipolata
+Merguez
+Lardons
+Jambon blanc
+Jambon cru
+Bacon
+Chorizo
+Saucisson
+Agneau
+Gigot d'agneau
+Lapin
+Saumon
+Cabillaud
+Thon
+Thon en boîte
+Sardines
+Maquereau
+Truite
+Colin
+Merlu
+Dorade
+Bar
+Crevettes
+Moules
+Saint-Jacques
+Calamars
+Poulpe
+Crabe
+Anchois
+Surimi
+Riz
+Riz basmati
+Riz complet
+Riz rond
+Pâtes
+Spaghetti
+Tagliatelles
+Macaronis
+Penne
+Coquillettes
+Lasagnes
+Vermicelles
+Semoule
+Couscous
+Boulgour
+Quinoa
+Polenta
+Flocons d'avoine
+Pain
+Pain de mie
+Baguette
+Chapelure
+Farine de blé
+Farine de sarrasin
+Fécule de maïs
+Lentilles vertes
+Lentilles corail
+Pois chiches
+Haricots rouges
+Haricots blancs
+Fèves
+Pois cassés
+Tofu
+Tempeh
+Sucre
+Sucre roux
+Sucre glace
+Sucre vanillé
+Miel
+Sirop d'érable
+Levure chimique
+Levure de boulanger
+Bicarbonate de soude
+Gélatine
+Chocolat noir
+Chocolat au lait
+Cacao en poudre
+Pépites de chocolat
+Vanille
+Extrait de vanille
+Amandes
+Poudre d'amandes
+Noisettes
+Noix
+Noix de cajou
+Cacahuètes
+Pistaches
+Pignons de pin
+Graines de sésame
+Graines de tournesol
+Graines de courge
+Graines de lin
+Huile d'olive
+Huile de tournesol
+Huile de colza
+Huile de sésame
+Vinaigre balsamique
+Vinaigre de vin
+Vinaigre de cidre
+Moutarde
+Mayonnaise
+Ketchup
+Sauce soja
+Sauce worcestershire
+Tabasco
+Cornichons
+Câpres
+Olives noires
+Olives vertes
+Sel
+Poivre
+Fleur de sel
+Paprika
+Paprika fumé
+Cumin
+Curcuma
+Curry
+Cannelle
+Muscade
+Gingembre
+Piment d'Espelette
+Piment de Cayenne
+Coriandre moulue
+Safran
+Clou de girofle
+Anis étoilé
+Cardamome
+Herbes de Provence
+Persil
+Ciboulette
+Basilic
+Coriandre
+Menthe
+Thym
+Romarin
+Laurier
+Origan
+Estragon
+Sauge
+Aneth
+Bouillon de légumes
+Bouillon de volaille
+Bouillon de bœuf
+Fond de veau
+Vin blanc
+Vin rouge
+Bière
+Cidre
+Rhum
+Cognac
+Eau de fleur d'oranger
+Pâte brisée
+Pâte feuilletée
+Pâte sablée
+Pâte à pizza
+Galettes de blé noir
+Tortillas
+Nouilles de riz
+Nouilles chinoises
+Pâte de curry
+Harissa
+Tahini
+Houmous
+Pesto
+Crème de coco
+Confiture de fraises
+Pâte à tartiner
+Purée de tomates
+Pois mange-tout
+Cresson
+Oseille
+Rhubarbe
+Pomme granny-smith
+Mélasse
+Crème de marrons
+Noix de pécan
+Cacao amer
+Pain de campagne
+Pain pita
+Gnocchis
+Choucroute
+Haricots de Soissons
+Flageolets
+Lentilles beluga
+Orge perlé
+Épeautre
+Millet
+Sarrasin
+Maïzena
+Agar-agar
+Kéfir
+Petit-suisse
+Reblochon
+Maroilles
+Cantal
+Mimolette
+Raclette
+Munster
+Vache qui rit

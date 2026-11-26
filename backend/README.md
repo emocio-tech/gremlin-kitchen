@@ -41,3 +41,25 @@ Changer de modèle (ex. `nova-pro`, `nova-lite`) ne demande qu'une modification 
 actuellement exposés. Aucune modification de code n'est nécessaire (principe II de la
 constitution : l'appel au modèle passe toujours par l'interface `RecipeGenerator`) ; seul un
 changement de fournisseur demanderait une nouvelle implémentation de cette interface.
+
+## Garde-manger modifiable et suggestions (feature 007)
+
+Le garde-manger se modifie via l'API : `POST /api/pantry/ingredients` (ajout),
+`PUT /api/pantry/ingredients/{id}` (modification), `DELETE /api/pantry/ingredients/{id}`
+(suppression) et `GET /api/pantry/ingredients/suggestions?query=...` (autocomplétion du nom).
+Le détail des requêtes, réponses et erreurs est dans `contract/README.md` et
+`contract/openapi.yaml` (source de vérité, non dupliquée ici). La collection Bruno du dossier
+`bruno/` contient une requête pour chacun de ces endpoints.
+
+### Remise à zéro au démarrage
+
+Le garde-manger est **remis au jeu de départ à chaque démarrage du backend** : `data.sql` commence
+par un `DELETE` avant de réinsérer les ingrédients initiaux. Les ajouts, modifications et
+suppressions faits via l'API sont donc perdus au redémarrage (comportement supposé, FR-018 de la
+spec). Le profil d'allergènes (spec 009) n'est pas concerné par cette remise à zéro.
+
+### Liste de suggestions
+
+Les suggestions viennent d'un fichier curé, maintenu par l'équipe :
+`backend/src/main/resources/ingredient-suggestions.txt`, **un nom par ligne**, entre 150 et 500
+noms. Pour ajouter ou retirer une suggestion, éditer ce fichier puis redémarrer le backend.

@@ -13,9 +13,11 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+/** Writes go through {@code /api/pantry/ingredients}; the exact path {@code /api/pantry} only serves GET. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.datasource.url=jdbc:h2:mem:pantry-root-methods-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureTestRestTemplate
-class PantryReadOnlyTest {
+class PantryRootMethodsTest {
 
     enum WriteMethod {
         POST, PUT, PATCH, DELETE
@@ -29,7 +31,7 @@ class PantryReadOnlyTest {
 
     @ParameterizedTest
     @EnumSource(WriteMethod.class)
-    void writeMethodsOnPantryAreNotAllowed(WriteMethod method) {
+    void writeMethodsOnPantryRootAreNotAllowed(WriteMethod method) {
         ResponseEntity<String> response = restTemplate.exchange(
                 "http://localhost:" + port + "/api/pantry",
                 HttpMethod.valueOf(method.name()),

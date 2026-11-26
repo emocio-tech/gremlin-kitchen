@@ -22,7 +22,8 @@ public class PantryIngredient {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    /** The contract caps names at 100 code points, i.e. up to 200 UTF-16 units; 400 leaves a margin. */
+    @Column(nullable = false, unique = true, length = 400)
     private String name;
 
     @Column(nullable = false, precision = 10, scale = 3)
