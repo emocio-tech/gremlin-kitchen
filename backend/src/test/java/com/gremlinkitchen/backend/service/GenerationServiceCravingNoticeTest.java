@@ -189,4 +189,35 @@ class GenerationServiceCravingNoticeTest {
         assertThat(((GenerationOutcome.Failure) outcome).error())
                 .isEqualTo(com.gremlinkitchen.backend.errors.GenerationError.GENERATION_IMPOSSIBLE);
     }
+
+    @Test
+    void aToleratedBaseIngredientReportedAbsentNeverBecomesANotice() {
+        givenReadyPantryAndKey();
+        givenGeneratorReports(List.of("sel", "Eau"));
+
+        GenerationOutcome outcome = newService().generate("une omelette salée");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
+    }
+
+    @Test
+    void blankReportedNamesAreDropped() {
+        givenReadyPantryAndKey();
+        givenGeneratorReports(List.of("", "   ", "	"));
+
+        GenerationOutcome outcome = newService().generate("un gâteau");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).isEmpty();
+    }
+
+    @Test
+    void theNoticeUsesTheStrippedName() {
+        givenReadyPantryAndKey();
+        givenGeneratorReports(List.of("  poulet  "));
+
+        GenerationOutcome outcome = newService().generate("un gâteau au poulet");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).containsExactly(
+                "L'ingrédient « poulet » mentionné dans votre envie n'est pas disponible dans votre garde-manger.");
+    }
 }

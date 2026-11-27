@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import tools.jackson.core.JacksonException;
 
@@ -131,7 +132,12 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
         return false;
     }
 
-    /** Intermediate record for Spring AI structured output deserialization (sealed interfaces are unsupported). */
-    record GeneratedRecipes(List<RawRecipe> recipes, List<String> unavailableCravingIngredients) {
+    /**
+     * Intermediate record for Spring AI structured output deserialization (sealed interfaces are unsupported).
+     * The model sometimes answers a single name as a bare string instead of an array: accepted for that field only.
+     */
+    record GeneratedRecipes(
+            List<RawRecipe> recipes,
+            @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) List<String> unavailableCravingIngredients) {
     }
 }

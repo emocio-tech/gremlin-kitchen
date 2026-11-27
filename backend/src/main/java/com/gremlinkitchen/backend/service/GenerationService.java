@@ -177,23 +177,23 @@ public class GenerationService {
 
     /**
      * Turns names the model reported as absent from the craving into user-facing notices, in this
-     * exact order: drop oversized names, deduplicate case/accent/plural variants of the same
-     * ingredient, re-verify each remaining name against the real pantry (the model's claim is never
-     * trusted), format the message, then apply the contract's safety truncation.
+     * exact order: strip surrounding whitespace, drop blank names, drop oversized names, deduplicate
+     * case/accent/plural variants of the same ingredient, drop tolerated base ingredients (salt,
+     * water...) and names really present in the pantry (the model's claim is never trusted), format
+     * the message with the stripped name, then apply the contract's safety truncation.
      */
     private List<String> missingCravingIngredientNotices(List<String> reportedNames, PantryResponse pantry) {
         Set<String> seenKeys = new LinkedHashSet<>();
         return reportedNames.stream()
+                .map(String::strip)
+                .filter(name -> !name.isEmpty())
                 .filter(name -> name.codePointCount(0, name.length()) <= MAX_NOTICE_NAME_LENGTH)
-                .filter(name -> seenKeys.add(deduplicationKey(name)))
+                .filter(name -> seenKeys.add(IngredientNameNormalizer.matchKey(name)))
+                .filter(name -> !consistencyChecker.isToleratedBaseIngredient(name))
                 .filter(name -> !consistencyChecker.isAvailable(name, pantry))
                 .map(NOTICE_TEMPLATE::formatted)
                 .limit(MAX_NOTICES)
                 .toList();
-    }
-
-    private static String deduplicationKey(String name) {
-        return IngredientNameNormalizer.matchKey(name);
     }
 
     private GenerationOutcome mapProviderFailure(RawGenerationResult.Failure failure) {

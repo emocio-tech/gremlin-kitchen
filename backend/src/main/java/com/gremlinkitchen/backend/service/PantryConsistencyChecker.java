@@ -42,7 +42,7 @@ public class PantryConsistencyChecker {
     }
 
     /** Whether {@code name} is actually present in the pantry, using the same name matching as recipe ingredients. */
-    public boolean isAvailable(String name, PantryResponse pantry) {
+    boolean isAvailable(String name, PantryResponse pantry) {
         return findInPantry(name, pantry).isPresent();
     }
 
@@ -117,7 +117,8 @@ public class PantryConsistencyChecker {
                 .findFirst();
     }
 
-    private boolean isToleratedBaseIngredient(String ingredientName) {
+    /** Whether {@code ingredientName} is one of the configured base ingredients assumed always at hand (salt, water...). */
+    boolean isToleratedBaseIngredient(String ingredientName) {
         String normalizedName = normalize(ingredientName);
         return properties.toleratedBaseIngredients().stream()
                 .map(this::normalize)
