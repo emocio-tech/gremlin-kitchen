@@ -21,6 +21,14 @@ Le squelette technique (backend Spring Boot + frontend Angular) est en place : v
 - Tests (suite complète) : `ng test --watch=false`
 - Test seul : `ng test --watch=false --include=chemin/vers/le.spec.ts` (ex. `ng test --watch=false --include=src/app/features/home/pages/home/home.component.spec.ts`). **Attention** : `npx vitest run <chemin>` ne fonctionne pas directement avec le builder `@angular/build:unit-test` d'Angular 22 (erreur `describe is not defined`, car Vitest doit être invoqué via le builder CLI qui injecte sa config et les globals de test) — toujours passer par `ng test --include=...`.
 
+### Serveur MCP (`mcp-server/`, spec 013)
+
+Module Maven **séparé** de `backend/` (serveur MCP stdio exposant garde-manger et allergènes à un agent, en appelant l'API du back). Aucune classe ne doit être ajoutée dans `backend/` pour lui. Le journal va dans un fichier (`mcp-server.log`), jamais sur stdout.
+
+- Build : `./mvnw clean package` (depuis `mcp-server/`) → `target/mcp-server-0.0.1-SNAPSHOT.jar`
+- Tests : `./mvnw test` (depuis `mcp-server/`)
+- Déclaration dans un agent : voir `mcp-server/README.md`
+
 Aucune commande de lint n'est encore outillée (pas de `ng lint`/ESLint ni Checkstyle configurés à ce stade).
 
 ## Projet

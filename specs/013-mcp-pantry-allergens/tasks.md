@@ -22,10 +22,10 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 **Purpose**: création du module `mcp-server/`
 
-- [ ] T001 Créer le module Maven `mcp-server/` (pom.xml Java 25, parent Spring Boot 4.1.3, import du BOM `spring-ai-bom` 2.0.3 comme dans `backend/pom.xml`, starter serveur MCP Spring AI : confirmer le nom exact de l'artefact, `spring-boot-starter-test`) et copier le wrapper Maven (`mvnw`, `mvnw.cmd`, `.mvn/`) depuis `backend/`
-- [ ] T002 Créer la classe de démarrage `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/McpServerApplication.java`
-- [ ] T003 [P] Configurer `mcp-server/src/main/resources/application.properties` : transport stdio, bannière désactivée, journaux sur stderr uniquement (rien sur stdout hors protocole), propriété de l'URL du back (défaut `http://localhost:8080`, voir contracts/mcp-tools.md « Configuration »)
-- [ ] T004 [P] Ajouter `mcp-server/target/` au `.gitignore` du dépôt si absent
+- [X] T001 Créer le module Maven `mcp-server/` (pom.xml Java 25, parent Spring Boot 4.1.3, import du BOM `spring-ai-bom` 2.0.3 comme dans `backend/pom.xml`, starter serveur MCP Spring AI : confirmer le nom exact de l'artefact, `spring-boot-starter-test`) et copier le wrapper Maven (`mvnw`, `mvnw.cmd`, `.mvn/`) depuis `backend/`
+- [X] T002 Créer la classe de démarrage `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/McpServerApplication.java`
+- [X] T003 [P] Configurer `mcp-server/src/main/resources/application.properties` : transport stdio, bannière désactivée, journaux sur stderr uniquement (rien sur stdout hors protocole), propriété de l'URL du back (défaut `http://localhost:8080`, voir contracts/mcp-tools.md « Configuration »)
+- [X] T004 [P] Ajouter `mcp-server/target/` au `.gitignore` du dépôt si absent
 
 ---
 
@@ -35,11 +35,11 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 **⚠️ CRITICAL**: aucune user story ne peut démarrer avant la fin de cette phase
 
-- [ ] T005 [P] Créer les DTO miroirs du contrat dans `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/dto/` (`PantryIngredient`, `Pantry`, `Profile`, `UnitValue`) en suivant `contract/openapi.yaml` 1.1.0 ; champs et contraintes selon data-model.md `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit`, `Profile.allergens`
-- [ ] T006 [P] Écrire les tests de `ApiErrorTranslator` dans `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/client/ApiErrorTranslatorTest.java` : 400 `INVALID_REQUEST`, 404 `INGREDIENT_NOT_FOUND`, 409 `INGREDIENT_ALREADY_EXISTS`, connexion refusée/délai dépassé, 5xx sans détail interne (table ToolError de data-model.md, FR-012)
-- [ ] T007 Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/client/ApiErrorTranslator.java` : `ApiError` et erreurs réseau → message français avec cause et correction possible (liste des unités valides pour 400) ; ne fait pas échouer T006
-- [ ] T008 [P] Écrire les tests de `GremlinKitchenApiClient` (back simulé via `MockRestServiceServer`) dans `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/client/GremlinKitchenApiClientTest.java` : `GET /api/pantry`, `POST /api/pantry/ingredients`, `PUT` et `DELETE /api/pantry/ingredients/{id}`, `GET` et `PUT /api/profile`, propagation des erreurs HTTP ; utiliser les formes JSON de `contract/examples/valid/`
-- [ ] T009 Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/client/GremlinKitchenApiClient.java` (RestClient configuré avec l'URL du back de T003)
+- [X] T005 [P] Créer les DTO miroirs du contrat dans `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/dto/` (`PantryIngredient`, `Pantry`, `Profile`, `UnitValue`) en suivant `contract/openapi.yaml` 1.1.0 ; champs et contraintes selon data-model.md `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity`, `PantryIngredient.unit`, `Profile.allergens`
+- [x] T006 [P] Écrire les tests de `ApiErrorTranslator` dans `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/client/ApiErrorTranslatorTest.java` : 400 `INVALID_REQUEST`, 404 `INGREDIENT_NOT_FOUND`, 409 `INGREDIENT_ALREADY_EXISTS`, connexion refusée/délai dépassé, 5xx sans détail interne (table ToolError de data-model.md, FR-012)
+- [x] T007 Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/client/ApiErrorTranslator.java` : `ApiError` et erreurs réseau → message français avec cause et correction possible (liste des unités valides pour 400) ; ne fait pas échouer T006
+- [x] T008 [P] Écrire les tests de `GremlinKitchenApiClient` (back simulé via `MockRestServiceServer`) dans `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/client/GremlinKitchenApiClientTest.java` : `GET /api/pantry`, `POST /api/pantry/ingredients`, `PUT` et `DELETE /api/pantry/ingredients/{id}`, `GET` et `PUT /api/profile`, propagation des erreurs HTTP ; utiliser les formes JSON de `contract/examples/valid/`
+- [x] T009 Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/client/GremlinKitchenApiClient.java` (RestClient configuré avec l'URL du back de T003)
 
 **Checkpoint**: client et traduction d'erreurs prêts
 
@@ -53,12 +53,12 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/tool/PantryToolsTest.java` : liste (vide et non vide), ajout nominal, ajout doublon (409), modification partielle (relit puis `PUT` complet, same `id`), modification d'un `id` inconnu (404), suppression nominale et inconnue (404), demande invalide (400, message avec unités valides)
+- [x] T010 [P] [US1] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/tool/PantryToolsTest.java` : liste (vide et non vide), ajout nominal, ajout doublon (409), modification partielle (relit puis `PUT` complet, same `id`), modification d'un `id` inconnu (404), suppression nominale et inconnue (404), demande invalide (400, message avec unités valides)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/tool/PantryTools.java` : outils `list_pantry_ingredients`, `add_pantry_ingredient`, `update_pantry_ingredient`, `delete_pantry_ingredient` (noms, descriptions françaises et paramètres décrits selon contracts/mcp-tools.md, y compris les unités valides, FR-013) ; erreurs renvoyées en erreur d'outil via `ApiErrorTranslator` ; contraintes de `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity` et `PantryIngredient.unit` laissées au back (aucune règle propre, FR-009) ; `update_pantry_ingredient` exige au moins un champ parmi name, quantity, unit
-- [ ] T012 [US1] Enregistrer les outils de `PantryTools` auprès du serveur MCP dans `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/McpServerApplication.java` (ou une classe de configuration du même package) et vérifier que les tests de T010 passent
+- [x] T011 [US1] Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/tool/PantryTools.java` : outils `list_pantry_ingredients`, `add_pantry_ingredient`, `update_pantry_ingredient`, `delete_pantry_ingredient` (noms, descriptions françaises et paramètres décrits selon contracts/mcp-tools.md, y compris les unités valides, FR-013) ; erreurs renvoyées en erreur d'outil via `ApiErrorTranslator` ; contraintes de `PantryIngredient.id`, `PantryIngredient.name`, `PantryIngredient.quantity` et `PantryIngredient.unit` laissées au back (aucune règle propre, FR-009) ; `update_pantry_ingredient` exige au moins un champ parmi name, quantity, unit
+- [x] T012 [US1] Enregistrer les outils de `PantryTools` auprès du serveur MCP dans `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/McpServerApplication.java` (ou une classe de configuration du même package) et vérifier que les tests de T010 passent
 
 **Checkpoint**: le garde-manger est pilotable par un agent, démontrable seul (MVP)
 
@@ -72,13 +72,13 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 ### Tests for User Story 2
 
-- [ ] T013 [P] [US2] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/tool/AllergenToolsTest.java` : liste vide ; ajout qui conserve les allergènes existants (`GET` puis `PUT` avec la liste + le nouvel élément) ; ajout d'un allergène déjà déclaré (à la casse, aux accents ou au pluriel près) sans erreur bloquante ni doublon ; retrait d'un allergène présent sans toucher aux autres ; retrait d'un allergène absent → message clair, aucun `PUT` ; nom vide ou blanc → refus, aucun `PUT` ; limite de 20 éléments dépassée → erreur lisible (voir data-model.md `Profile.allergens`)
+- [x] T013 [P] [US2] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/tool/AllergenToolsTest.java` : liste vide ; ajout qui conserve les allergènes existants (`GET` puis `PUT` avec la liste + le nouvel élément) ; ajout d'un allergène déjà déclaré (à la casse, aux accents ou au pluriel près) sans erreur bloquante ni doublon ; retrait d'un allergène présent sans toucher aux autres ; retrait d'un allergène absent → message clair, aucun `PUT` ; nom vide ou blanc → refus, aucun `PUT` ; limite de 20 éléments dépassée → erreur lisible (voir data-model.md `Profile.allergens`)
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Vérifier dans le code du back (`backend/src/main/java/com/gremlinkitchen/backend/`, spec 009) où vit l'algorithme de normalisation des allergènes (casse, accents, pluriel) et noter la conclusion dans `specs/013-mcp-pantry-allergens/research.md` (point ouvert de D4) ; ne rien modifier dans `backend/`
-- [ ] T015 [US2] Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/tool/AllergenTools.java` : outils `list_allergens`, `add_allergen`, `remove_allergen` (lecture puis remplacement de `Profile.allergens`, comparaison pour le retrait selon la conclusion de T014, descriptions françaises selon contracts/mcp-tools.md) ; la normalisation et les limites de `Profile.allergens` restent appliquées par le back, le module ne les redéfinit pas
-- [ ] T016 [US2] Enregistrer les outils de `AllergenTools` auprès du serveur MCP (même classe de configuration que T012) et vérifier que les tests de T013 passent
+- [x] T014 [US2] Vérifier dans le code du back (`backend/src/main/java/com/gremlinkitchen/backend/`, spec 009) où vit l'algorithme de normalisation des allergènes (casse, accents, pluriel) et noter la conclusion dans `specs/013-mcp-pantry-allergens/research.md` (point ouvert de D4) ; ne rien modifier dans `backend/`
+- [x] T015 [US2] Implémenter `mcp-server/src/main/java/com/gremlinkitchen/mcpserver/tool/AllergenTools.java` : outils `list_allergens`, `add_allergen`, `remove_allergen` (lecture puis remplacement de `Profile.allergens`, comparaison pour le retrait selon la conclusion de T014, descriptions françaises selon contracts/mcp-tools.md) ; la normalisation et les limites de `Profile.allergens` restent appliquées par le back, le module ne les redéfinit pas
+- [x] T016 [US2] Enregistrer les outils de `AllergenTools` auprès du serveur MCP (même classe de configuration que T012) et vérifier que les tests de T013 passent
 
 **Checkpoint**: garde-manger et allergènes pilotables, indépendamment
 
@@ -92,12 +92,12 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 ### Tests for User Story 3
 
-- [ ] T017 [P] [US3] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/McpProtocolIT.java` : démarrer le serveur contre un back simulé, vérifier que exactement 7 outils sont exposés avec description et paramètres décrits, qu'aucun outil lié aux recettes n'existe (FR-011) ni d'outil en masse (FR-014), et qu'un appel d'outil traverse le protocole
+- [X] T017 [P] [US3] Écrire `mcp-server/src/test/java/com/gremlinkitchen/mcpserver/McpProtocolIT.java` : démarrer le serveur contre un back simulé, vérifier que exactement 7 outils sont exposés avec description et paramètres décrits, qu'aucun outil lié aux recettes n'existe (FR-011) ni d'outil en masse (FR-014), et qu'un appel d'outil traverse le protocole
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] Rédiger `mcp-server/README.md` en français : prérequis, démarrage du back, build du jar, déclaration du serveur stdio dans un agent (exemple `.mcp.json` pour Claude Code et configuration Claude Desktop), liste des 7 outils, exemples de demandes, dépannage (back injoignable) (FR-016)
-- [ ] T019 [US3] Ajouter une section « Serveur MCP » dans `CLAUDE.md` (commandes build/test depuis `mcp-server/`) et un lien dans `README.md` à la racine
+- [x] T018 [US3] Rédiger `mcp-server/README.md` en français : prérequis, démarrage du back, build du jar, déclaration du serveur stdio dans un agent (exemple `.mcp.json` pour Claude Code et configuration Claude Desktop), liste des 7 outils, exemples de demandes, dépannage (back injoignable) (FR-016)
+- [x] T019 [US3] Ajouter une section « Serveur MCP » dans `CLAUDE.md` (commandes build/test depuis `mcp-server/`) et un lien dans `README.md` à la racine
 
 **Checkpoint**: les trois stories sont livrées
 
@@ -105,9 +105,9 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Exécuter `./mvnw clean package` et `./mvnw test` depuis `mcp-server/` ; tous les tests passent
+- [X] T020 Exécuter `./mvnw clean package` et `./mvnw test` depuis `mcp-server/` ; tous les tests passent
 - [ ] T021 Jouer les 11 scénarios de `specs/013-mcp-pantry-allergens/quickstart.md` avec un vrai agent et le back démarré ; consigner les écarts
-- [ ] T022 Vérifier la conformité : aucune classe ajoutée dans `backend/`, `contract/openapi.yaml` inchangé, aucun secret commité, identifiants en anglais, aucun détail technique interne dans les messages d'erreur
+- [X] T022 Vérifier la conformité : aucune classe ajoutée dans `backend/`, `contract/openapi.yaml` inchangé, aucun secret commité, identifiants en anglais, aucun détail technique interne dans les messages d'erreur
 - [ ] T023 Mesurer SC-001 (cycle complet en moins de 1 minute) et SC-003 (9 demandes sur 10 correctement routées) lors du jeu de scénarios de T021
 
 ---
