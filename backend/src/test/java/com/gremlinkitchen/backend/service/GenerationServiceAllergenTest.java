@@ -17,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.BDDMockito;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
@@ -131,14 +132,16 @@ class GenerationServiceAllergenTest {
     }
 
     @Test
-    void returnsGenerationImpossibleWithoutRetryWhenEveryRecipeIsRejected() {
+    void retriesUpToTheLimitThenReturnsGenerationImpossibleWhenEveryRecipeIsAlwaysRejected() {
+        // Spec 014 (US1): an all-rejected attempt now triggers the catch-up loop (corrective feedback)
+        // instead of failing immediately; GENERATION_IMPOSSIBLE is only returned once attempts are exhausted.
         givenPantry("riz", "crème");
         givenAllergens("lactose");
         given(recipeGenerator.generate(any(), any())).willReturn(candidates(recipe("Piège", "riz", "crème")));
 
         assertThat(service.generate(null)).isEqualTo(generationImpossible(
                 "Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « lactose » : crème."));
-        verify(recipeGenerator, times(1)).generate(any(), any());
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(any(), any());
     }
 
     @Test
@@ -261,14 +264,15 @@ class GenerationServiceAllergenTest {
     }
 
     @Test
-    void returnsGenerationImpossibleWhenEveryRecipeOfTheListIsTrapped() {
+    void retriesUpToTheLimitThenReturnsGenerationImpossibleWhenEveryRecipeOfTheListIsAlwaysTrapped() {
+        // Spec 014 (US1): same catch-up loop as above, with several trapped recipes in the same attempt.
         givenPantry("riz", "tomate");
         givenAllergens("lactose");
         given(recipeGenerator.generate(any(), any())).willReturn(candidates(
                 recipe("Piège 1", "riz", "crème"), recipe("Piège 2", "tomate", "beurre"), recipe("Piège 3", "riz", "lait")));
 
         assertThat(service.generate(null)).isEqualTo(generationImpossible());
-        verify(recipeGenerator, times(1)).generate(any(), any());
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(any(), any());
     }
 
     @Test
@@ -297,16 +301,25 @@ class GenerationServiceAllergenTest {
     }
 
     @Test
-    void aNewRequestAfterAnImpossibleGenerationStartsNormally() {
+    void aNewRequestAfterAnImpossibleGenerationStartsWithoutAnyAccumulatedForbiddenIngredient() {
+        // Spec 014 (US1): the first request exhausts every attempt on a recipe always trapped for
+        // allergen, cumulating a forbidden ingredient across its retries; the next, independent request
+        // must not inherit that corrective feedback.
         givenPantry("riz", "tomate");
         givenAllergens("lactose");
+        RawRecipe trapped = recipe("Piège", "riz", "crème");
         RawRecipe healthy = recipe("Riz", "riz");
-        given(recipeGenerator.generate(any(), any()))
-                .willReturn(candidates(recipe("Piège", "riz", "crème")))
-                .willReturn(candidates(healthy));
+        BDDMockito.BDDMyOngoingStubbing<RawGenerationResult> stubbing = given(recipeGenerator.generate(any(), any()));
+        for (int attempt = 0; attempt < properties.maxAttempts(); attempt++) {
+            stubbing = stubbing.willReturn(candidates(trapped));
+        }
+        stubbing.willReturn(candidates(healthy));
 
         assertThat(service.generate(null)).isEqualTo(generationImpossible());
         assertThat(recipesOf(service.generate(null))).containsExactly(healthy);
-        verify(recipeGenerator, times(2)).generate(any(), any());
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(properties.maxAttempts() + 1)).generate(any(), contextCaptor.capture());
+        assertThat(contextCaptor.getAllValues().get(properties.maxAttempts()).forbiddenIngredients()).isEmpty();
     }
 }

@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeIngredient;
 
@@ -80,5 +81,16 @@ final class AllergenGuard {
         return recipe.ingredients().stream()
                 .map(RecipeIngredient::name)
                 .anyMatch(name -> matcher.firstMatchingAllergen(name, declaredAllergens).isPresent());
+    }
+
+    /** Liste, dans l'ordre de la recette, les ingrédients qui correspondent à un allergène déclaré. */
+    List<ForbiddenIngredient> matchingIngredients(RawRecipe recipe, List<String> declaredAllergens) {
+        List<ForbiddenIngredient> forbiddenIngredients = new ArrayList<>();
+        for (RecipeIngredient ingredient : recipe.ingredients()) {
+            matcher.firstMatchingAllergen(ingredient.name(), declaredAllergens)
+                    .map(allergen -> new ForbiddenIngredient(ingredient.name(), allergen))
+                    .ifPresent(forbiddenIngredients::add);
+        }
+        return List.copyOf(forbiddenIngredients);
     }
 }

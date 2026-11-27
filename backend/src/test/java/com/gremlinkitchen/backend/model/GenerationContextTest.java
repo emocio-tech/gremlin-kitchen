@@ -69,4 +69,62 @@ class GenerationContextTest {
     void rejectsANullCraving() {
         assertThatThrownBy(() -> new GenerationContext(List.of(), null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void compatibilityConstructorHasNoForbiddenIngredients() {
+        assertThat(new GenerationContext(List.of("lactose"), Craving.none()).forbiddenIngredients()).isEmpty();
+    }
+
+    @Test
+    void keepsTheForbiddenIngredients() {
+        ForbiddenIngredient forbidden = new ForbiddenIngredient("beurre", "lactose");
+
+        GenerationContext context = new GenerationContext(List.of("lactose"), Craving.none(), List.of(forbidden));
+
+        assertThat(context.forbiddenIngredients()).containsExactly(forbidden);
+    }
+
+    @Test
+    void copiesTheForbiddenIngredientsListDefensively() {
+        List<ForbiddenIngredient> source = new ArrayList<>(List.of(new ForbiddenIngredient("beurre", "lactose")));
+        GenerationContext context = new GenerationContext(List.of("lactose"), Craving.none(), source);
+
+        source.add(new ForbiddenIngredient("farine", "gluten"));
+
+        assertThat(context.forbiddenIngredients()).hasSize(1);
+    }
+
+    @Test
+    void exposesAnImmutableForbiddenIngredientsList() {
+        GenerationContext context = new GenerationContext(
+                List.of("lactose"), Craving.none(), new ArrayList<>(List.of(new ForbiddenIngredient("beurre", "lactose"))));
+
+        assertThatThrownBy(() -> context.forbiddenIngredients().add(new ForbiddenIngredient("farine", "gluten")))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void withForbiddenIngredientsReturnsANewContextWithTheSameAllergensAndCravingButTheGivenForbiddenIngredients() {
+        GenerationContext original = new GenerationContext(
+                List.of("lactose"), Craving.of("un gâteau"), List.of(new ForbiddenIngredient("beurre", "lactose")));
+        List<ForbiddenIngredient> replacement = List.of(
+                new ForbiddenIngredient("beurre", "lactose"), new ForbiddenIngredient("farine", "gluten"));
+
+        GenerationContext updated = original.withForbiddenIngredients(replacement);
+
+        assertThat(updated.allergens()).containsExactly("lactose");
+        assertThat(updated.craving()).isEqualTo(Craving.of("un gâteau"));
+        assertThat(updated.forbiddenIngredients()).containsExactlyElementsOf(replacement);
+        // The original is unchanged (records are immutable).
+        assertThat(original.forbiddenIngredients()).containsExactly(new ForbiddenIngredient("beurre", "lactose"));
+    }
+
+    @Test
+    void forbiddenIngredientIsAStructurallyEqualRecord() {
+        ForbiddenIngredient forbidden = new ForbiddenIngredient("beurre", "lactose");
+
+        assertThat(forbidden).isEqualTo(new ForbiddenIngredient("beurre", "lactose"))
+                .hasSameHashCodeAs(new ForbiddenIngredient("beurre", "lactose"))
+                .isNotEqualTo(new ForbiddenIngredient("beurre", "gluten"));
+    }
 }
