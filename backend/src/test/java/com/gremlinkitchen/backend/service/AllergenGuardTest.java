@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeIngredient;
 import com.gremlinkitchen.backend.model.Unit;
@@ -109,6 +110,30 @@ class AllergenGuardTest {
     @Test
     void doesNotRejectAnyRecipeWithoutDeclaredAllergen() {
         assertThat(guard.rejectsRecipe(recipeWith("crème", "thon"), List.of())).isFalse();
+    }
+
+    @Test
+    void matchingIngredientsReturnsTheSingleIngredientMatchingADeclaredAllergen() {
+        assertThat(guard.matchingIngredients(recipeWith("riz", "crème fraîche"), List.of("lactose")))
+                .containsExactly(new ForbiddenIngredient("crème fraîche", "lactose"));
+    }
+
+    @Test
+    void matchingIngredientsAttachesEachIngredientToItsOwnAllergen() {
+        assertThat(guard.matchingIngredients(recipeWith("thon", "riz", "beurre"), List.of("lactose", "poisson")))
+                .containsExactly(
+                        new ForbiddenIngredient("thon", "poisson"),
+                        new ForbiddenIngredient("beurre", "lactose"));
+    }
+
+    @Test
+    void matchingIngredientsIsEmptyWhenNoIngredientMatches() {
+        assertThat(guard.matchingIngredients(recipeWith("riz", "lait de coco"), List.of("lactose", "poisson"))).isEmpty();
+    }
+
+    @Test
+    void matchingIngredientsIgnoresAnIngredientExcludedByTheTable() {
+        assertThat(guard.matchingIngredients(recipeWith("lait de coco"), List.of("lactose"))).isEmpty();
     }
 
     // ---- Avis de génération (US5, research.md R9) ----
