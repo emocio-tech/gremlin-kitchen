@@ -34,7 +34,7 @@ class AllergenMatcherTest {
 
             [poisson]
             alias: poisson
-            term: bar | thon | sauce de poisson
+            term: bar | thon | fumet de homard
             """;
 
     private final AllergenMatcher matcher = new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)));
@@ -56,8 +56,8 @@ class AllergenMatcherTest {
 
     @Test
     void matchesAMultiWordTermOnlyAsAContiguousSequence() {
-        assertThat(match("sauce de poisson", "poisson")).contains("poisson");
-        assertThat(match("sauce au poisson", "poisson")).isEmpty();
+        assertThat(match("fumet de homard", "poisson")).contains("poisson");
+        assertThat(match("fumet au homard", "poisson")).isEmpty();
     }
 
     @Test
@@ -89,6 +89,20 @@ class AllergenMatcherTest {
         assertThat(match("beurre", "lait")).contains("lait");
         assertThat(match("beurre", "produits laitiers")).contains("produits laitiers");
         assertThat(match("beurre", "Produits Laitiers")).contains("Produits Laitiers");
+    }
+
+    @Test
+    void anIngredientNamedLikeAnAliasOfTheDeclaredGroupIsRejected() {
+        assertThat(match("Lactose", "lactose")).contains("lactose");
+        assertThat(match("produits laitiers", "lactose")).contains("lactose");
+        assertThat(match("produit laitier", "produits laitiers")).contains("produits laitiers");
+        assertThat(match("lactose", "lait")).contains("lait");
+    }
+
+    @Test
+    void anAliasOfAnotherGroupIsNotATermOfTheDeclaredGroup() {
+        assertThat(match("lactose", "poisson")).isEmpty();
+        assertThat(match("poisson", "lactose")).isEmpty();
     }
 
     @Test
@@ -272,6 +286,11 @@ class AllergenMatcherTest {
                                 "baguette", "brioche", "biscuit", "bière"),
                         derivatives("lactose", "cheddar", "comté", "camembert", "brie", "feta", "roquefort", "ghee",
                                 "chantilly", "crème glacée"),
+                        derivatives("arachide", "cacahouète"),
+                        derivatives("gluten", "avoine", "pizza", "croissant", "tortilla", "gnocchi", "biscotte"),
+                        derivatives("lactose", "gouda", "mimolette", "reblochon", "kéfir", "skyr", "babeurre",
+                                "caséine", "burrata"),
+                        derivatives("fruits à coque", "pralin"),
                         derivatives("soja", "tamari"),
                         derivatives("poisson", "surimi", "espadon", "turbot", "lotte", "raie"))
                 .flatMap(stream -> stream);
@@ -280,6 +299,14 @@ class AllergenMatcherTest {
     private static Stream<org.junit.jupiter.params.provider.Arguments> derivatives(String allergen,
             String... ingredients) {
         return Arrays.stream(ingredients).map(ingredient -> org.junit.jupiter.params.provider.Arguments.of(ingredient, allergen));
+    }
+
+    @ParameterizedTest(name = "{0} for {0}")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"gluten", "lactose", "produits laitiers", "crustacés",
+            "fruits à coque", "arachide", "œuf", "poisson", "soja", "sésame"})
+    void anIngredientNamedLikeTheDeclaredRealGroupIsRejected(String name) {
+        assertThat(matchReal(name, name)).contains(name);
+        assertThat(matchReal(name.toUpperCase(Locale.ROOT), name)).contains(name);
     }
 
     @Test

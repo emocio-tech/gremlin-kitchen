@@ -11,7 +11,7 @@ import com.gremlinkitchen.backend.model.AllergenGroup;
  * Détermine si un ingrédient contient un allergène déclaré. La correspondance se fait par suite
  * contiguë de jetons normalisés (jamais par sous-chaîne : « laitue » ne correspond pas à « lait »).
  * Une exclusion du groupe qui couvre l'occurrence du terme l'annule, pour ce groupe seulement.
- * Un allergène absent de la table devient son propre unique terme, sans exclusion.
+ * Les alias du groupe comptent comme des termes implicites. Un allergène absent de la table devient son propre unique terme, sans exclusion.
  */
 final class AllergenMatcher {
 
@@ -57,8 +57,15 @@ final class AllergenMatcher {
 
     private Rules rulesFor(List<String> allergenTokens) {
         return findGroup(allergenTokens)
-                .map(group -> new Rules(group.terms(), group.exclusions()))
+                .map(group -> new Rules(termsWithAliases(group), group.exclusions()))
                 .orElseGet(() -> new Rules(List.of(allergenTokens), List.of()));
+    }
+
+    /** Chaque alias du groupe est aussi un terme implicite (« gluten » comme ingrédient), soumis aux exclusions. */
+    private static List<List<String>> termsWithAliases(AllergenGroup group) {
+        List<List<String>> terms = new ArrayList<>(group.terms());
+        terms.addAll(group.declarationAliases());
+        return Collections.unmodifiableList(terms);
     }
 
     private Optional<AllergenGroup> findGroup(List<String> allergenTokens) {

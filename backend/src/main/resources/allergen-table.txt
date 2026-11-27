@@ -11,16 +11,16 @@
 
 [arachide]
 alias: arachide | cacahuète
-term: arachide | cacahuète | beurre de cacahuète | huile d'arachide
+term: arachide | cacahuète | cacahouète | beurre de cacahuète | huile d'arachide
 
 [lactose]
 alias: lactose | lait | produits laitiers
-term: lait | crème | beurre | fromage | yaourt | yogourt | mascarpone | ricotta | mozzarella | parmesan | emmental | gruyère | chèvre | crème fraîche | petit-suisse | lactosérum | cheddar | comté | camembert | brie | feta | roquefort | ghee | chantilly | crème glacée
+term: lait | crème | beurre | fromage | yaourt | yogourt | mascarpone | ricotta | mozzarella | parmesan | emmental | gruyère | chèvre | crème fraîche | petit-suisse | lactosérum | cheddar | comté | camembert | brie | feta | roquefort | ghee | chantilly | crème glacée | gouda | mimolette | reblochon | kéfir | skyr | babeurre | caséine | burrata
 exclude: beurre de cacahuète | beurre de cacao | beurre de karité | lait de coco | beurre de noix de coco | lait de noix de coco | lait d'amande | lait de soja | lait d'avoine | lait de riz | crème de coco
 
 [gluten]
 alias: gluten | blé | blés
-term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière
+term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière | avoine | pizza | croissant | tortilla | gnocchi | biscotte
 exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande
 
 [œuf]
@@ -29,7 +29,7 @@ term: œuf | jaune d'œuf | blanc d'œuf | mayonnaise | meringue
 
 [fruits à coque]
 alias: fruits à coque | noix
-term: noix | amande | noisette | pistache | cajou | noix de cajou | noix de pécan | pécan | macadamia | noix du brésil | pignon | praliné
+term: noix | amande | noisette | pistache | cajou | noix de cajou | noix de pécan | pécan | macadamia | noix du brésil | pignon | praliné | pralin
 exclude: noix de coco | noix de muscade | beurre de noix de coco | lait de noix de coco
 
 [poisson]
