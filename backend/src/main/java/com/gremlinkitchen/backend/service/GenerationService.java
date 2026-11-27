@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
@@ -118,11 +119,16 @@ public class GenerationService {
         return attemptGeneration(filteredPantry, new GenerationContext(allergens, craving), notices);
     }
 
-    private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext context, List<String> notices) {
+    private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext initialContext, List<String> notices) {
+        Set<ForbiddenIngredient> cumulativeForbiddenIngredients = new LinkedHashSet<>(initialContext.forbiddenIngredients());
+        GenerationContext context = initialContext;
+
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            RawGenerationResult result = recipeGenerator.generate(pantry, context);
+            GenerationContext currentContext = context;
+            RawGenerationResult result = recipeGenerator.generate(pantry, currentContext);
 
             if (result instanceof RawGenerationResult.Failure failure) {
+                logAttemptsUsed(attempt);
                 return mapProviderFailure(failure);
             }
 
@@ -136,21 +142,55 @@ public class GenerationService {
                 continue;
             }
 
-            return acceptConsistentRecipes(structuralResults, pantry, context, notices, success.unavailableCravingIngredients());
+            List<RawRecipe> structurallyValidRecipes = structuralResults.stream()
+                    .filter(RecipeValidationResult::isAccepted)
+                    .map(RecipeValidationResult::recipe)
+                    .toList();
+
+            if (currentContext.allergens().isEmpty()) {
+                logAttemptsUsed(attempt);
+                return acceptConsistentRecipes(
+                        structurallyValidRecipes, pantry, currentContext, notices, success.unavailableCravingIngredients());
+            }
+
+            List<RawRecipe> safeRecipes = structurallyValidRecipes.stream()
+                    .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, currentContext.allergens()))
+                    .toList();
+
+            if (!safeRecipes.isEmpty()) {
+                // FR-016 (009): at least one safe recipe in this attempt is enough, never retry for the others.
+                logAttemptsUsed(attempt);
+                return acceptConsistentRecipes(
+                        safeRecipes, pantry, currentContext, notices, success.unavailableCravingIngredients());
+            }
+
+            for (RawRecipe rejectedRecipe : structurallyValidRecipes) {
+                cumulativeForbiddenIngredients.addAll(allergenGuard.matchingIngredients(rejectedRecipe, currentContext.allergens()));
+            }
+
+            if (attempt == properties.maxAttempts()) {
+                logAttemptsUsed(attempt);
+                LOGGER.warn("Every structurally valid recipe still rejected for a declared allergen after {} attempts",
+                        properties.maxAttempts());
+                return generationImpossible(notices);
+            }
+
+            LOGGER.warn("Every structurally valid recipe rejected for a declared allergen (attempt {}/{}, {} forbidden ingredient(s) cumulated)",
+                    attempt, properties.maxAttempts(), cumulativeForbiddenIngredients.size());
+            context = new GenerationContext(currentContext.allergens(), currentContext.craving(), List.copyOf(cumulativeForbiddenIngredients));
         }
 
+        logAttemptsUsed(properties.maxAttempts());
         LOGGER.warn("Model response still invalid after {} attempts", properties.maxAttempts());
         return new GenerationOutcome.Failure(
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage());
     }
 
+    /** Precondition: candidateRecipes are already allergen-safe (filtered by the caller). */
     private GenerationOutcome acceptConsistentRecipes(
-            List<RecipeValidationResult> structuralResults, PantryResponse pantry, GenerationContext context,
+            List<RawRecipe> candidateRecipes, PantryResponse pantry, GenerationContext context,
             List<String> notices, List<String> unavailableCravingIngredients) {
-        List<RawRecipe> consistentRecipes = structuralResults.stream()
-                .filter(RecipeValidationResult::isAccepted)
-                .map(RecipeValidationResult::recipe)
-                .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, context.allergens()))
+        List<RawRecipe> consistentRecipes = candidateRecipes.stream()
                 .map(recipe -> consistencyChecker.check(recipe, pantry))
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)
@@ -194,6 +234,11 @@ public class GenerationService {
                 .map(NOTICE_TEMPLATE::formatted)
                 .limit(MAX_NOTICES)
                 .toList();
+    }
+
+    /** FR-015: logs how many attempts a request used, with no personal data (count only). */
+    private void logAttemptsUsed(int attemptsUsed) {
+        LOGGER.info("Generation request used {} attempt(s)", attemptsUsed);
     }
 
     private GenerationOutcome mapProviderFailure(RawGenerationResult.Failure failure) {

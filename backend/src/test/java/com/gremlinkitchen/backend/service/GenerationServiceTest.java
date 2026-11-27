@@ -4,14 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -19,6 +23,8 @@ import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.dto.ProfileDto;
 import com.gremlinkitchen.backend.errors.GenerationError;
+import com.gremlinkitchen.backend.model.ForbiddenIngredient;
+import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
@@ -80,6 +86,24 @@ class GenerationServiceTest {
 
     private static RawRecipe structurallyInvalidRecipe() {
         return new RawRecipe(null, null, null, null, List.of(), List.of());
+    }
+
+    private static final String PEANUT_ALLERGEN = "arachide";
+    private static final String GLUTEN_ALLERGEN = "gluten";
+
+    private static RawRecipe recipeWithIngredients(String title, String... ingredientNames) {
+        List<RecipeIngredient> ingredients = Arrays.stream(ingredientNames)
+                .map(name -> new RecipeIngredient(name, BigDecimal.ONE, "unit"))
+                .toList();
+        return new RawRecipe(title, 2, 5, 5, ingredients, List.of("Étape."));
+    }
+
+    private static RawRecipe recipeWithForbiddenIngredient(String ingredientName) {
+        return recipeWithIngredients("Recette interdite", ingredientName);
+    }
+
+    private void declareAllergens(String... allergens) {
+        given(profileService.readProfile()).willReturn(new ProfileDto(List.of(allergens)));
     }
 
     @Test
@@ -231,5 +255,167 @@ class GenerationServiceTest {
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
         assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(recipe);
+    }
+
+    // --- Spec 014: allergen catch-up loop (US1) ---
+
+    @Test
+    void retriesWithForbiddenIngredientFeedbackWhenFirstAttemptIsFullyRejectedForAllergen() {
+        // AS1
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe rejected = recipeWithForbiddenIngredient("cacahuète");
+        RawRecipe safe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(rejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(safe)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+        assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(safe);
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(2)).generate(any(), contextCaptor.capture());
+        List<GenerationContext> capturedContexts = contextCaptor.getAllValues();
+        assertThat(capturedContexts.get(0).forbiddenIngredients()).isEmpty();
+        assertThat(capturedContexts.get(1).forbiddenIngredients())
+                .containsExactly(new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN));
+    }
+
+    @Test
+    void returnsGenerationImpossibleWhenEveryAttemptIsFullyRejectedForAllergen() {
+        // AS2
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeWithForbiddenIngredient("cacahuète"))));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(any(), any());
+    }
+
+    @Test
+    void returnsOnlySafeRecipeFromAMixedAllergenResponseWithoutRetrying() {
+        // AS3
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe rejected = recipeWithForbiddenIngredient("cacahuète");
+        RawRecipe safe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(safe, rejected)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+        assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(safe);
+        verify(recipeGenerator, times(1)).generate(any(), any());
+    }
+
+    @Test
+    void behavesIdenticallyToBeforeTheGuardrailsWhenNoAllergenIsDeclared() {
+        // AS4 / SC-004: no-surcharge regression test
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        RawRecipe consistent = validRecipeUsingEggs(2);
+        RawRecipe tooMuchEgg = validRecipeUsingEggs(50);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(consistent, tooMuchEgg)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+        assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(consistent);
+        verify(recipeGenerator, times(1)).generate(any(), any());
+    }
+
+    @Test
+    void callsGeneratorOnlyOnceWhenFirstAttemptIsFullySafeDespiteADeclaredAllergen() {
+        // AS5
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe safe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(safe)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+        assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(safe);
+        verify(recipeGenerator, times(1)).generate(any(), any());
+    }
+
+    @Test
+    void neverTrustsTheCorrectiveFeedbackAndReevaluatesTheRetryResponse() {
+        // AS6
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe firstRejected = recipeWithForbiddenIngredient("cacahuète");
+        RawRecipe secondRejected = recipeWithForbiddenIngredient("cacahuète");
+        RawRecipe secondSafe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(firstRejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(secondSafe, secondRejected)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+        assertThat(((GenerationOutcome.Success) outcome).recipes()).containsExactly(secondSafe);
+        verify(recipeGenerator, times(2)).generate(any(), any());
+    }
+
+    @Test
+    void cumulatesForbiddenIngredientsAcrossRetriesWithoutDuplicates() {
+        // Edge case: the same forbidden ingredient rejected twice in a row
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe firstRejected = recipeWithIngredients("Tarte 1", "cacahuète");
+        RawRecipe secondRejected = recipeWithIngredients("Tarte 2", "cacahuète", "huile d'arachide");
+        RawRecipe safe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(firstRejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(secondRejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(safe)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(3)).generate(any(), contextCaptor.capture());
+        assertThat(contextCaptor.getAllValues().get(2).forbiddenIngredients()).containsExactlyInAnyOrder(
+                new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN),
+                new ForbiddenIngredient("huile d'arachide", PEANUT_ALLERGEN));
+    }
+
+    @Test
+    void groupsForbiddenIngredientsByTheirOwnAllergenWhenMultipleAreDeclared() {
+        // Edge case: several declared allergens, each with its own forbidden ingredient
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN, GLUTEN_ALLERGEN);
+        RawRecipe rejected = recipeWithIngredients("Tarte mixte", "cacahuète", "farine");
+        RawRecipe safe = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(rejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(safe)));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(2)).generate(any(), contextCaptor.capture());
+        assertThat(contextCaptor.getAllValues().get(1).forbiddenIngredients()).containsExactlyInAnyOrder(
+                new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN),
+                new ForbiddenIngredient("farine", GLUTEN_ALLERGEN));
     }
 }
