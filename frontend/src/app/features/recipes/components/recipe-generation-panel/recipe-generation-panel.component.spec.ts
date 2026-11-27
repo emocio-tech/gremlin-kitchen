@@ -188,6 +188,32 @@ describe('RecipeGenerationPanelComponent', () => {
     expect(element.querySelectorAll('app-recipe-card').length).toBe(0);
   });
 
+  it('renders each notice as received, in order, alongside the recipes (T013)', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: [
+        "L'ingrédient « lait de coco » n'a pas été utilisé.",
+        "L'ingrédient « persil » n'a pas été utilisé.",
+      ],
+    });
+
+    const noticeTexts = Array.from(element.querySelectorAll('.notices li')).map((notice) =>
+      notice.textContent?.trim(),
+    );
+    expect(noticeTexts).toEqual([
+      "L'ingrédient « lait de coco » n'a pas été utilisé.",
+      "L'ingrédient « persil » n'a pas été utilisé.",
+    ]);
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
+  });
+
+  it('renders no notice when notices is empty (T013)', async () => {
+    const { element } = await render({ notices: [] });
+
+    expect(element.querySelectorAll('.notices li').length).toBe(0);
+  });
+
   const errors: GenerationError[] = [
     'GENERATION_IMPOSSIBLE',
     'MODEL_RESPONSE_INVALID',

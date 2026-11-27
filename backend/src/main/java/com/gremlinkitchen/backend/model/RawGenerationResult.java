@@ -12,9 +12,16 @@ import com.gremlinkitchen.backend.errors.ProviderErrorCause;
  */
 public sealed interface RawGenerationResult {
 
-    record Success(List<RawRecipe> recipes) implements RawGenerationResult {
+    record Success(List<RawRecipe> recipes, List<String> unavailableCravingIngredients) implements RawGenerationResult {
         public Success {
             recipes = recipes == null ? List.of() : recipes.stream().filter(Objects::nonNull).toList();
+            unavailableCravingIngredients = unavailableCravingIngredients == null
+                    ? List.of()
+                    : unavailableCravingIngredients.stream().filter(Objects::nonNull).toList();
+        }
+
+        public Success(List<RawRecipe> recipes) {
+            this(recipes, List.of());
         }
     }
 

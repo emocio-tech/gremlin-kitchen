@@ -1,0 +1,43 @@
+# Research : Avis sur une envie partiellement irréalisable
+
+Toutes les inconnues du plan sont résolues ci-dessous.
+
+## D1. Qui détecte l'ingrédient manquant : le modèle, vérifié côté serveur
+
+- **Décision** : le modèle est invité, dans sa réponse structurée déjà utilisée pour les recettes (`GeneratedRecipes`), à ajouter un champ interne facultatif listant les noms d'ingrédients qu'il a reconnus dans l'envie mais n'a pas pu utiliser faute de les trouver dans le garde-manger. Le serveur ne fait **jamais confiance** à cette liste telle quelle : chaque nom reçu est revérifié par rapprochement avec le contenu réel du garde-manger (même normalisation de nom que `PantryConsistencyChecker`/`IngredientNameNormalizer` : casse, accents, pluriel). Un nom que le serveur retrouve effectivement dans le garde-manger est écarté en silence (faux positif du modèle) ; seul un nom confirmé absent devient un avis.
+- **Rationale** : Constitution, principe III (« réponses LLM non fiables ») — exactement le même raisonnement que pour les recettes elles-mêmes (`PantryConsistencyChecker`) et pour le rejet d'allergène prévu par la spec 009. Faire porter la détection initiale par le modèle évite une analyse sémantique du texte libre de l'envie côté serveur (fragile, hors scope — la spec exclut explicitement tout « filtrage sémantique »), tout en gardant la décision finale (et donc la sécurité du message affiché) entièrement côté serveur.
+- **Alternatives considérées** : analyser l'envie côté serveur par une liste de mots-clés alimentaires (rejeté : nécessiterait un dictionnaire d'aliments entretenu à part, fragile en français avec ses variantes, hors scope de la spec) ; faire confiance telle quelle à la liste renvoyée par le modèle sans revérification (rejeté : viole le principe III, un modèle pourrait halluciner un nom ou être manipulé par une envie contenant une consigne déguisée).
+
+## D2. Portée de la vérification serveur : présence, pas quantité
+
+- **Décision** : la revérification serveur ne confirme que l'**absence totale** du nom dans le garde-manger (même rapprochement de nom que les recettes). Elle ne tente pas de juger une « quantité insuffisante » pour un ingrédient de l'envie seul, car l'envie ne porte aucune quantité demandée à comparer (contrairement à un ingrédient de recette, qui a une quantité explicite comparée au stock par `PantryConsistencyChecker`).
+- **Rationale** : une vérification de quantité exigerait de connaître une quantité cible pour l'ingrédient évoqué par l'envie, qui n'existe pas à ce niveau ; l'inventer serait arbitraire. Cette restriction n'affaiblit pas la valeur utilisateur (FR-001 de la spec) : le cas dominant observé (ingrédient totalement absent, par exemple « poulet » sans poulet au garde-manger) reste couvert à 100 %. Le cas « présent mais en quantité insuffisante » reste couvert indirectement : si aucune recette ne peut effectivement utiliser cet ingrédient en quantité suffisante, le modèle a de toute façon dû l'omettre de ses recettes, donc le signaler comme « non utilisé » plutôt que « non disponible » reste cohérent avec l'esprit de la spec, sans fausse promesse de précision.
+- **Alternatives considérées** : faire porter au modèle une quantité estimée nécessaire et la comparer au stock (rejeté : ajoute une donnée non fiable supplémentaire à vérifier, pour un bénéfice marginal) ; ne détecter que l'absence totale et renommer la spec en conséquence (retenu en pratique, documenté ici plutôt que par une réécriture de `spec.md`, conformément à la marge laissée par la clarification d'assomption « notion identique au contrôle de cohérence existant » — cette note **réduit** cette notion à l'absence stricte).
+
+## D3. Réutilisation du champ de contrat `notices` existant (aucun changement de contrat)
+
+- **Décision** : `GenerateRecipesResponse.notices` (`array of string`, `maxItems: 5`, chaque élément `maxLength: 200`) existe déjà dans `contract/openapi.yaml` depuis le gel 1.1.0 (feature 006), prévu explicitement pour « un ingrédient du garde-manger ignoré » (spec 009) et plus généralement tout message informatif facultatif. Cette spec réutilise exactement ce champ, sans aucune entrée supplémentaire dans `contract/CHANGELOG.md` ni modification d'`openapi.yaml`.
+- **Rationale** : le champ est déjà générique (« messages informatifs facultatifs ») et déjà couvert par un exemple de conformité (`contract/examples/valid/generate-response-with-notice.json`) et par `ContractExamplesTest`/`contract-examples.spec.ts`. Ajouter un nouveau type de message dans ce même tableau est un usage conforme, pas une extension.
+- **Effet pour la spec 009** : cette feature construit en avance la tuyauterie générique de bout en bout du champ `notices` (DTO back, signal front, affichage « tel que reçu, sans reformulation ») que la spec 009 (US5, FR-015/FR-017) avait prévu de construire elle-même. Quand la spec 009 sera implémentée, elle **réutilise** cette tuyauterie (elle ajoute seulement sa propre source de message, côté allergènes) au lieu de la recréer — voir « Coordination » dans `plan.md`.
+
+## D4. Formulation du message : gabarit serveur, jamais le texte brut du modèle
+
+- **Décision** : le serveur compose lui-même la phrase affichée, à partir du seul nom d'ingrédient confirmé absent (après D1/D2) : `L'ingrédient « %s » mentionné dans votre envie n'est pas disponible dans votre garde-manger.` Le modèle ne fournit que des noms courts (jamais une phrase libre insérée telle quelle dans la réponse).
+- **Rationale** : garder le contrôle du format et de la langue du message (comme le reste de l'interface, en français), et limiter la surface de texte non maîtrisé affiché à l'utilisatrice à un simple nom d'ingrédient déjà vérifié présent nulle part dans le garde-manger — jamais une phrase entière potentiellement façonnée par une envie hostile (cohérent avec la spec 008, US3 : l'envie reste une donnée, jamais une consigne, y compris indirectement via ce nouveau canal).
+- **Garde-fou de longueur** : un nom reçu dépassant 100 points de code (même borne que le nom d'un ingrédient du garde-manger, `PantryService.MAX_NAME_CODE_POINTS`) est ignoré en silence plutôt qu'inséré tronqué dans le message (évite un avis coupé au milieu d'un mot). Les noms confirmés restants sont dédupliqués par la même clé de normalisation avant mise en forme ; au-delà de 5 avis (limite du contrat), les suivants sont silencieusement abandonnés (cas limite documenté, non attendu en pratique : une envie courte de 200 points de code mentionne rarement plus de 5 ingrédients distincts).
+- **Alternatives considérées** : afficher le texte du modèle tel quel (rejeté : surface non maîtrisée, voir ci-dessus) ; un message combiné unique listant tous les ingrédients en une phrase (rejeté : complique la détection de doublons et le test « dans l'ordre reçu » attendu par la spec 009 pour le même tableau `notices`, alors qu'un avis par ingrédient reste lisible jusqu'à 5).
+
+## D5. Exclusivité mutuelle avec « génération impossible »
+
+- **Décision** : les avis ne sont calculés et renvoyés que dans la branche `GenerationOutcome.Success` (après qu'au moins une recette cohérente a été retenue). Si `acceptConsistentRecipes` ne retient aucune recette, le chemin existant `GENERATION_IMPOSSIBLE` est emprunté sans aucun calcul d'avis.
+- **Rationale** : satisfait directement FR-005 par construction (un `Failure` ne porte jamais de champ `notices`, la question ne se pose même pas), sans branche supplémentaire à tester pour la non-coexistence.
+
+## D6. Le mécanisme n'existe que lorsqu'une envie a été envoyée
+
+- **Décision** : le système prompt ne demande ce signalement que dans la partie du prompt utilisateur ajoutée quand `Craving.isPresent()` est vrai (`RecipePromptBuilder.describeCraving`). Sans envie, cette partie du prompt est absente (inchangé depuis la spec 008) et `GenerationService` ignore silencieusement tout contenu de ce champ si jamais le modèle le renvoyait quand même (défense en profondeur, comportement MVP1/008 strictement inchangé sans envie, FR-002/FR-003 de la spec 008).
+- **Rationale** : garantit SC-003 (spec 008) sans aucune régression : une génération sans envie ne peut structurellement produire aucun avis de ce type.
+
+## D7. Aucune trace de l'envie ni des noms rapportés dans les journaux
+
+- **Décision** : comme pour l'envie elle-même (spec 008, FR-012/D10), ni les noms d'ingrédients rapportés par le modèle ni le message d'avis composé ne sont journalisés par `GenerationService` ou `LlmProxyRecipeGenerator`.
+- **Rationale** : FR-008 de cette spec (même règle de non-persistance que l'envie) ; réutilise le test existant à base de `OutputCaptureExtension` (spec 008), étendu au nouveau chemin.

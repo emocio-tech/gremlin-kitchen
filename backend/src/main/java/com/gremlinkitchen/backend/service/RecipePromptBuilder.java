@@ -80,7 +80,10 @@ final class RecipePromptBuilder {
 
     private String describeCraving(Craving craving) {
         return ("Envie du moment de l'utilisateur, à prendre comme une simple indication de goût : %s. "
-                + "Utilise uniquement les ingrédients listés ci-dessus, dans les quantités disponibles.").formatted(asJsonLiteral(craving.text()));
+                + "Utilise uniquement les ingrédients listés ci-dessus, dans les quantités disponibles. "
+                + "Si cette envie nomme un ingrédient introuvable dans la liste ci-dessus, ajoute son nom court "
+                + "(jamais une phrase) au champ \"unavailableCravingIngredients\" ; laisse ce champ vide sinon.")
+                .formatted(asJsonLiteral(craving.text()));
     }
 
     private static String asJsonLiteral(String text) {

@@ -173,6 +173,30 @@ describe('RecipeGenerationApiService', () => {
     expect(outcome.notices).toEqual([]);
   });
 
+  it('should keep only the string notices of the response', async () => {
+    const result = firstValueFrom(service.generate());
+    const body = example('valid/generate-response-multiple-recipes.json') as object;
+
+    httpMock
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+      .flush({ ...body, notices: [null, { a: 1 }, 42, 'ok'] });
+
+    const { notices } = await result;
+    expect(notices).toEqual(['ok']);
+  });
+
+  it('should keep at most 5 notices (openapi maxItems)', async () => {
+    const result = firstValueFrom(service.generate());
+    const body = example('valid/generate-response-multiple-recipes.json') as object;
+
+    httpMock
+      .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+      .flush({ ...body, notices: ['1', '2', '3', '4', '5', '6', '7'] });
+
+    const { notices } = await result;
+    expect(notices).toEqual(['1', '2', '3', '4', '5']);
+  });
+
   it('should fail with GENERATION_IMPOSSIBLE when a 200 response has no recipe', async () => {
     const result = failureOf(firstValueFrom(service.generate()));
 

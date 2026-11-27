@@ -72,12 +72,37 @@ class LlmProxyRecipeGeneratorTest {
                 0,
                 List.of(new RecipeIngredient("tomate", BigDecimal.TEN, "unit")),
                 List.of("Couper les tomates", "Assaisonner"));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(recipe)));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(recipe), null));
 
         RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
         assertThat(((RawGenerationResult.Success) result).recipes()).containsExactly(recipe);
+    }
+
+    @Test
+    void forwardsUnavailableCravingIngredientsFromTheModelResponse() {
+        generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
+        when(callResponseSpec.entity(any(Class.class)))
+                .thenReturn(new GeneratedRecipes(List.of(), List.of("safran", "truffe")));
+
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
+
+        assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
+        assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients())
+                .containsExactly("safran", "truffe");
+    }
+
+    @Test
+    void returnsEmptyUnavailableCravingIngredientsWhenModelResponseHasNoneReported() {
+        generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
+        when(callResponseSpec.entity(any(Class.class)))
+                .thenReturn(new GeneratedRecipes(List.of(), null));
+
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
+
+        assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
+        assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients()).isEmpty();
     }
 
     @Test
@@ -111,7 +136,7 @@ class LlmProxyRecipeGeneratorTest {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(1));
         when(callResponseSpec.entity(any(Class.class))).thenAnswer(invocation -> {
             Thread.sleep(2000);
-            return new GeneratedRecipes(List.of());
+            return new GeneratedRecipes(List.of(), null);
         });
 
         RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
@@ -137,7 +162,7 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsTheBuilderPromptsWithTheCravingAsAJsonLiteral() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> systemPrompt = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
@@ -152,7 +177,7 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsNoCravingMentionWhenThereIsNoCraving() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
         generator.generate(samplePantry(), context(Craving.none()));
@@ -164,7 +189,7 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsTheDeclaredAllergensToTheModel() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
         generator.generate(samplePantry(), new GenerationContext(List.of("lactose"), Craving.none()));
