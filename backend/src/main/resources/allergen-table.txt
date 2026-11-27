@@ -20,8 +20,8 @@ exclude: beurre de cacahuète | beurre de cacao | beurre de karité | lait de co
 
 [gluten]
 alias: gluten | blé | blés
-term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière | avoine | pizza | croissant | tortilla | gnocchi | biscotte
-exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande
+term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière | avoine | pizza | croissant | tortilla | gnocchi | biscotte | sauce soja
+exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande | sauce soja sans gluten
 
 [œuf]
 alias: œuf | oeuf | œufs

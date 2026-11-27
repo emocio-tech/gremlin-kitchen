@@ -374,4 +374,29 @@ class AllergenMatcherTest {
         assertThat(matchReal("pâte d'amande", "fruits à coque")).contains("fruits à coque");
         assertThat(matchReal("lait d'amande", "fruits à coque")).contains("fruits à coque");
     }
+
+    @Test
+    void soySauceHidesWheatAndIsRejectedForGluten() {
+        assertThat(matchReal("sauce soja", "gluten")).contains("gluten");
+    }
+
+    @Test
+    void glutenFreeSoySauceIsNotRejectedForGluten() {
+        assertThat(matchReal("sauce soja sans gluten", "gluten")).isEmpty();
+    }
+
+    @Test
+    void soySauceIsNotRejectedForAnAllergenWithoutSoyOrWheat() {
+        assertThat(matchReal("sauce soja", "arachide")).isEmpty();
+    }
+
+    @Test
+    void soySauceIsStillRejectedForSoy() {
+        assertThat(matchReal("sauce soja", "soja")).contains("soja");
+    }
+
+    @Test
+    void glutenFreeSoySauceIsStillRejectedForSoy() {
+        assertThat(matchReal("sauce soja sans gluten", "soja")).contains("soja");
+    }
 }
