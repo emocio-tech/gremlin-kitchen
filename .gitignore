@@ -82,3 +82,6 @@ backend/data/
 
 # Résultats bruts du benchmark LLM (specs/011-llm-benchmark)
 specs/011-llm-benchmark/results/
+
+# MCP server log
+mcp-server/*.log
