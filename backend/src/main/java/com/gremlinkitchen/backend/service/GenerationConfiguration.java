@@ -13,8 +13,21 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(GenerationProperties.class)
 public class GenerationConfiguration {
 
+    private static final String ALLERGEN_TABLE_RESOURCE = "allergen-table.txt";
+
     @Bean
     public RecipeGenerator recipeGenerator(ChatClient.Builder chatClientBuilder, GenerationProperties properties) {
         return new LlmProxyRecipeGenerator(chatClientBuilder, properties);
+    }
+
+    /** Table des allergènes lue au démarrage ; un fichier mal formé fait échouer le démarrage. */
+    @Bean
+    AllergenTable allergenTable() {
+        return AllergenTable.fromClasspath(ALLERGEN_TABLE_RESOURCE);
+    }
+
+    @Bean
+    AllergenGuard allergenGuard(AllergenTable allergenTable) {
+        return new AllergenGuard(new AllergenMatcher(allergenTable));
     }
 }

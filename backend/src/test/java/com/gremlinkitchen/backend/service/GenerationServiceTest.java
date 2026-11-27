@@ -3,11 +3,13 @@ package com.gremlinkitchen.backend.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.dto.ProfileDto;
 import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
@@ -42,12 +45,23 @@ class GenerationServiceTest {
     @Mock
     private ProviderKeyValidator keyValidator;
 
+    @Mock
+    private ProfileService profileService;
+
     private final RecipeResponseValidator responseValidator = new RecipeResponseValidator();
     private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
     private final PantryConsistencyChecker consistencyChecker = new PantryConsistencyChecker(properties);
 
+    private final AllergenGuard allergenGuard = new AllergenGuard(new AllergenMatcher(AllergenTable.fromClasspath("allergen-table.txt")));
+
+    @BeforeEach
+    void declareNoAllergen() {
+        lenient().when(profileService.readProfile()).thenReturn(new ProfileDto(List.of()));
+    }
+
     private GenerationService newService() {
-        return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties);
+        return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties,
+                profileService, allergenGuard);
     }
 
     private static PantryResponse pantryWithEgg() {
@@ -207,10 +221,11 @@ class GenerationServiceTest {
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
         RawRecipe recipe = validRecipeUsingEggs(2);
-        RecipeGenerator anotherProviderGenerator = (pantry, craving) -> new RawGenerationResult.Success(List.of(recipe));
+        RecipeGenerator anotherProviderGenerator = (pantry, context) -> new RawGenerationResult.Success(List.of(recipe));
 
         GenerationService service = new GenerationService(
-                pantryReader, anotherProviderGenerator, responseValidator, consistencyChecker, keyValidator, properties);
+                pantryReader, anotherProviderGenerator, responseValidator, consistencyChecker, keyValidator, properties,
+                profileService, allergenGuard);
 
         GenerationOutcome outcome = service.generate(null);
 

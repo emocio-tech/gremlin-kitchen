@@ -41,6 +41,10 @@ Procédure complète (build, tests, test seul, vérification hors-ligne) dans
 `specs/001-technical-skeleton/quickstart.md`. Commandes de référence dans `CLAUDE.md`
 ("État du dépôt").
 
+## Serveur MCP Gremlin Kitchen
+
+Le module `mcp-server/` expose le garde-manger et les allergènes à un agent (Claude Code, Claude Desktop) via le protocole MCP. Build, déclaration dans un agent, outils et dépannage : voir [`mcp-server/README.md`](mcp-server/README.md).
+
 ## Outillage Claude Code : MCP Chrome DevTools
 
 Le serveur MCP [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) permet à Claude Code de piloter et d'inspecter un navigateur Chrome (console, réseau, captures d'écran, performance). Il est configuré dans `.mcp.json`, à la racine du dépôt.

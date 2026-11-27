@@ -1,0 +1,45 @@
+@if (allergens().length === 0) {
+  <p class="allergen-empty">Aucun allergène déclaré.</p>
+} @else {
+  <ul class="allergen-list" aria-label="Allergènes déclarés">
+    @for (allergen of allergens(); track $index) {
+      <li class="allergen-item">
+        <span class="allergen-name">{{ allergen }}</span>
+        <button
+          type="button"
+          class="remove"
+          [disabled]="isSaving()"
+          [attr.aria-label]="'Retirer ' + allergen"
+          (click)="remove.emit(allergen)"
+        >
+          Retirer
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<form class="allergen-form" novalidate (submit)="onSubmit($event)">
+  <div class="field">
+    <label [for]="inputId">Allergène à ajouter</label>
+    <input
+      type="text"
+      [id]="inputId"
+      name="allergen"
+      autocomplete="off"
+      [value]="draft()"
+      [attr.aria-invalid]="localError() ? 'true' : 'false'"
+      [attr.aria-describedby]="localError() ? inputId + '-error' : null"
+      (input)="onInput($event)"
+    />
+    @if (localError(); as message) {
+      <p class="field-error" role="alert" [id]="inputId + '-error'">{{ message }}</p>
+    }
+  </div>
+
+  @if (visibleServerError(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit" [disabled]="isSaving()">Ajouter</button>
+</form>

@@ -29,6 +29,7 @@ interface Inputs {
   pantryStatus: PantryAvailability;
   status: GenerationStatus;
   recipes: readonly Recipe[];
+  notices: readonly string[];
   error: GenerationError | null;
   craving: string;
   cravingRemaining: number;
@@ -42,6 +43,7 @@ describe('RecipeGenerationPanelComponent', () => {
       pantryStatus: 'ready',
       status: 'idle',
       recipes: [],
+      notices: [],
       error: null,
       craving: '',
       cravingRemaining: 200,
@@ -143,10 +145,73 @@ describe('RecipeGenerationPanelComponent', () => {
     ]);
   });
 
+  it('shows a notice next to the recipes, before them', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: ['Un ingrédient a été ignoré.'],
+    });
+    const notices = element.querySelector('app-generation-notices') as Element;
+    const firstCard = element.querySelector('app-recipe-card') as Element;
+
+    expect(notices.textContent).toContain('Un ingrédient a été ignoré.');
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
+    expect(
+      notices.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows several notices in the received order', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: ['Deuxième.', 'Première.'],
+    });
+
+    expect(
+      Array.from(element.querySelectorAll('app-generation-notices li')).map((li) =>
+        li.textContent?.trim(),
+      ),
+    ).toEqual(['Deuxième.', 'Première.']);
+  });
+
+  it('shows no notice area at all without notice, and still shows the recipes', async () => {
+    const { element } = await render({ status: 'success', recipes: RECIPES, notices: [] });
+
+    expect(element.querySelector('app-generation-notices')).toBeNull();
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
+  });
+
   it('renders no card without recipes', async () => {
     const { element } = await render();
 
     expect(element.querySelectorAll('app-recipe-card').length).toBe(0);
+  });
+
+  it('renders each notice as received, in order, alongside the recipes (T013)', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: [
+        "L'ingrédient « lait de coco » n'a pas été utilisé.",
+        "L'ingrédient « persil » n'a pas été utilisé.",
+      ],
+    });
+
+    const noticeTexts = Array.from(element.querySelectorAll('.notices li')).map((notice) =>
+      notice.textContent?.trim(),
+    );
+    expect(noticeTexts).toEqual([
+      "L'ingrédient « lait de coco » n'a pas été utilisé.",
+      "L'ingrédient « persil » n'a pas été utilisé.",
+    ]);
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
+  });
+
+  it('renders no notice when notices is empty (T013)', async () => {
+    const { element } = await render({ notices: [] });
+
+    expect(element.querySelectorAll('.notices li').length).toBe(0);
   });
 
   const errors: GenerationError[] = [

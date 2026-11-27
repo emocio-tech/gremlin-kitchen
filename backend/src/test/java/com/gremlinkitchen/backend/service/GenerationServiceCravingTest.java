@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -11,7 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import java.math.BigDecimal;
 import java.util.List;
 
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,9 +25,11 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
+import com.gremlinkitchen.backend.dto.ProfileDto;
 import com.gremlinkitchen.backend.errors.GenerationError;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
@@ -53,12 +56,23 @@ class GenerationServiceCravingTest {
     @Mock
     private ProviderKeyValidator keyValidator;
 
+    @Mock
+    private ProfileService profileService;
+
     private final RecipeResponseValidator responseValidator = new RecipeResponseValidator();
     private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
     private final PantryConsistencyChecker consistencyChecker = new PantryConsistencyChecker(properties);
 
+    private final AllergenGuard allergenGuard = new AllergenGuard(new AllergenMatcher(AllergenTable.fromClasspath("allergen-table.txt")));
+
+    @BeforeEach
+    void declareNoAllergen() {
+        lenient().when(profileService.readProfile()).thenReturn(new ProfileDto(List.of()));
+    }
+
     private GenerationService newService() {
-        return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties);
+        return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties,
+                profileService, allergenGuard);
     }
 
     private static PantryResponse pantryWithEgg() {
@@ -97,7 +111,7 @@ class GenerationServiceCravingTest {
 
         newService().generate("je veux un gâteau");
 
-        verify(recipeGenerator).generate(pantryWithEgg(), Craving.of("je veux un gâteau"));
+        verify(recipeGenerator).generate(pantryWithEgg(), new GenerationContext(List.of(), Craving.of("je veux un gâteau")));
     }
 
     @Test
@@ -110,7 +124,7 @@ class GenerationServiceCravingTest {
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
-        verify(recipeGenerator, times(properties.maxAttempts())).generate(pantryWithEgg(), Craving.of("je veux un gâteau"));
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(pantryWithEgg(), new GenerationContext(List.of(), Craving.of("je veux un gâteau")));
     }
 
     @Test
@@ -147,7 +161,7 @@ class GenerationServiceCravingTest {
 
         newService().generate(rawCraving);
 
-        verify(recipeGenerator).generate(pantryWithEgg(), Craving.none());
+        verify(recipeGenerator).generate(pantryWithEgg(), new GenerationContext(List.of(), Craving.none()));
     }
 
     // --- US3 (T029) ---
@@ -242,10 +256,45 @@ class GenerationServiceCravingTest {
     // --- US3 (T033): depends on spec 009 (allergens) ---
 
     @Test
-    @Disabled("spec 009: allergen control not delivered yet; enable when the profile allergens are checked server-side")
     void aWalnutCakeCravingNeverBeatsADeclaredWalnutAllergy() {
         // Scenario US3-3 / FR-011: craving "gâteau aux noix" + declared walnut allergy + generator returning a
         // recipe containing walnuts -> the recipe is rejected (GENERATION_IMPOSSIBLE); the craving has no priority.
+        given(pantryReader.read()).willReturn(new PantryResponse(List.of(
+                new IngredientResponse("1", "œuf", BigDecimal.TEN, Unit.UNIT),
+                new IngredientResponse("2", "noix", BigDecimal.TEN, Unit.UNIT))));
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(profileService.readProfile()).willReturn(new ProfileDto(List.of("noix")));
+        RawRecipe walnutCake = new RawRecipe(
+                "Gâteau aux noix", 4, 15, 30,
+                List.of(new RecipeIngredient("œuf", BigDecimal.valueOf(2), "unit"),
+                        new RecipeIngredient("noix", BigDecimal.valueOf(3), "unit")),
+                List.of("Mélanger.", "Cuire."));
+        given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(walnutCake)));
+
+        GenerationOutcome outcome = newService().generate("gâteau aux noix");
+
+        assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.GENERATION_IMPOSSIBLE,
+                GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()
+                        + " Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « noix » : noix."));
+        verify(recipeGenerator).generate(
+                pantryWithEgg(),
+                new GenerationContext(List.of("noix"), Craving.of("gâteau aux noix")));
+    }
+
+    // --- feature 015 (T024): neither a reported ingredient name nor the composed notice is ever logged ---
+
+    @Test
+    void aReportedAbsentIngredientNameAndItsComposedNoticeAreNeverLogged(CapturedOutput output) {
+        givenReadyPantryAndKey();
+        given(recipeGenerator.generate(any(), any())).willReturn(
+                new RawGenerationResult.Success(List.of(recipeUsingEggs(2)), List.of("zorglub")));
+
+        GenerationOutcome outcome = newService().generate("un gâteau au zorglub");
+
+        assertThat(((GenerationOutcome.Success) outcome).notices()).containsExactly(
+                "L'ingrédient « zorglub » mentionné dans votre envie n'est pas disponible dans votre garde-manger.");
+        assertThat(output.getAll()).doesNotContain("zorglub");
     }
 
     // --- US4 (T041) ---
@@ -289,7 +338,7 @@ class GenerationServiceCravingTest {
         GenerationProperties oneGenerationPerHour = new GenerationProperties(null, null, 1, null, null, null);
         GenerationService service = new GenerationService(
                 pantryReader, recipeGenerator, responseValidator, new PantryConsistencyChecker(oneGenerationPerHour),
-                keyValidator, oneGenerationPerHour);
+                keyValidator, oneGenerationPerHour, profileService, allergenGuard);
         givenReadyPantryAndKey();
         given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(recipeUsingEggs(2))));
 
@@ -309,6 +358,6 @@ class GenerationServiceCravingTest {
         GenerationOutcome outcome = newService().generate(atTheLimit);
 
         assertThat(outcome).isInstanceOf(GenerationOutcome.Success.class);
-        verify(recipeGenerator).generate(eq(pantryWithEgg()), eq(Craving.of(atTheLimit)));
+        verify(recipeGenerator).generate(eq(pantryWithEgg()), eq(new GenerationContext(List.of(), Craving.of(atTheLimit))));
     }
 }

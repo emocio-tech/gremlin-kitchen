@@ -21,6 +21,7 @@ import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeIngredient;
@@ -57,6 +58,10 @@ class LlmProxyRecipeGeneratorTest {
         return new PantryResponse(List.of(new IngredientResponse("id", "tomate", BigDecimal.TEN, Unit.UNIT)));
     }
 
+    private static GenerationContext context(Craving craving) {
+        return new GenerationContext(List.of(), craving);
+    }
+
     @Test
     void returnsSuccessWhenModelRespondsWithStructuredRecipes() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
@@ -67,12 +72,37 @@ class LlmProxyRecipeGeneratorTest {
                 0,
                 List.of(new RecipeIngredient("tomate", BigDecimal.TEN, "unit")),
                 List.of("Couper les tomates", "Assaisonner"));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(recipe)));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(recipe), null));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
         assertThat(((RawGenerationResult.Success) result).recipes()).containsExactly(recipe);
+    }
+
+    @Test
+    void forwardsUnavailableCravingIngredientsFromTheModelResponse() {
+        generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
+        when(callResponseSpec.entity(any(Class.class)))
+                .thenReturn(new GeneratedRecipes(List.of(), List.of("safran", "truffe")));
+
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
+
+        assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
+        assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients())
+                .containsExactly("safran", "truffe");
+    }
+
+    @Test
+    void returnsEmptyUnavailableCravingIngredientsWhenModelResponseHasNoneReported() {
+        generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
+        when(callResponseSpec.entity(any(Class.class)))
+                .thenReturn(new GeneratedRecipes(List.of(), null));
+
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
+
+        assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
+        assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients()).isEmpty();
     }
 
     @Test
@@ -81,7 +111,7 @@ class LlmProxyRecipeGeneratorTest {
         when(callResponseSpec.entity(any(Class.class)))
                 .thenThrow(new RuntimeException("401 Unauthorized: invalid api key"));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Failure.class);
         RawGenerationResult.Failure failure = (RawGenerationResult.Failure) result;
@@ -94,7 +124,7 @@ class LlmProxyRecipeGeneratorTest {
         when(callResponseSpec.entity(any(Class.class)))
                 .thenThrow(new RuntimeException("429 Too Many Requests: quota exceeded"));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Failure.class);
         RawGenerationResult.Failure failure = (RawGenerationResult.Failure) result;
@@ -106,10 +136,10 @@ class LlmProxyRecipeGeneratorTest {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(1));
         when(callResponseSpec.entity(any(Class.class))).thenAnswer(invocation -> {
             Thread.sleep(2000);
-            return new GeneratedRecipes(List.of());
+            return new GeneratedRecipes(List.of(), null);
         });
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Failure.class);
         RawGenerationResult.Failure failure = (RawGenerationResult.Failure) result;
@@ -122,7 +152,7 @@ class LlmProxyRecipeGeneratorTest {
         when(callResponseSpec.entity(any(Class.class)))
                 .thenThrow(new RuntimeException("connection reset by peer"));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Failure.class);
         RawGenerationResult.Failure failure = (RawGenerationResult.Failure) result;
@@ -132,11 +162,11 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsTheBuilderPromptsWithTheCravingAsAJsonLiteral() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> systemPrompt = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
-        generator.generate(samplePantry(), Craving.of("un \"gâteau\"\nvite {craving}"));
+        generator.generate(samplePantry(), context(Craving.of("un \"gâteau\"\nvite {craving}")));
 
         verify(requestSpec).system(systemPrompt.capture());
         verify(requestSpec).user(userPrompt.capture());
@@ -147,13 +177,25 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsNoCravingMentionWhenThereIsNoCraving() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
-        generator.generate(samplePantry(), Craving.none());
+        generator.generate(samplePantry(), context(Craving.none()));
 
         verify(requestSpec).user(userPrompt.capture());
         assertThat(userPrompt.getValue()).doesNotContainIgnoringCase("envie");
+    }
+
+    @Test
+    void sendsTheDeclaredAllergensToTheModel() {
+        generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
+        ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+
+        generator.generate(samplePantry(), new GenerationContext(List.of("lactose"), Craving.none()));
+
+        verify(requestSpec).user(userPrompt.capture());
+        assertThat(userPrompt.getValue()).contains("\"lactose\"");
     }
 
     private GenerationProperties generationPropertiesWithTimeout(int timeoutSeconds) {

@@ -17,19 +17,22 @@ export interface Recipe {
 
 export interface GenerateRecipesResponse {
   readonly recipes: readonly Recipe[];
+  /** Messages informatifs facultatifs, à afficher tels que reçus. */
+  readonly notices?: readonly string[];
+}
+
+/** Résultat d'une génération côté client : `notices` vaut `[]` quand la réponse n'en porte pas. */
+export interface GenerationResult {
+  readonly recipes: readonly Recipe[];
+  readonly notices: readonly string[];
 }
 
 /** Codes returned by the recipe generation endpoint. */
 export type RecipeApiErrorCode =
-  | 'GENERATION_IMPOSSIBLE'
-  | 'MODEL_RESPONSE_INVALID'
-  | 'SERVICE_UNAVAILABLE';
+  'GENERATION_IMPOSSIBLE' | 'MODEL_RESPONSE_INVALID' | 'SERVICE_UNAVAILABLE';
 
 export type ApiErrorCode =
-  | RecipeApiErrorCode
-  | 'INVALID_REQUEST'
-  | 'INGREDIENT_NOT_FOUND'
-  | 'INGREDIENT_ALREADY_EXISTS';
+  RecipeApiErrorCode | 'INVALID_REQUEST' | 'INGREDIENT_NOT_FOUND' | 'INGREDIENT_ALREADY_EXISTS';
 
 /** Maximum craving length, counted in Unicode code points (openapi.yaml `maxLength`). */
 export const CRAVING_MAX_LENGTH = 200;

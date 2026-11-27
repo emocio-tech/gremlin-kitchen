@@ -67,6 +67,36 @@ describe('RecipesComponent', () => {
       expect(compiled.querySelector('app-recipe-card h3')?.textContent).toContain('Omelette');
     });
 
+    it('should display the notices of the response next to the recipes, in order', async () => {
+      const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
+
+      button().click();
+      await fixture.whenStable();
+      http
+        .expectOne(`${BASE}${GENERATE_RECIPES_PATH}`)
+        .flush({ ...RECIPES_BODY, notices: ['Premier avis.', 'Second avis.'] });
+      await fixture.whenStable();
+
+      expect(compiled.querySelector('app-recipe-card h3')?.textContent).toContain('Omelette');
+      expect(
+        Array.from(compiled.querySelectorAll('app-generation-notices li')).map((li) =>
+          li.textContent?.trim(),
+        ),
+      ).toEqual(['Premier avis.', 'Second avis.']);
+    });
+
+    it('should display no notice area when the response has no notice', async () => {
+      const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
+
+      button().click();
+      await fixture.whenStable();
+      http.expectOne(`${BASE}${GENERATE_RECIPES_PATH}`).flush(RECIPES_BODY);
+      await fixture.whenStable();
+
+      expect(compiled.querySelector('app-recipe-card')).not.toBeNull();
+      expect(compiled.querySelector('app-generation-notices')).toBeNull();
+    });
+
     it('should send a single request on a quick double click and disable the button', async () => {
       const { fixture, compiled, button } = await renderWithGenerateButton([...PANTRY]);
 

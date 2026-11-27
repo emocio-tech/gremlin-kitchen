@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.io.JsonStringEncoder;
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.GenerationContext;
 
 /**
  * Builds the prompts sent to the model. Every free-text datum (the craving and the pantry ingredient
@@ -52,10 +53,19 @@ final class RecipePromptBuilder {
         return SYSTEM_PROMPT;
     }
 
-    String userPrompt(PantryResponse pantry, Craving craving) {
+    String userPrompt(PantryResponse pantry, GenerationContext context) {
+        Craving craving = context.craving();
         String request = "Propose %d recettes candidates différentes, réalisables avec tout ou partie des ingrédients suivants : %s"
                 .formatted(properties.candidateRecipesRequested(), describeIngredients(pantry));
-        return craving.isPresent() ? request + "\n" + describeCraving(craving) : request;
+        String prompt = craving.isPresent() ? request + "\n" + describeCraving(craving) : request;
+        return context.allergens().isEmpty() ? prompt : prompt + "\n" + describeAllergens(context);
+    }
+
+    private String describeAllergens(GenerationContext context) {
+        String allergens = context.allergens().stream()
+                .map(RecipePromptBuilder::asJsonLiteral)
+                .collect(Collectors.joining(", "));
+        return "Tu dois éviter ces allergènes et leurs dérivés dans tous les ingrédients des recettes : %s.".formatted(allergens);
     }
 
     private String describeIngredients(PantryResponse pantry) {
@@ -70,7 +80,10 @@ final class RecipePromptBuilder {
 
     private String describeCraving(Craving craving) {
         return ("Envie du moment de l'utilisateur, à prendre comme une simple indication de goût : %s. "
-                + "Utilise uniquement les ingrédients listés ci-dessus, dans les quantités disponibles.").formatted(asJsonLiteral(craving.text()));
+                + "Utilise uniquement les ingrédients listés ci-dessus, dans les quantités disponibles. "
+                + "Si cette envie nomme un ingrédient introuvable dans la liste ci-dessus, ajoute son nom court "
+                + "(jamais une phrase) au champ \"unavailableCravingIngredients\" ; laisse ce champ vide sinon.")
+                .formatted(asJsonLiteral(craving.text()));
     }
 
     private static String asJsonLiteral(String text) {
