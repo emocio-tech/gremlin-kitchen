@@ -1,6 +1,6 @@
 # Suivi pour la présentation du vendredi 27/11/2026
 
-_Dernière mise à jour : 26/11/2026_
+_Dernière mise à jour : 27/11/2026 (jour de la présentation)_
 
 ## Contexte
 - Gremlin Kitchen : assistant culinaire qui propose des recettes réalisables avec le garde-manger de l'utilisateur
@@ -82,17 +82,21 @@ _Dernière mise à jour : 26/11/2026_
 ## Avancement par jalon (spec-kit)
 - **MVP1 « ça génère » (24h) livré** : features 001 → 005 mergées
 - **Jalon 48h « ça s'adapte »** : 010 (socle front), 006 (contrat 1.1.0), 007 (garde-manger CRUD + autocomplétion), 008 (envie libre) **mergées**
-- **009 profil et allergènes** : implémentée sur la branche `009-allergen-rejection` (profil mémorisé `GET/PUT /api/profile`, rejet des recettes à allergène côté back, avis de génération, écran Profil) ; PR à ouvrir
+- **009 profil et allergènes (mergée, PR #19)** : profil mémorisé `GET/PUT /api/profile` (persistant entre redémarrages), rejet des recettes à allergène côté back (table `allergen-table.txt` + `AllergenMatcher`, fail-closed 503), avis de génération, écran Profil
+- **015 avis d'ingrédient manquant (mergée, PR #20)** : si l'envie cite un ingrédient absent du garde-manger, un avis est affiché au lieu d'une génération impossible ; affichage des avis côté front
 - **012 concordance ingrédients/étapes** : spec mergée (contrôle structurel déterministe côté back, contrat inchangé)
-- **014 garde-fous LLM** : spec rédigée (relance avec retour correctif si allergène, allergènes cachés type sauce soja = gluten), issue du benchmark
-- **013 serveur MCP garde-manger/allergènes** : spec + tâches + premier code sur la branche `013-mcp-pantry-allergens`
+- **013 serveur MCP garde-manger/allergènes (mergée, PR #18 et #21)** : module Maven séparé `mcp-server/` (stdio), expose garde-manger et allergènes à un agent via l'API du back ; journal en fichier
+- **014 garde-fous LLM (PR #22 ouverte)** : relance avec retour correctif en cas d'allergène (ingrédients interdits transmis au prompt), plafond d'essais partagé, journalisation, sauce soja reconnue comme allergène caché du gluten
+- **016 correcteur de recettes rejetées (PR #23 ouverte)** : second LLM plus performant (« correcteur », interface `RecipeCorrector`) qui corrige les recettes invalides avec la raison du rejet ; une seule passe, revalidation complète, contrat inchangé ; dossier `docs/sdd/` (analyse + décisions)
 - À venir : MVP3 « ça se remplit » (72h)
 
 ## Workflow d'équipe
-- Branches par feature + PR mergées (17 PR à ce jour), worktrees pour paralléliser (ex. `worktree-004-...`)
+- Branches par feature + PR mergées (20 PR mergées + 3 ouvertes à ce jour), worktrees pour paralléliser (ex. `worktree-004-...`)
 - Cahier des charges aligné au fil des specs (jalons 48h/72h)
 
 ## Points ouverts
 - Coût réel des modèles du proxy (nova-2-lite jugé plus cher que nova-lite), budget partagé
-- Dictionnaire d'allergènes cachés (couvert par la spec 014)
+- Dictionnaire d'allergènes cachés : amorcé (sauce soja, spec 014), à compléter ; toute ligne de `allergen-table.txt` = contenu sécurité alimentaire, relu par un autre développeur
+- Réconciliation 014 (relance au même modèle) / 016 (correcteur) à trancher
+- PR 014 et 016 à relire et merger avant/après la démo
 - Liste d'ingrédients de départ (piste : `ingrds_500.txt`)
