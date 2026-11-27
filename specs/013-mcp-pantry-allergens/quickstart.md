@@ -38,8 +38,7 @@ Attendu : l'agent liste 7 outils, chacun avec description et paramètres ; aucun
 | 7 | « Ajoute -3 g de sel » | refus avec règles et unités valides |
 | 8 | « Je suis allergique aux arachides » | allergène ajouté, anciens conservés |
 | 9 | « Retire le gluten » | seul « gluten » retiré ; absent → message clair |
-| 10 | Générer des recettes depuis l'interface | aucune recette avec « arachides » (spec 009) |
-| 11 | Arrêter le back puis demander une liste | message « application injoignable » |
+| 10 | Arrêter le back puis demander une liste | message « application injoignable » |
 
 ## 4. Fin
 

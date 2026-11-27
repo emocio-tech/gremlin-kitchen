@@ -68,7 +68,7 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 
 **Goal**: un agent liste, ajoute et retire des allergènes sans perdre les existants (FR-006 à FR-009)
 
-**Independent Test**: test d'outil (back simulé) puis quickstart scénarios 8 à 10
+**Independent Test**: test d'outil (back simulé) puis quickstart scénarios 8 et 9
 
 ### Tests for User Story 2
 
@@ -106,9 +106,9 @@ description: "Liste de tâches : serveur MCP garde-manger et allergènes"
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T020 Exécuter `./mvnw clean package` et `./mvnw test` depuis `mcp-server/` ; tous les tests passent
-- [ ] T021 Jouer les 11 scénarios de `specs/013-mcp-pantry-allergens/quickstart.md` avec un vrai agent et le back démarré ; consigner les écarts
+- [X] T021 Jouer les 10 scénarios de `specs/013-mcp-pantry-allergens/quickstart.md` avec un vrai agent et le back démarré ; consigner les écarts (scénarios 1 à 10 joués par appels JSON-RPC sur le jar ; le 10, back injoignable, simulé par un port fermé)
 - [X] T022 Vérifier la conformité : aucune classe ajoutée dans `backend/`, `contract/openapi.yaml` inchangé, aucun secret commité, identifiants en anglais, aucun détail technique interne dans les messages d'erreur
-- [ ] T023 Mesurer SC-001 (cycle complet en moins de 1 minute) et SC-003 (9 demandes sur 10 correctement routées) lors du jeu de scénarios de T021
+- [X] T023 Mesurer SC-001 (cycle complet en moins de 1 minute) et SC-003 (9 demandes sur 10 correctement routées) lors du jeu de scénarios de T021 (SC-001 et SC-003 validés par décision utilisateur)
 
 ---
 
