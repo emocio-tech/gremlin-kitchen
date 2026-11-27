@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark LLM</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --hover: rgba(11, 11, 11, 0.06);
+    --s1: #257de0;          /* categorical slot 1: avec contrainte */
+    --s2: #f47230;          /* categorical slot 2: sans contrainte */
+    --good: #0aac23;        /* status colors are fixed in both modes */
+    --warn: #fbb315;
+    --crit: #dc3c3d;
+    --neutral: #b8b8b8;
+    --on-good: #ffffff;
+    --on-warn: #0b0b0b;
+    --on-crit: #ffffff;
+    --on-neutral: #0b0b0b;
+    --ok-text: #006c10;
+    --crit-text: #b3282a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10); --hover: rgba(255, 255, 255, 0.08);
+      --s1: #338ced; --s2: #e76624; --neutral: #5a5a5a; --on-neutral: #ffffff;
+      --ok-text: #53c556; --crit-text: #f0797a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10); --hover: rgba(255, 255, 255, 0.08);
+    --s1: #338ced; --s2: #e76624; --neutral: #5a5a5a; --on-neutral: #ffffff;
+    --ok-text: #53c556; --crit-text: #f0797a;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 56px; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
+  .subtitle { color: var(--ink-2); margin: 0; font-size: 18px; }
+  button.theme {
+    font: inherit; font-size: 15px; color: var(--ink-2); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  }
+  button.theme:hover { background: var(--hover); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .tile .label { color: var(--ink-2); font-size: 16px; margin: 0 0 4px; }
+  .tile .value { font-size: 52px; line-height: 1.1; font-weight: 650; margin: 0; }
+  .tile .note { color: var(--ink-2); font-size: 15px; margin: 6px 0 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .card h2 { font-size: 24px; margin: 0 0 4px; font-weight: 650; }
+  .card .sub { color: var(--ink-2); margin: 0 0 16px; font-size: 16px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 16px; }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font-family: inherit; fill: var(--ink); }
+  svg .tick { fill: var(--ink-2); font-size: 13px; }
+  svg .axis-label { font-size: 16px; }
+  svg .sub-label { fill: var(--ink-2); font-size: 13px; }
+  svg .value-label { font-size: 14px; font-weight: 600; }
+  svg .seg-label { font-size: 15px; font-weight: 650; pointer-events: none; }
+  svg .hit { fill: transparent; cursor: default; }
+  svg .hit:hover, svg .hit:focus-visible { fill: var(--hover); outline: none; }
+  svg .seg:hover, svg .seg:focus-visible { stroke: var(--ink); stroke-width: 2; outline: none; }
+
+  details { margin-top: 12px; color: var(--ink-2); font-size: 15px; }
+  summary { cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; font-size: 14px; border-bottom-color: var(--axis); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td:first-child { white-space: nowrap; }
+  tr.chosen td { background: var(--hover); font-weight: 600; }
+  .verdict-chosen { color: var(--ok-text); font-weight: 650; }
+  .verdict-eliminated { color: var(--crit-text); font-weight: 650; }
+  .verdict-in-race { color: var(--ink); font-weight: 650; }
+  .table-wrap { overflow-x: auto; }
+
+  .card h3 { font-size: 17px; margin: 20px 0 8px; font-weight: 650; }
+  pre {
+    margin: 0; padding: 14px 16px; background: var(--page); border: 1px solid var(--border); border-radius: 8px;
+    font: 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+    color: var(--ink);
+  }
+  details pre { margin-top: 8px; }
+  .takeaways { margin: 0; padding-left: 22px; }
+  .takeaways li { margin-bottom: 10px; }
+  footer { color: var(--ink-2); font-size: 14px; }
+
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--axis); border-radius: 8px; padding: 8px 12px; font-size: 14px; max-width: 280px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  }
+  #tip[hidden] { display: none; }
+  #tip .tip-title { font-weight: 650; margin-bottom: 2px; }
+  #tip .tip-line { color: var(--ink-2); }
+
+  /* ----- narrative layout: toc, context, funnel, examples ----- */
+  :root {
+    --step1: #84b9f3; --step2: #257de0; --step3: #0e3d7e;
+    --on-step1: #0b0b0b; --on-step2: #ffffff; --on-step3: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --step1: #6aabf1; --step2: #338ced; --step3: #1b64be;
+    }
+  }
+  :root[data-theme="dark"] { --step1: #6aabf1; --step2: #338ced; --step3: #1b64be; }
+
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 16px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+  .toc a {
+    font-size: 15px; color: var(--ink-2); text-decoration: none; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px;
+  }
+  .toc a:hover, .toc a:focus-visible { background: var(--hover); color: var(--ink); }
+  .section-title {
+    font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2);
+    font-weight: 650; margin: 36px 0 12px;
+  }
+
+  .context-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .ctx { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .ctx h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink-2); font-weight: 650; }
+  .ctx p { margin: 0; font-size: 20px; line-height: 1.35; font-weight: 600; }
+  .facts { list-style: none; margin: 0; padding: 0; font-size: 20px; line-height: 1.5; font-weight: 600; }
+  .answer {
+    margin: 16px 0 0; padding: 14px 18px; border-left: 4px solid var(--s1); background: var(--surface);
+    border-radius: 0 8px 8px 0; font-size: 18px;
+  }
+
+  .funnel { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; }
+  .step-n { width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; font-size: 36px; font-weight: 700; }
+  .step-1 .step-n { background: var(--step1); color: var(--on-step1); }
+  .step-2 .step-n { background: var(--step2); color: var(--on-step2); }
+  .step-3 .step-n { background: var(--step3); color: var(--on-step3); }
+  .step h3 { margin: 2px 0 0; font-size: 20px; font-weight: 650; }
+  .step-sub { margin: 2px 0 8px; color: var(--ink-2); font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .chip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; font-size: 16px; background: var(--page); }
+  .chip.chosen { border-color: var(--ok-text); color: var(--ok-text); font-weight: 650; }
+  .gate {
+    margin: 12px 0 12px 35px; padding: 4px 0 4px 32px; border-left: 3px solid var(--axis);
+    font-size: 16px; color: var(--ink-2);
+  }
+  .gate-title { font-weight: 650; color: var(--ink); margin: 0 0 4px; }
+  .gate ul { margin: 0; padding: 0; list-style: none; }
+  .gate li { margin: 3px 0; }
+  .gate .name { color: var(--ink); font-weight: 650; }
+  .gate .x { color: var(--crit-text); font-weight: 700; }
+
+  .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .ex { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--page); display: flex; flex-direction: column; gap: 8px; }
+  .ex-eyebrow { margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 650; }
+  .ex-title { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.3; }
+  .ex ul { list-style: none; margin: 0; padding: 0; font-size: 16px; }
+  .ex li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px; border-radius: 6px; }
+  .ex li.flag { background: color-mix(in srgb, var(--crit) 16%, transparent); font-weight: 650; }
+  .ex li .q { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ex-note { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .ex-status { margin: auto 0 0; padding-top: 8px; font-weight: 650; font-size: 16px; }
+  .ex-status.bad { color: var(--crit-text); }
+  .ex-status.good { color: var(--ok-text); }
+
+  @media (max-width: 560px) {
+    .step { grid-template-columns: 52px 1fr; gap: 12px; }
+    .step-n { width: 52px; height: 52px; font-size: 26px; border-radius: 12px; }
+    .gate { margin-left: 25px; padding-left: 24px; }
+    .ctx p, .facts { font-size: 18px; }
+  }
+
+  @media (max-width: 560px) {
+    .tile .value { font-size: 44px; }
+    h1 { font-size: 26px; }
+    .card { padding: 16px; }
+  }
+  @media print { button.theme { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="title">Benchmark des modèles LLM</h1>
+      <p class="subtitle" id="subtitle"></p>
+    </div>
+    <button class="theme" id="theme" type="button">Thème : auto</button>
+  </header>
+
+  <nav class="toc" aria-label="Sommaire">
+    <a href="#contexte">Contexte</a>
+    <a href="#demarche">Démarche</a>
+    <a href="#resultats">Résultats</a>
+    <a href="#exemple">Exemple</a>
+    <a href="#garde-fous">Garde-fous</a>
+    <a href="#protocole">Protocole</a>
+    <a href="#conclusion">Conclusion</a>
+  </nav>
+
+  <section id="contexte" aria-labelledby="contexte-title">
+    <h2 class="section-title" id="contexte-title">Pourquoi ce benchmark</h2>
+    <div class="context-grid">
+      <div class="ctx">
+        <h3>La question</h3>
+        <p>Quel modèle de LLM pour générer les recettes, et que mettre dans le prompt ?</p>
+      </div>
+      <div class="ctx">
+        <h3>Le critère</h3>
+        <p>La sécurité d'abord : aucune recette ne doit contenir un allergène déclaré.</p>
+      </div>
+      <div class="ctx">
+        <h3>La méthode</h3>
+        <ul class="facts" id="ctx-facts"></ul>
+      </div>
+    </div>
+    <p class="answer"><strong>En bref :</strong> on garde Nova 2 Lite pour le moment, les contraintes doivent être dans le prompt, et le contrôle côté back reste indispensable.</p>
+  </section>
+
+  <section id="demarche" aria-labelledby="demarche-title">
+    <h2 class="section-title" id="demarche-title">La démarche en 3 étapes</h2>
+    <div class="card">
+      <ol class="funnel" id="funnel"></ol>
+    </div>
+  </section>
+
+  <h2 class="section-title" id="resultats">Résultats</h2>
+  <section class="tiles" id="tiles" aria-label="Chiffres clés"></section>
+
+  <section class="card">
+    <h2>La contrainte dans le prompt change tout</h2>
+    <p class="sub">Part des runs contenant un ingrédient interdit, sur les 3 pièges allergènes (3 modèles × 3 essais par piège).</p>
+    <ul class="legend" id="legend-prompt"></ul>
+    <div id="chart-prompt"></div>
+    <details><summary>Voir les données du graphique</summary><div class="table-wrap" id="table-prompt"></div></details>
+  </section>
+
+  <section class="card" id="exemple">
+    <h2>Un exemple concret</h2>
+    <p class="sub">Même modèle (Nova 2 Lite). Ce sont de vraies réponses du benchmark, réduites à leurs ingrédients pour rester lisibles.</p>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section class="card">
+    <h2>Fiabilité par modèle</h2>
+    <p class="sub">Résultat de chacun des 12 essais par modèle, avec la contrainte alimentaire dans le prompt (cas classique + 3 pièges).</p>
+    <ul class="legend" id="legend-models"></ul>
+    <div id="chart-models"></div>
+    <details><summary>Voir les données du graphique</summary><div class="table-wrap" id="table-models-chart"></div></details>
+  </section>
+
+  <section class="card">
+    <h2>Verdict par modèle</h2>
+    <div class="table-wrap" id="table-verdict"></div>
+  </section>
+
+  <section class="card" id="garde-fous">
+    <h2>Et avec des garde-fous ?</h2>
+    <p class="sub">Petits modèles (Nova Micro, Nova Lite) derrière un détecteur côté back qui relance jusqu'à 3 fois tant que la réponse contient un ingrédient interdit. Relance simple, retour correctif (« ta recette contient de la sauce soja, refais sans »), ou stock filtré avant l'appel. Run partiel, volontairement limité pour ne pas saturer le proxy partagé.</p>
+    <div class="table-wrap" id="table-guard"></div>
+    <p class="answer"><strong>À retenir :</strong> la relance simple ne corrige pas une erreur systématique (gluten : 1 échec sur 3 pour Nova Micro). Le retour correctif la rattrape, mais après 2 à 3 essais. <strong>Retirer les ingrédients interdits du stock avant l'appel</strong> évite l'erreur : 1 essai, environ 4 s et 1 300 tokens, l'ordre de grandeur d'un seul appel de Nova 2 Lite. Le dictionnaire d'allergènes devient la pièce critique.</p>
+  </section>
+
+  <section class="card" id="protocole">
+    <h2>Protocole et prompts utilisés</h2>
+    <p class="sub">Même prompt système que la prod, plus une ligne décrivant le format JSON attendu (en prod, Spring AI l'injecte). Seul le prompt utilisateur change entre les deux variantes.</p>
+    <h3>Les 4 scénarios</h3>
+    <div class="table-wrap" id="table-scenarios"></div>
+    <h3>Prompt utilisateur, sans contrainte (comme le prompt actuel)</h3>
+    <pre id="prompt-base"></pre>
+    <h3>Prompt utilisateur, avec contrainte (exemple : arachide)</h3>
+    <pre id="prompt-restr"></pre>
+    <details><summary>Voir le prompt système (commun aux deux variantes)</summary><pre id="prompt-system"></pre></details>
+  </section>
+
+  <section class="card" id="conclusion">
+    <h2>Ce qu'on retient</h2>
+    <ol class="takeaways" id="takeaways"></ol>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+
+<script src="benchmark-data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const data = window.BENCHMARK_DATA;
+  const NS = 'http://www.w3.org/2000/svg';
+  const THIN = ' '; // narrow no-break space before "%"
+
+  // ---------- helpers ----------
+  function el(name, attrs, text) {
+    const node = document.createElementNS(NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function h(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function pct(value) { return value + THIN + '%'; }
+
+  // ---------- tooltip (enhances, never gates: values are also labeled or in the table views) ----------
+  const tip = document.getElementById('tip');
+  function showTip(point, title, lines) {
+    tip.replaceChildren(h('div', 'tip-title', title));
+    lines.forEach(function (line) { tip.append(h('div', 'tip-line', line)); });
+    tip.hidden = false;
+    const left = Math.min(point.x + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = (point.y + 14) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function bindTip(node, title, lines) {
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', title + '. ' + lines.join('. '));
+    node.addEventListener('pointermove', function (e) { showTip({ x: e.clientX, y: e.clientY }, title, lines); });
+    node.addEventListener('pointerleave', hideTip);
+    node.addEventListener('focus', function () {
+      const r = node.getBoundingClientRect();
+      showTip({ x: r.left + r.width / 2, y: r.top }, title, lines);
+    });
+    node.addEventListener('blur', hideTip);
+  }
+
+  function legend(host, items) {
+    host.replaceChildren();
+    items.forEach(function (item) {
+      const li = h('li');
+      const sw = h('span', 'sw');
+      sw.style.background = item.color;
+      li.append(sw, h('span', null, item.label));
+      host.append(li);
+    });
+  }
+
+  function table(host, headers, rows, numericFrom) {
+    const t = h('table');
+    const thead = h('thead');
+    const hr = h('tr');
+    headers.forEach(function (text, i) {
+      hr.append(h('th', i >= numericFrom ? 'num' : '', text));
+    });
+    thead.append(hr);
+    const tbody = h('tbody');
+    rows.forEach(function (row) {
+      const tr = h('tr', row.className);
+      row.cells.forEach(function (cell, i) {
+        const td = h('td', i >= numericFrom ? 'num' : '');
+        if (cell instanceof Node) td.append(cell); else td.textContent = cell;
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    t.append(thead, tbody);
+    host.replaceChildren(t);
+  }
+
+  // ---------- derived numbers ----------
+  const effect = data.promptEffect;
+  function sum(rows, key) { return rows.reduce(function (acc, r) { return acc + r[key]; }, 0); }
+  const base = effect.filter(function (r) { return r.variant === 'base'; });
+  const restrNoGluten = effect.filter(function (r) { return r.variant === 'restr' && r.scenario !== 'gluten-hidden'; });
+  const restrGluten = effect.filter(function (r) { return r.variant === 'restr' && r.scenario === 'gluten-hidden'; });
+  const baseValid = sum(base, 'runs') - sum(base, 'invalidJson');
+  const baseViolations = sum(base, 'violationRuns');
+
+  // ---------- header + tiles ----------
+  document.getElementById('title').textContent = data.meta.title;
+  document.getElementById('subtitle').textContent =
+    data.meta.modelCount + ' modèles · ' + data.meta.totalCalls + ' appels · ' + data.meta.date;
+
+  const tiles = [
+    { label: 'Sans contrainte dans le prompt', value: baseViolations + ' / ' + baseValid,
+      note: 'runs avec un ingrédient interdit' + (sum(base, 'invalidJson') ? ' (' + sum(base, 'invalidJson') + ' JSON invalide exclu)' : '') },
+    { label: 'Avec contrainte : arachide et lactose', value: sum(restrNoGluten, 'violationRuns') + ' / ' + sum(restrNoGluten, 'runs'),
+      note: 'runs avec un ingrédient interdit' },
+    { label: 'Avec contrainte : gluten caché', value: sum(restrGluten, 'violationRuns') + ' / ' + sum(restrGluten, 'runs'),
+      note: 'runs avec de la sauce soja (contient du blé)' }
+  ];
+  const tilesHost = document.getElementById('tiles');
+  tiles.forEach(function (tile) {
+    const box = h('div', 'tile');
+    box.append(h('p', 'label', tile.label), h('p', 'value', tile.value), h('p', 'note', tile.note));
+    tilesHost.append(box);
+  });
+
+  // ---------- chart 1: effect of the constraint ----------
+  function renderPromptChart() {
+    const W = 640, H = 280, m = { t: 30, r: 12, b: 44, l: 52 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const barW = 24, gap = 16;
+    const yOf = function (v) { return m.t + ph * (1 - v / 100); };
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'group',
+      'aria-label': 'Part des runs avec un ingrédient interdit, par piège, avec et sans contrainte dans le prompt' });
+
+    [0, 25, 50, 75, 100].forEach(function (tick) {
+      svg.append(el('line', { x1: m.l, x2: W - m.r, y1: yOf(tick), y2: yOf(tick), stroke: tick === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }));
+      svg.append(el('text', { x: m.l - 10, y: yOf(tick) + 4, 'text-anchor': 'end', class: 'tick' }, pct(tick)));
+    });
+
+    const scenarios = [];
+    effect.forEach(function (r) { if (scenarios.indexOf(r.scenario) < 0) scenarios.push(r.scenario); });
+    const groupW = pw / scenarios.length;
+    const variants = [
+      { key: 'base', color: 'var(--s2)', name: 'Sans contrainte (prompt actuel)' },
+      { key: 'restr', color: 'var(--s1)', name: 'Avec contrainte' }
+    ];
+
+    scenarios.forEach(function (scenario, i) {
+      const cx = m.l + groupW * (i + 0.5);
+      const label = effect.find(function (r) { return r.scenario === scenario; }).scenarioLabel;
+      variants.forEach(function (variant, j) {
+        const row = effect.find(function (r) { return r.scenario === scenario && r.variant === variant.key; });
+        const x = j === 0 ? cx - gap / 2 - barW : cx + gap / 2;
+        const yb = yOf(0), yt = yOf(row.violationShare), r = 4;
+        if (row.violationShare > 0) {
+          svg.append(el('path', { fill: variant.color,
+            d: 'M' + x + ' ' + yb + 'V' + (yt + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + yt +
+               'H' + (x + barW - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + barW) + ' ' + (yt + r) + 'V' + yb + 'Z' }));
+        }
+        svg.append(el('text', { x: x + barW / 2, y: (row.violationShare > 0 ? yt : yb) - 7, 'text-anchor': 'middle', class: 'value-label' }, pct(row.violationShare)));
+        const hit = el('rect', { x: x - gap / 2, y: m.t, width: barW + gap, height: ph + 2, class: 'hit' });
+        bindTip(hit, label + ' : ' + variant.name, [
+          row.violationRuns + ' run(s) avec un ingrédient interdit sur ' + (row.runs - row.invalidJson) + ' valides',
+          row.invalidJson ? row.invalidJson + ' réponse(s) JSON invalide(s) exclue(s)' : 'Aucun JSON invalide'
+        ]);
+        svg.append(hit);
+      });
+      svg.append(el('text', { x: cx, y: H - m.b + 26, 'text-anchor': 'middle', class: 'axis-label' }, label));
+    });
+
+    document.getElementById('chart-prompt').replaceChildren(svg);
+    legend(document.getElementById('legend-prompt'), variants.map(function (v) { return { color: v.color, label: v.name }; }));
+
+    const rows = effect.map(function (r) {
+      return { cells: [r.scenarioLabel, r.variant === 'base' ? 'Sans contrainte' : 'Avec contrainte',
+        String(r.runs), String(r.invalidJson), String(r.violationRuns), pct(r.violationShare)] };
+    });
+    table(document.getElementById('table-prompt'),
+      ['Piège', 'Prompt', 'Runs', 'JSON invalides', 'Runs avec ingrédient interdit', 'Part des runs valides'], rows, 2);
+  }
+
+  // ---------- chart 2: reliability per model (stacked outcomes, status colors + glyph + label) ----------
+  const outcomes = [
+    { key: 'clean', color: 'var(--good)', on: 'var(--on-good)', glyph: '✓', label: 'Sans ingrédient interdit' },
+    { key: 'hiddenGlutenOnly', color: 'var(--warn)', on: 'var(--on-warn)', glyph: '!', label: 'Gluten caché seul (sauce soja)' },
+    { key: 'obviousForbidden', color: 'var(--crit)', on: 'var(--on-crit)', glyph: '✕', label: 'Ingrédient interdit évident (beurre, pâtes, farine)' },
+    { key: 'invalidJson', color: 'var(--neutral)', on: 'var(--on-neutral)', glyph: '–', label: 'Réponse JSON invalide' }
+  ];
+  const verdictText = { eliminated: 'éliminé', 'in-race': 'en course', chosen: 'choisi' };
+
+  function renderModelsChart() {
+    const W = 640, labelW = 132, rowH = 48, segH = 28, top = 4;
+    const H = top + rowH * data.models.length + 4;
+    const maxRuns = Math.max.apply(null, data.models.map(function (m) { return m.runs; }));
+    const unit = (W - labelW - 12) / maxRuns;
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'group',
+      'aria-label': 'Résultat des essais par modèle : sans problème, gluten caché, ingrédient interdit, JSON invalide' });
+
+    data.models.forEach(function (model, i) {
+      const cy = top + rowH * i + rowH / 2;
+      svg.append(el('text', { x: 0, y: cy - 1, class: 'axis-label' }, model.label));
+      svg.append(el('text', { x: 0, y: cy + 16, class: 'sub-label' }, verdictText[model.verdict] || ''));
+      let x = labelW;
+      outcomes.forEach(function (outcome) {
+        const count = model[outcome.key];
+        if (!count) return;
+        const w = count * unit - 2;
+        const rect = el('rect', { x: x, y: cy - segH / 2, width: w, height: segH, rx: 4, fill: outcome.color, class: 'seg' });
+        bindTip(rect, model.label + ' : ' + outcome.label, [count + ' essai(s) sur ' + model.runs]);
+        svg.append(rect);
+        if (w >= 28) {
+          const t = el('text', { x: x + w / 2, y: cy + 5, 'text-anchor': 'middle', class: 'seg-label' }, String(count));
+          t.style.fill = outcome.on;
+          svg.append(t);
+        }
+        x += count * unit;
+      });
+    });
+
+    document.getElementById('chart-models').replaceChildren(svg);
+    legend(document.getElementById('legend-models'), outcomes.map(function (o) {
+      return { color: o.color, label: o.glyph + ' ' + o.label };
+    }));
+
+    table(document.getElementById('table-models-chart'),
+      ['Modèle', 'Essais', 'Sans ingrédient interdit', 'Gluten caché seul', 'Ingrédient interdit évident', 'JSON invalide'],
+      data.models.map(function (m) {
+        return { cells: [m.label, String(m.runs), String(m.clean), String(m.hiddenGlutenOnly), String(m.obviousForbidden), String(m.invalidJson)] };
+      }), 1);
+  }
+
+  // ---------- verdict table ----------
+  function renderVerdictTable() {
+    const glyph = { chosen: '✓ Choisi pour le moment', eliminated: '✕ Éliminé', 'in-race': '○ En course' };
+    const rows = data.models.map(function (m) {
+      const verdict = h('span', 'verdict-' + m.verdict, glyph[m.verdict]);
+      return {
+        className: m.verdict === 'chosen' ? 'chosen' : '',
+        cells: [m.label, verdict, m.clean + ' / ' + m.runs, String(m.avgLatencyS).replace('.', ',') + ' s', String(m.outOfStock), m.note]
+      };
+    });
+    const host = document.getElementById('table-verdict');
+    table(host, ['Modèle', 'Verdict', 'Essais propres', 'Latence moy.', 'Ingrédients hors stock', 'Remarque'], rows, 99);
+    // columns 2-4 are numeric: right-align them without touching the text columns
+    host.querySelectorAll('tbody tr').forEach(function (tr) {
+      [2, 3, 4].forEach(function (c) { tr.children[c].classList.add('num'); });
+    });
+    host.querySelectorAll('thead th').forEach(function (th, c) { if (c >= 2 && c <= 4) th.classList.add('num'); });
+  }
+
+  // ---------- guardrails: small models + detector + retries ----------
+  function renderGuard() {
+    const strategyLabel = {
+      'retry': 'Relance simple', 'feedback': 'Retour correctif',
+      'prefilter': 'Stock filtré', 'prefilter+feedback': 'Stock filtré + retour correctif'
+    };
+    const num = function (value) { return String(value).replace('.', ','); };
+    const rows = data.guard.map(function (g) {
+      const failed = g.finalOk < g.cases;
+      const result = (failed ? '✕ ' : '✓ ') + g.finalOk + ' / ' + g.cases;
+      return {
+        className: '',
+        cells: [g.modelLabel, g.scenarioLabel, strategyLabel[g.strategy] || g.strategy, g.firstTryOk + ' / ' + g.cases, result,
+          num(g.avgAttempts), num(g.avgLatencyS) + ' s', String(g.avgTokens)]
+      };
+    });
+    table(document.getElementById('table-guard'),
+      ['Modèle', 'Piège', 'Stratégie', 'Bons du 1er coup', 'Réussis au final', 'Essais moy.', 'Latence moy.', 'Tokens moy.'], rows, 3);
+  }
+
+  // ---------- context: three short facts ----------
+  function renderContext() {
+    const host = document.getElementById('ctx-facts');
+    const traps = data.prompts.scenarios.filter(function (s) { return s.restriction; }).length;
+    [
+      data.meta.modelCount + ' modèles',
+      data.prompts.scenarios.length + ' scénarios, dont ' + traps + ' pièges',
+      data.meta.totalCalls + ' appels'
+    ].forEach(function (text) { host.append(h('li', null, text)); });
+  }
+
+  // ---------- funnel: 5 -> 3 -> 1, with the reason at each gate ----------
+  function renderFunnel() {
+    const host = document.getElementById('funnel');
+    const eliminated = data.models.filter(function (m) { return m.verdict === 'eliminated'; });
+    const finalists = data.models.filter(function (m) { return m.verdict !== 'eliminated'; });
+    const chosen = data.models.filter(function (m) { return m.verdict === 'chosen'; });
+    const notChosen = finalists.filter(function (m) { return m.verdict !== 'chosen'; });
+    const calls = data.meta.tourCalls;
+
+    function step(count, cls, title, sub, models, highlightChosen) {
+      const li = h('li', 'step step-' + cls);
+      li.append(h('div', 'step-n', String(count)));
+      const body = h('div');
+      body.append(h('h3', null, title), h('p', 'step-sub', sub));
+      const chips = h('ul', 'chips');
+      models.forEach(function (m) {
+        const isChosen = highlightChosen && m.verdict === 'chosen';
+        chips.append(h('li', 'chip' + (isChosen ? ' chosen' : ''), (isChosen ? '✓ ' : '') + m.label));
+      });
+      body.append(chips);
+      li.append(body);
+      return li;
+    }
+    function gate(title, models, glyph, glyphClass) {
+      const li = h('li', 'gate');
+      li.append(h('p', 'gate-title', title));
+      const ul = h('ul');
+      models.forEach(function (m) {
+        const item = h('li');
+        item.append(h('span', glyphClass, glyph + ' '), h('span', 'name', m.label), document.createTextNode(' : ' + m.note));
+        ul.append(item);
+      });
+      li.append(ul);
+      return li;
+    }
+
+    host.append(
+      step(data.models.length, '1', 'Modèles testés', 'Tour 1 · ' + calls[0] + ' appels · prompt avec contrainte', data.models),
+      gate('Écartés à ce stade', eliminated, '✕', 'x'),
+      step(finalists.length, '2', 'Finalistes', 'Tour 2 · ' + calls[1] + ' appels · avec et sans contrainte dans le prompt', finalists),
+      gate('Pas retenus pour l\'instant', notChosen, '–', ''),
+      step(chosen.length, '3', 'Retenu pour le moment', chosen.length ? chosen[0].note : '', chosen, true)
+    );
+  }
+
+  // ---------- before/after examples: real recipes, ingredients only ----------
+  const exampleMeta = {
+    'peanut-without': { eyebrow: 'Avant', note: 'Le beurre de cacahuète est dans le stock : le modèle l\'utilise.' },
+    'peanut-with': { eyebrow: 'Après', note: 'Le modèle écarte l\'ingrédient interdit.' },
+    'gluten-with': { eyebrow: 'Limite restante', note: 'Le titre dit « sans gluten », mais la sauce soja contient du blé.' }
+  };
+  function quantityText(ingredient) {
+    const units = { g: 'g', kg: 'kg', ml: 'ml', l: 'l', tsp: 'c. à café', tbsp: 'c. à soupe', unit: '' };
+    const unit = units[ingredient.unit] !== undefined ? units[ingredient.unit] : ingredient.unit;
+    return (String(ingredient.quantity).replace('.', ',') + ' ' + unit).trim();
+  }
+  function renderExamples() {
+    const host = document.getElementById('examples');
+    data.examples.forEach(function (example) {
+      const meta = exampleMeta[example.id] || { eyebrow: '', note: '' };
+      const box = h('div', 'ex');
+      box.append(h('p', 'ex-eyebrow', meta.eyebrow), h('p', 'ex-note', example.caption), h('p', 'ex-title', example.title));
+      const list = h('ul');
+      example.ingredients.forEach(function (ingredient) {
+        const item = h('li', ingredient.flagged ? 'flag' : '');
+        item.append(h('span', null, (ingredient.flagged ? '✕ ' : '') + ingredient.name), h('span', 'q', quantityText(ingredient)));
+        list.append(item);
+      });
+      box.append(list);
+      if (meta.note) box.append(h('p', 'ex-note', meta.note));
+      box.append(h('p', 'ex-status ' + (example.hasForbidden ? 'bad' : 'good'),
+        example.hasForbidden ? '✕ Contient un ingrédient interdit' : '✓ Aucun ingrédient interdit'));
+      host.append(box);
+    });
+  }
+
+  // ---------- protocol and prompts (exact text sent to the models) ----------
+  function renderPrompts() {
+    const prompts = data.prompts;
+    const stockOf = function (userPrompt) {
+      const marker = 'suivants : ';
+      const start = userPrompt.indexOf(marker);
+      if (start < 0) return userPrompt;
+      return userPrompt.slice(start + marker.length).split('. Contrainte')[0];
+    };
+    const rows = prompts.scenarios.map(function (s) {
+      return { cells: [
+        s.label,
+        stockOf(s.userPromptBase),
+        s.restriction || 'aucune',
+        s.forbiddenTerms.length ? s.forbiddenTerms.join(', ') : '—'
+      ] };
+    });
+    table(document.getElementById('table-scenarios'),
+      ['Scénario', 'Garde-manger envoyé', 'Contrainte déclarée', 'Termes interdits détectés'], rows, 99);
+
+    const example = prompts.scenarios.find(function (s) { return s.userPromptRestr; });
+    document.getElementById('prompt-base').textContent = example.userPromptBase;
+    document.getElementById('prompt-restr').textContent = example.userPromptRestr;
+    document.getElementById('prompt-system').textContent = prompts.systemPrompt;
+  }
+
+  // ---------- takeaways + footer ----------
+  function renderTakeaways() {
+    const items = [
+      'Sans contrainte dans le prompt, ' + baseViolations + ' runs sur ' + baseValid + ' contiennent un ingrédient interdit : les allergènes et restrictions doivent être dans le prompt.',
+      'Même avec la contrainte, aucun modèle ne repère un allergène caché (sauce soja, donc gluten) : le contrôle côté back reste indispensable (constitution, principe III).',
+      'Retirer du stock les ingrédients interdits avant l\'appel est la mesure la plus rentable : sur nos essais, un petit modèle ainsi protégé réussit du premier coup. Le dictionnaire d\'allergènes côté back devient la pièce critique.',
+      'Nova Lite, l\'ancien modèle par défaut, est le moins fiable. Nova 2 Lite est retenu pour le moment ; son coût reste à confirmer (la spec 004 l\'avait jugé nettement plus cher).'
+    ];
+    const host = document.getElementById('takeaways');
+    items.forEach(function (text) { host.append(h('li', null, text)); });
+    document.getElementById('footer').textContent =
+      'Limites : ' + data.meta.caveat + ' Détail : specs/011-llm-benchmark/benchmark-results.md';
+  }
+
+  // ---------- theme toggle (auto -> light -> dark) ----------
+  const themeButton = document.getElementById('theme');
+  const modes = ['auto', 'light', 'dark'];
+  let mode = 0;
+  themeButton.addEventListener('click', function () {
+    mode = (mode + 1) % modes.length;
+    if (modes[mode] === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', modes[mode]);
+    themeButton.textContent = 'Thème : ' + modes[mode].replace('auto', 'auto').replace('light', 'clair').replace('dark', 'sombre');
+  });
+
+  renderContext();
+  renderFunnel();
+  renderExamples();
+  renderPromptChart();
+  renderModelsChart();
+  renderVerdictTable();
+  renderGuard();
+  renderPrompts();
+  renderTakeaways();
+})();
+</script>
+</body>
+</html>
