@@ -27,6 +27,16 @@ class ApiErrorTranslatorTest {
     }
 
     @Test
+    void invalidRequestUsesTheCallerSuppliedMessageForTheirOwnDomain() {
+        String message = translator.translate(response(HttpStatus.BAD_REQUEST,
+                "{\"code\":\"INVALID_REQUEST\",\"message\":\"La demande est invalide.\"}"),
+                "Au plus 20 allergènes sont acceptés.");
+
+        assertThat(message).contains("invalide").contains("Au plus 20 allergènes sont acceptés.")
+                .doesNotContain(UnitValue.validValues());
+    }
+
+    @Test
     void notFoundSuggestsListingAgain() {
         String message = translator.translate(response(HttpStatus.NOT_FOUND,
                 "{\"code\":\"INGREDIENT_NOT_FOUND\",\"message\":\"Cet ingrédient n'existe pas.\"}"));

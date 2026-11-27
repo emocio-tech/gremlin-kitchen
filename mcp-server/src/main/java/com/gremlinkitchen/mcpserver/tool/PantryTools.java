@@ -2,7 +2,6 @@ package com.gremlinkitchen.mcpserver.tool;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.function.Supplier;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -14,23 +13,21 @@ import com.gremlinkitchen.mcpserver.dto.PantryIngredient;
 import com.gremlinkitchen.mcpserver.dto.UnitValue;
 
 /** MCP tools managing the pantry; all business rules are enforced by the back end. */
-public class PantryTools {
+public class PantryTools extends AbstractMcpTool {
 
     private static final String UNITS_HELP = "Unités valides : g, kg, ml, l, tsp, tbsp, unit.";
-
-    private final GremlinKitchenApiClient client;
-    private final ApiErrorTranslator translator;
+    private static final String INVALID_REQUEST_MESSAGE = "Le nom doit être renseigné, la quantité "
+            + "strictement positive et l'unité parmi : " + UnitValue.validValues() + ".";
 
     public PantryTools(GremlinKitchenApiClient client, ApiErrorTranslator translator) {
-        this.client = client;
-        this.translator = translator;
+        super(client, translator);
     }
 
     @McpTool(name = "list_pantry_ingredients",
             description = "Liste les ingrédients du garde-manger de l'utilisateur (id, nom, quantité, unité). "
                     + "La liste peut être vide.")
     public List<PantryIngredient> listPantryIngredients() {
-        return call(() -> client.getPantry().ingredients());
+        return call(() -> client.getPantry().ingredients(), INVALID_REQUEST_MESSAGE);
     }
 
     @McpTool(name = "add_pantry_ingredient",
@@ -40,7 +37,8 @@ public class PantryTools {
             @McpToolParam(description = "Nom de l'ingrédient", required = true) String name,
             @McpToolParam(description = "Quantité, strictement positive", required = true) BigDecimal quantity,
             @McpToolParam(description = UNITS_HELP, required = true) String unit) {
-        return call(() -> client.addIngredient(new IngredientRequest(name, quantity, parseUnit(unit))));
+        return call(() -> client.addIngredient(new IngredientRequest(name, quantity, parseUnit(unit))),
+                INVALID_REQUEST_MESSAGE);
     }
 
     @McpTool(name = "update_pantry_ingredient",
@@ -67,7 +65,7 @@ public class PantryTools {
                     name != null ? name : current.name(),
                     quantity != null ? quantity : current.quantity(),
                     unit != null ? parseUnit(unit) : current.unit()));
-        });
+        }, INVALID_REQUEST_MESSAGE);
     }
 
     @McpTool(name = "delete_pantry_ingredient",
@@ -77,26 +75,19 @@ public class PantryTools {
         call(() -> {
             client.deleteIngredient(id);
             return null;
-        });
+        }, INVALID_REQUEST_MESSAGE);
         return "Ingrédient supprimé du garde-manger (id " + id + ").";
     }
 
     /** The tool schema exposes the unit as plain text so that the lowercase contract values are accepted. */
     private static UnitValue parseUnit(String unit) {
+        if (unit == null || unit.isBlank()) {
+            throw new McpToolException("L'unité est manquante. " + UNITS_HELP);
+        }
         try {
             return UnitValue.fromContractValue(unit.strip());
         } catch (IllegalArgumentException e) {
             throw new McpToolException("Unité « " + unit + " » invalide. " + UNITS_HELP);
-        }
-    }
-
-    private <T> T call(Supplier<T> backCall) {
-        try {
-            return backCall.get();
-        } catch (McpToolException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            throw new McpToolException(translator.translate(e));
         }
     }
 }

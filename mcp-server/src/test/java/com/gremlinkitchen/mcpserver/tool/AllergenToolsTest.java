@@ -3,6 +3,7 @@ package com.gremlinkitchen.mcpserver.tool;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -100,7 +101,7 @@ class AllergenToolsTest {
         RuntimeException failure = new RuntimeException("400");
         when(client.getProfile()).thenReturn(new Profile(twenty));
         when(client.updateProfile(any())).thenThrow(failure);
-        when(translator.translate(failure)).thenReturn("Au plus 20 allergènes sont acceptés.");
+        when(translator.translate(eq(failure), any())).thenReturn("Au plus 20 allergènes sont acceptés.");
 
         assertThatThrownBy(() -> tools.addAllergen("sesame"))
                 .isInstanceOf(McpToolException.class)
@@ -111,7 +112,7 @@ class AllergenToolsTest {
     void backErrorOnReadBecomesReadableToolError() {
         RuntimeException failure = new RuntimeException("connection refused");
         when(client.getProfile()).thenThrow(failure);
-        when(translator.translate(failure)).thenReturn("Le back est injoignable.");
+        when(translator.translate(eq(failure), any())).thenReturn("Le back est injoignable.");
 
         assertThatThrownBy(() -> tools.listAllergens())
                 .isInstanceOf(McpToolException.class)

@@ -4,7 +4,6 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -15,20 +14,20 @@ import com.gremlinkitchen.mcpserver.client.GremlinKitchenApiClient;
 import com.gremlinkitchen.mcpserver.dto.Profile;
 
 /** Outils MCP de gestion des allergènes ; le back reste maître de la normalisation et des limites. */
-public class AllergenTools {
+public class AllergenTools extends AbstractMcpTool {
 
-    private final GremlinKitchenApiClient client;
-    private final ApiErrorTranslator translator;
+    private static final String INVALID_REQUEST_MESSAGE = "Vérifiez chaque allergène : texte non vide "
+            + "contenant au moins une lettre ou un chiffre, au plus 50 caractères, et au plus 20 allergènes "
+            + "déclarés au total.";
 
     public AllergenTools(GremlinKitchenApiClient client, ApiErrorTranslator translator) {
-        this.client = client;
-        this.translator = translator;
+        super(client, translator);
     }
 
     @McpTool(name = "list_allergens",
             description = "Liste les allergènes déclarés dans le profil de l'utilisateur (liste vide si aucun).")
     public List<String> listAllergens() {
-        return callBack(() -> client.getProfile().allergens());
+        return call(() -> client.getProfile().allergens(), INVALID_REQUEST_MESSAGE);
     }
 
     @McpTool(name = "add_allergen",
@@ -38,7 +37,7 @@ public class AllergenTools {
             @McpToolParam(description = "Nom de l'allergène à ajouter (texte non vide, ex. « arachide »)",
                     required = true) String allergen) {
         requireNotBlank(allergen);
-        return callBack(() -> {
+        return call(() -> {
             List<String> current = client.getProfile().allergens();
             String wanted = AllergenComparison.key(allergen);
             if (current.stream().anyMatch(existing -> AllergenComparison.key(existing).equals(wanted))) {
@@ -47,7 +46,7 @@ public class AllergenTools {
             List<String> updated = new ArrayList<>(current);
             updated.add(allergen.strip());
             return client.updateProfile(new Profile(updated)).allergens();
-        });
+        }, INVALID_REQUEST_MESSAGE);
     }
 
     @McpTool(name = "remove_allergen",
@@ -57,7 +56,7 @@ public class AllergenTools {
             @McpToolParam(description = "Nom de l'allergène à retirer (texte non vide, ex. « arachide »)",
                     required = true) String allergen) {
         requireNotBlank(allergen);
-        return callBack(() -> {
+        return call(() -> {
             List<String> current = client.getProfile().allergens();
             String wanted = AllergenComparison.key(allergen);
             List<String> remaining = current.stream()
@@ -68,23 +67,13 @@ public class AllergenTools {
                         + "Allergènes déclarés : " + (current.isEmpty() ? "aucun" : String.join(", ", current)) + ".");
             }
             return client.updateProfile(new Profile(remaining)).allergens();
-        });
+        }, INVALID_REQUEST_MESSAGE);
     }
 
     private static void requireNotBlank(String allergen) {
         if (allergen == null || allergen.isBlank()) {
             throw new McpToolException(
                     "Le nom de l'allergène est vide : indiquez un texte non vide, par exemple « arachide ».");
-        }
-    }
-
-    private <T> T callBack(Supplier<T> call) {
-        try {
-            return call.get();
-        } catch (McpToolException exception) {
-            throw exception;
-        } catch (RuntimeException exception) {
-            throw new McpToolException(translator.translate(exception));
         }
     }
 

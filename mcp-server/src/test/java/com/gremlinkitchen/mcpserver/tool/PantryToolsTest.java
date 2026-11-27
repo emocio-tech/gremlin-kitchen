@@ -38,7 +38,7 @@ class PantryToolsTest {
     void setUp() {
         client = mock(GremlinKitchenApiClient.class);
         translator = mock(ApiErrorTranslator.class);
-        when(translator.translate(any())).thenReturn("message traduit");
+        when(translator.translate(any(), any())).thenReturn("message traduit");
         tools = new PantryTools(client, translator);
     }
 
@@ -71,7 +71,7 @@ class PantryToolsTest {
     @Test
     void reportsDuplicateIngredientAsToolError() {
         when(client.addIngredient(any())).thenThrow(status(HttpStatus.CONFLICT));
-        when(translator.translate(any())).thenReturn("Cet ingrédient est déjà présent.");
+        when(translator.translate(any(), any())).thenReturn("Cet ingrédient est déjà présent.");
 
         assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, "g"))
                 .isInstanceOf(McpToolException.class)
@@ -81,7 +81,7 @@ class PantryToolsTest {
     @Test
     void reportsInvalidRequestAsToolError() {
         when(client.addIngredient(any())).thenThrow(status(HttpStatus.BAD_REQUEST));
-        when(translator.translate(any()))
+        when(translator.translate(any(), any()))
                 .thenReturn("Demande invalide. Unités valides : g, kg, ml, l, tsp, tbsp, unit.");
 
         assertThatThrownBy(() -> tools.addPantryIngredient("", BigDecimal.ZERO, "g"))
@@ -136,7 +136,7 @@ class PantryToolsTest {
     void reportsBackNotFoundOnUpdateAsToolError() {
         when(client.getPantry()).thenReturn(new Pantry(List.of(FLOUR)));
         when(client.updateIngredient(any(), any())).thenThrow(status(HttpStatus.NOT_FOUND));
-        when(translator.translate(any())).thenReturn("Ingrédient introuvable, relistez le garde-manger.");
+        when(translator.translate(any(), any())).thenReturn("Ingrédient introuvable, relistez le garde-manger.");
 
         assertThatThrownBy(() -> tools.updatePantryIngredient("id-1", "X", null, null))
                 .isInstanceOf(McpToolException.class)
@@ -146,7 +146,7 @@ class PantryToolsTest {
     @Test
     void reportsUnreachableBackOnUpdateAsToolError() {
         when(client.getPantry()).thenThrow(new IllegalStateException("connection refused"));
-        when(translator.translate(any())).thenReturn("Application injoignable.");
+        when(translator.translate(any(), any())).thenReturn("Application injoignable.");
 
         assertThatThrownBy(() -> tools.updatePantryIngredient("id-1", "X", null, null))
                 .isInstanceOf(McpToolException.class)
@@ -164,7 +164,7 @@ class PantryToolsTest {
     @Test
     void reportsUnknownIdOnDeleteAsToolError() {
         doThrow(status(HttpStatus.NOT_FOUND)).when(client).deleteIngredient("unknown");
-        when(translator.translate(any())).thenReturn("Ingrédient introuvable, relistez le garde-manger.");
+        when(translator.translate(any(), any())).thenReturn("Ingrédient introuvable, relistez le garde-manger.");
 
         assertThatThrownBy(() -> tools.deletePantryIngredient("unknown"))
                 .isInstanceOf(McpToolException.class)
@@ -174,6 +174,14 @@ class PantryToolsTest {
     @Test
     void rejectsUnknownUnitWithValidUnitsAndWithoutCallingBackEnd() {
         assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, "pinch"))
+                .isInstanceOf(McpToolException.class)
+                .hasMessageContaining("g, kg, ml, l, tsp, tbsp, unit");
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void rejectsMissingUnitAsToolErrorWithoutCallingBackEnd() {
+        assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, null))
                 .isInstanceOf(McpToolException.class)
                 .hasMessageContaining("g, kg, ml, l, tsp, tbsp, unit");
         verifyNoInteractions(client);
