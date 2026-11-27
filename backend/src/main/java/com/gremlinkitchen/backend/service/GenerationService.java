@@ -103,12 +103,12 @@ public class GenerationService {
 
         AllergenGuard.FilteredPantry filtered = allergenGuard.filterPantry(pantry, allergens);
         PantryResponse filteredPantry = filtered.pantry();
+        List<String> notices = allergenGuard.noticesFor(filtered, allergens);
         if (filteredPantry.ingredients().isEmpty()) {
             LOGGER.info("Every pantry ingredient matches a declared allergen; returning GENERATION_IMPOSSIBLE without calling the generator");
-            return generationImpossible();
+            return generationImpossible(notices);
         }
-        return attemptGeneration(
-                filteredPantry, new GenerationContext(allergens, craving), allergenGuard.noticesFor(filtered, allergens));
+        return attemptGeneration(filteredPantry, new GenerationContext(allergens, craving), notices);
     }
 
     private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext context, List<String> notices) {
@@ -152,7 +152,7 @@ public class GenerationService {
 
         if (consistentRecipes.isEmpty()) {
             LOGGER.info("No recipe remained consistent with the pantry; returning GENERATION_IMPOSSIBLE");
-            return generationImpossible();
+            return generationImpossible(notices);
         }
         return new GenerationOutcome.Success(consistentRecipes, notices);
     }
@@ -173,7 +173,18 @@ public class GenerationService {
     }
 
     private GenerationOutcome generationImpossible() {
-        return new GenerationOutcome.Failure(GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage());
+        return generationImpossible(List.of());
+    }
+
+    /**
+     * @param notices allergen notices (research.md R9) that would otherwise be lost: GENERATION_IMPOSSIBLE
+     *                 carries no dedicated notices field in the contract, so they are appended to the message
+     */
+    private GenerationOutcome generationImpossible(List<String> notices) {
+        String message = notices.isEmpty()
+                ? GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()
+                : GenerationError.GENERATION_IMPOSSIBLE.defaultMessage() + " " + String.join(" ", notices);
+        return new GenerationOutcome.Failure(GenerationError.GENERATION_IMPOSSIBLE, message);
     }
 
     private GenerationOutcome serviceUnavailable(String message) {

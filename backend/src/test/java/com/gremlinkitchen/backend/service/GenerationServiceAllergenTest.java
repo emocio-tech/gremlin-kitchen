@@ -88,9 +88,12 @@ class GenerationServiceAllergenTest {
         return ((GenerationOutcome.Success) outcome).recipes();
     }
 
-    private static GenerationOutcome generationImpossible() {
-        return new GenerationOutcome.Failure(
-                GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage());
+    /** GENERATION_IMPOSSIBLE carries no dedicated notices field: lost allergen notices are appended to the message. */
+    private static GenerationOutcome generationImpossible(String... notices) {
+        String message = notices.length == 0
+                ? GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()
+                : GenerationError.GENERATION_IMPOSSIBLE.defaultMessage() + " " + String.join(" ", notices);
+        return new GenerationOutcome.Failure(GenerationError.GENERATION_IMPOSSIBLE, message);
     }
 
     @Test
@@ -122,7 +125,8 @@ class GenerationServiceAllergenTest {
         givenPantry("crème", "beurre");
         givenAllergens("lactose");
 
-        assertThat(service.generate(null)).isEqualTo(generationImpossible());
+        assertThat(service.generate(null)).isEqualTo(generationImpossible(
+                "Ingrédients du garde-manger ignorés car ils correspondent à l'allergène déclaré « lactose » : crème, beurre."));
         verifyNoInteractions(recipeGenerator);
     }
 
@@ -132,7 +136,8 @@ class GenerationServiceAllergenTest {
         givenAllergens("lactose");
         given(recipeGenerator.generate(any(), any())).willReturn(candidates(recipe("Piège", "riz", "crème")));
 
-        assertThat(service.generate(null)).isEqualTo(generationImpossible());
+        assertThat(service.generate(null)).isEqualTo(generationImpossible(
+                "Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « lactose » : crème."));
         verify(recipeGenerator, times(1)).generate(any(), any());
     }
 
@@ -172,7 +177,8 @@ class GenerationServiceAllergenTest {
                 .willReturn(new ProfileDto(List.of("lactose")));
 
         assertThat(recipesOf(service.generate(null))).containsExactly(withCream);
-        assertThat(service.generate(null)).isEqualTo(generationImpossible());
+        assertThat(service.generate(null)).isEqualTo(generationImpossible(
+                "Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « lactose » : crème."));
     }
 
     @Test

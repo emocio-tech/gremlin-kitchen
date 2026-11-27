@@ -74,11 +74,25 @@ describe('ProfileStateService', () => {
     expect(service.loadError()).toBe(API_ERROR_MESSAGES.SERVICE_UNAVAILABLE);
   });
 
-  it('should keep the generic load message for any other loading failure', () => {
+  it('should expose the unreachable-service message as loadError when the server cannot be reached', () => {
+    getProfile.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+    const service = createService();
+
+    expect(service.loadError()).toBe(API_ERROR_MESSAGES.UNREACHABLE);
+  });
+
+  it('should expose the timeout message as loadError when the request times out', () => {
+    getProfile.mockReturnValueOnce(throwError(() => new TimeoutError()));
+    const service = createService();
+
+    expect(service.loadError()).toBe(API_ERROR_MESSAGES.TIMEOUT);
+  });
+
+  it('should keep the generic load message for an unclassified loading failure', () => {
     getProfile.mockReturnValueOnce(throwError(() => new Error('network')));
     const service = createService();
 
-    expect(service.loadError()).toBe('Impossible de charger votre profil.');
+    expect(service.loadError()).toBe(API_ERROR_MESSAGES.UNEXPECTED);
   });
 
   it('should replace the list with the server answer after adding (normalised form)', async () => {

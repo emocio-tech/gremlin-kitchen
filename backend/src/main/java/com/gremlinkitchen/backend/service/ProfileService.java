@@ -59,6 +59,9 @@ public class ProfileService {
     @Transactional
     public ProfileDto replaceProfile(ProfileDto request) {
         List<String> normalized = normalize(validate(request));
+        if (normalized.size() > MAX_ALLERGENS) {
+            throw new InvalidProfileException("Au plus " + MAX_ALLERGENS + " allergènes sont acceptés.");
+        }
         try {
             Profile profile = repository.findById(Profile.SINGLE_ID).orElseGet(Profile::empty);
             profile.replaceAllergens(normalized);
@@ -71,9 +74,6 @@ public class ProfileService {
     private static List<String> validate(ProfileDto request) {
         if (request == null || request.allergens() == null) {
             throw new InvalidProfileException("La liste des allergènes est absente.");
-        }
-        if (request.allergens().size() > MAX_ALLERGENS) {
-            throw new InvalidProfileException("Au plus " + MAX_ALLERGENS + " allergènes sont acceptés.");
         }
         List<String> texts = new ArrayList<>();
         for (Object element : request.allergens()) {

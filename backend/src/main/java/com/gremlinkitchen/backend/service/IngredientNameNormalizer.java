@@ -28,6 +28,17 @@ public final class IngredientNameNormalizer {
     }
 
     /**
+     * {@link #key(String)}, puis retrait d'un {@code s} ou {@code x} final, seulement si le résultat garde au
+     * moins {@value #MIN_SINGULAR_LENGTH} caractères (protège « pois », « noix », « riz »). Rend comparables
+     * deux noms d'ingrédient au singulier/pluriel près avec la même règle que {@link #tokens(String)}, pour
+     * que la correspondance d'allergènes et le contrôle de cohérence du garde-manger s'accordent sur ce qui
+     * compte comme « le même ingrédient ».
+     */
+    public static String singularKey(String name) {
+        return singular(key(name));
+    }
+
+    /**
      * Découpe le nom en jetons : {@link #key(String)}, puis coupure sur tout caractère non
      * alphanumérique, puis retrait d'un {@code s} ou {@code x} final par jeton, seulement si le jeton
      * garde au moins quatre caractères. L'opération est idempotente.

@@ -274,7 +274,9 @@ class GenerationServiceCravingTest {
         GenerationOutcome outcome = newService().generate("gâteau aux noix");
 
         assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
-                GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
+                GenerationError.GENERATION_IMPOSSIBLE,
+                GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()
+                        + " Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « noix » : noix."));
         verify(recipeGenerator).generate(
                 pantryWithEgg(),
                 new GenerationContext(List.of("noix"), Craving.of("gâteau aux noix")));

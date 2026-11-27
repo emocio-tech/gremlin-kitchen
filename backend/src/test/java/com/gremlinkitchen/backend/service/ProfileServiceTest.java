@@ -93,17 +93,27 @@ class ProfileServiceTest {
     }
 
     @Test
-    void replaceRejectsMoreThanTwentyRawElementsEvenIfBlank() {
+    void replaceAcceptsMoreThanTwentyRawElementsOnceBlankOnesAreIgnored() {
         Object[] raw = new Object[21];
         Arrays.fill(raw, "");
 
-        assertRejectedAndProfileUnchanged(request(raw));
+        assertThat(service.replaceProfile(request(raw)).allergens()).isEmpty();
     }
 
     @Test
-    void replaceRejectsMoreThanTwentyRawElementsEvenIfDuplicates() {
+    void replaceAcceptsMoreThanTwentyRawElementsOnceDuplicatesAreMerged() {
         Object[] raw = new Object[21];
         Arrays.fill(raw, "lait");
+
+        assertThat(service.replaceProfile(request(raw)).allergens()).containsExactly("lait");
+    }
+
+    @Test
+    void replaceRejectsMoreThanTwentyNormalizedElements() {
+        Object[] raw = new Object[21];
+        for (int i = 0; i < raw.length; i++) {
+            raw[i] = "allergene" + (char) ('a' + i);
+        }
 
         assertRejectedAndProfileUnchanged(request(raw));
     }

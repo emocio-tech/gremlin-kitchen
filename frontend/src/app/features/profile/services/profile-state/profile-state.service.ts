@@ -34,12 +34,10 @@ export class ProfileStateService {
     }
   });
 
-  /** Message for a failed load: a distinct one when the service is unavailable. */
+  /** Message for a failed load, from the same mapping as a failed save. */
   readonly loadError: Signal<string> = computed(() => {
     const error = this.profileCall.error();
-    return error?.kind === 'CONTRACT' && error.code === 'SERVICE_UNAVAILABLE'
-      ? messageFor(error)
-      : 'Impossible de charger votre profil.';
+    return error ? messageFor(error) : 'Impossible de charger votre profil.';
   });
 
   /** Follows the loaded profile; a successful write then replaces it with the server answer. */
