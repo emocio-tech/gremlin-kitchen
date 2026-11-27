@@ -52,6 +52,9 @@ export class RecipeGenerationStateService {
     this.lastRequestHadCravingState.set(craving !== '');
     this.statusState.set('loading');
     this.errorState.set(null);
+    // Never keep stale results on screen: they may predate a newly declared allergen.
+    this.recipesState.set([]);
+    this.noticesState.set([]);
     this.api
       .generate(craving === '' ? undefined : craving)
       .pipe(takeUntilDestroyed(this.destroyRef))

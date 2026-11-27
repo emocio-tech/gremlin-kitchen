@@ -75,7 +75,7 @@ describe('RecipeGenerationStateService', () => {
     response$ = new Subject<GenerationResult>();
 
     service.generate();
-    expect(service.recipes()).toEqual([recipe('A')]);
+    expect(service.recipes()).toEqual([]);
     response$.next(result([recipe('B'), recipe('C')]));
 
     expect(service.recipes()).toEqual([recipe('B'), recipe('C')]);
@@ -110,7 +110,7 @@ describe('RecipeGenerationStateService', () => {
     expect(service.notices()).toEqual([]);
   });
 
-  it('should keep the previous recipes and notices after a failure', () => {
+  it('should clear the previous recipes and notices when a failure follows a success', () => {
     const service = createService();
     service.generate();
     response$.next(result([recipe('A')], ['Avis.']));
@@ -119,7 +119,23 @@ describe('RecipeGenerationStateService', () => {
     service.generate();
     response$.error('SERVICE_UNAVAILABLE');
 
-    expect(service.notices()).toEqual(['Avis.']);
+    expect(service.recipes()).toEqual([]);
+    expect(service.notices()).toEqual([]);
+    expect(service.status()).toBe('error');
+    expect(service.error()).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('should clear the previous recipes and notices as soon as a new generation starts', () => {
+    const service = createService();
+    service.generate();
+    response$.next(result([recipe('A')], ['Avis.']));
+    response$ = new Subject<GenerationResult>();
+
+    service.generate();
+
+    expect(service.status()).toBe('loading');
+    expect(service.recipes()).toEqual([]);
+    expect(service.notices()).toEqual([]);
   });
 
   it('should expose the notices as a read-only signal', () => {
@@ -151,19 +167,6 @@ describe('RecipeGenerationStateService', () => {
     expect(service.status()).toBe('error');
     expect(service.error()).toBe(code);
     expect(service.isLoading()).toBe(false);
-  });
-
-  it('should keep the previous recipes after a failure', () => {
-    const service = createService();
-    service.generate();
-    response$.next(result([recipe('A')]));
-    response$ = new Subject<GenerationResult>();
-
-    service.generate();
-    response$.error('SERVICE_UNAVAILABLE');
-
-    expect(service.status()).toBe('error');
-    expect(service.recipes()).toEqual([recipe('A')]);
   });
 
   it('should clear the error when generation restarts and allow a new call after failure', () => {
