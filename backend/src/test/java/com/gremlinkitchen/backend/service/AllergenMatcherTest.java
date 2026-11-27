@@ -395,6 +395,25 @@ class AllergenMatcherTest {
         assertThat(matchReal("sauce soja", "soja")).contains("soja");
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"sauce de soja", "shoyu", "tamari", "Sauce de soja claire"})
+    void soySauceVariantsHideWheatAndAreRejectedForGluten(String ingredient) {
+        assertThat(matchReal(ingredient, "gluten")).contains("gluten");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"sauce de soja", "shoyu"})
+    void soySauceVariantsAreRejectedForSoy(String ingredient) {
+        assertThat(matchReal(ingredient, "soja")).contains("soja");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"sauce de soja sans gluten", "shoyu sans gluten", "tamari sans gluten"})
+    void glutenFreeSoySauceVariantsAreNotRejectedForGlutenButStillForSoy(String ingredient) {
+        assertThat(matchReal(ingredient, "gluten")).isEmpty();
+        assertThat(matchReal(ingredient, "soja")).contains("soja");
+    }
+
     @Test
     void glutenFreeSoySauceIsStillRejectedForSoy() {
         assertThat(matchReal("sauce soja sans gluten", "soja")).contains("soja");

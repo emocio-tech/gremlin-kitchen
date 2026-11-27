@@ -42,6 +42,8 @@ public class GenerationService {
             "L'ingrédient « %s » mentionné dans votre envie n'est pas disponible dans votre garde-manger.";
     private static final int MAX_NOTICE_NAME_LENGTH = 100;
     private static final int MAX_NOTICES = 5;
+    private static final int MAX_FORBIDDEN_NAME_LENGTH = 100;
+    private static final int MAX_FORBIDDEN_INGREDIENTS = 20;
 
     private final PantryReader pantryReader;
     private final RecipeGenerator recipeGenerator;
@@ -176,7 +178,12 @@ public class GenerationService {
                         allergenSafeRecipes, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
-            cumulativeForbiddenIngredients.addAll(forbiddenIngredientsOf(structurallyValidRecipes, context.allergens()));
+            for (ForbiddenIngredient forbidden : forbiddenIngredientsOf(structurallyValidRecipes, context.allergens())) {
+                if (cumulativeForbiddenIngredients.size() >= MAX_FORBIDDEN_INGREDIENTS) {
+                    break;
+                }
+                cumulativeForbiddenIngredients.add(sanitized(forbidden));
+            }
 
             if (attempt == properties.maxAttempts()) {
                 LOGGER.warn("Every structurally valid recipe still rejected for a declared allergen after {} attempts",
@@ -208,6 +215,18 @@ public class GenerationService {
         return recipes.stream()
                 .flatMap(recipe -> allergenGuard.matchingIngredients(recipe, allergens).stream())
                 .toList();
+    }
+
+    /**
+     * The ingredient name comes from the model's own output and is fed back into the next prompt: strip it
+     * and truncate it so a runaway or hostile response cannot inflate or steer the retry prompt.
+     */
+    private static ForbiddenIngredient sanitized(ForbiddenIngredient forbidden) {
+        String name = forbidden.ingredientName().strip();
+        if (name.codePointCount(0, name.length()) > MAX_FORBIDDEN_NAME_LENGTH) {
+            name = name.substring(0, name.offsetByCodePoints(0, MAX_FORBIDDEN_NAME_LENGTH));
+        }
+        return new ForbiddenIngredient(name, forbidden.allergen());
     }
 
     /** Callers must have already filtered out recipes rejected by the allergen guard. */

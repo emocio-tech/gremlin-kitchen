@@ -378,6 +378,45 @@ class GenerationServiceTest {
     }
 
     @Test
+    void truncatesAndStripsForbiddenIngredientNamesBeforeTheRetryPrompt() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        String oversizedName = "  cacahuète " + "x".repeat(5000) + "  ";
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeWithIngredients("Tarte", oversizedName))))
+                .willReturn(new RawGenerationResult.Success(List.of(validRecipeUsingEggs(2))));
+
+        newService().generate(null);
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(2)).generate(any(), contextCaptor.capture());
+        List<ForbiddenIngredient> forbidden = contextCaptor.getAllValues().get(1).forbiddenIngredients();
+        assertThat(forbidden).hasSize(1);
+        assertThat(forbidden.get(0).ingredientName()).hasSize(100).startsWith("cacahuète x");
+        assertThat(forbidden.get(0).allergen()).isEqualTo(PEANUT_ALLERGEN);
+    }
+
+    @Test
+    void capsTheNumberOfForbiddenIngredientsSentOnARetry() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        String[] manyPeanutNames = java.util.stream.IntStream.range(0, 50)
+                .mapToObj(index -> "cacahuète " + index)
+                .toArray(String[]::new);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeWithIngredients("Tarte", manyPeanutNames))))
+                .willReturn(new RawGenerationResult.Success(List.of(validRecipeUsingEggs(2))));
+
+        newService().generate(null);
+
+        ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
+        verify(recipeGenerator, times(2)).generate(any(), contextCaptor.capture());
+        assertThat(contextCaptor.getAllValues().get(1).forbiddenIngredients()).hasSize(20);
+    }
+
+    @Test
     void cumulatesForbiddenIngredientsAcrossRetriesWithoutDuplicates() {
         // Edge case: attempt 1 and attempt 2 each reject a DIFFERENT ingredient (no overlap), so only
         // true cross-attempt accumulation (not a reset per attempt) can make the 3rd context hold both.

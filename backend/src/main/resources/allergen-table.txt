@@ -20,8 +20,8 @@ exclude: beurre de cacahuète | beurre de cacao | beurre de karité | lait de co
 
 [gluten]
 alias: gluten | blé | blés
-term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière | avoine | pizza | croissant | tortilla | gnocchi | biscotte | sauce soja
-exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande | sauce soja sans gluten
+term: blé | blés | farine | seigle | orge | épeautre | pain | pâte | semoule | boulgour | couscous | chapelure | seitan | kamut | spaghetti | tagliatelle | nouilles | macaroni | lasagne | baguette | brioche | biscuit | bière | avoine | pizza | croissant | tortilla | gnocchi | biscotte | sauce soja | sauce de soja | shoyu | tamari
+exclude: farine de riz | farine de maïs | farine de sarrasin | farine de coco | farine de pois chiche | pâte de curry | pâte de tomate | pâte d'amande | sauce soja sans gluten | sauce de soja sans gluten | shoyu sans gluten | tamari sans gluten
 
 [œuf]
 alias: œuf | oeuf | œufs
@@ -43,7 +43,7 @@ term: crevette | gambas | crabe | homard | langoustine | écrevisse | langouste 
 
 [soja]
 alias: soja
-term: soja | tofu | tempeh | edamame | sauce soja | miso | lait de soja | tamari
+term: soja | tofu | tempeh | edamame | sauce soja | sauce de soja | shoyu | miso | lait de soja | tamari
 
 [sésame]
 alias: sésame
