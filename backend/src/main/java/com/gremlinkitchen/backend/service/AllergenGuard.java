@@ -78,9 +78,20 @@ final class AllergenGuard {
 
     /** Indique si au moins un ingrédient de la recette correspond à un allergène déclaré. */
     boolean rejectsRecipe(RawRecipe recipe, List<String> declaredAllergens) {
+        return firstRejectingAllergen(recipe, declaredAllergens).isPresent();
+    }
+
+    /**
+     * Retourne l'allergène déclaré (tel que fourni) qui correspond à un ingrédient de la recette, ou vide si
+     * aucun. Les ingrédients sont parcourus dans l'ordre de la recette, puis les allergènes dans l'ordre de
+     * déclaration : le premier couple qui correspond l'emporte.
+     */
+    Optional<String> firstRejectingAllergen(RawRecipe recipe, List<String> declaredAllergens) {
         return recipe.ingredients().stream()
                 .map(RecipeIngredient::name)
-                .anyMatch(name -> matcher.firstMatchingAllergen(name, declaredAllergens).isPresent());
+                .map(name -> matcher.firstMatchingAllergen(name, declaredAllergens))
+                .flatMap(Optional::stream)
+                .findFirst();
     }
 
     /** Liste, dans l'ordre de la recette, les ingrédients qui correspondent à un allergène déclaré. */

@@ -1,6 +1,7 @@
 package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
@@ -46,7 +47,7 @@ class GenerationServiceCravingNoticeTest {
     private ProfileService profileService;
 
     private final RecipeResponseValidator responseValidator = new RecipeResponseValidator();
-    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
+    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null, null);
     private final PantryConsistencyChecker consistencyChecker = new PantryConsistencyChecker(properties);
     private final AllergenGuard allergenGuard = new AllergenGuard(new AllergenMatcher(AllergenTable.fromClasspath("allergen-table.txt")));
 
@@ -57,7 +58,7 @@ class GenerationServiceCravingNoticeTest {
 
     private GenerationService newService() {
         return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties,
-                profileService, allergenGuard);
+                profileService, allergenGuard, CorrectorStubs.recoveringNothing());
     }
 
     private static PantryResponse pantryWithEgg() {

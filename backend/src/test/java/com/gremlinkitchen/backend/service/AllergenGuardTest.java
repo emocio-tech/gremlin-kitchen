@@ -113,6 +113,29 @@ class AllergenGuardTest {
     }
 
     @Test
+    void exposesTheDeclaredAllergenThatRejectsTheRecipe() {
+        assertThat(guard.firstRejectingAllergen(recipeWith("riz", "thon"), List.of("lactose", "poisson")))
+                .contains("poisson");
+    }
+
+    @Test
+    void exposesTheFirstDeclaredAllergenWhenSeveralMatch() {
+        assertThat(guard.firstRejectingAllergen(recipeWith("crème", "thon"), List.of("lactose", "poisson")))
+                .contains("lactose");
+    }
+
+    @Test
+    void exposesNoAllergenWhenNothingMatches() {
+        assertThat(guard.firstRejectingAllergen(recipeWith("riz", "lait de coco"), List.of("lactose", "poisson")))
+                .isEmpty();
+    }
+
+    @Test
+    void exposesNoAllergenWithoutDeclaredAllergen() {
+        assertThat(guard.firstRejectingAllergen(recipeWith("crème", "thon"), List.of())).isEmpty();
+    }
+
+    @Test
     void matchingIngredientsReturnsTheSingleIngredientMatchingADeclaredAllergen() {
         assertThat(guard.matchingIngredients(recipeWith("riz", "crème fraîche"), List.of("lactose")))
                 .containsExactly(new ForbiddenIngredient("crème fraîche", "lactose"));

@@ -35,7 +35,7 @@ public class PantryConsistencyChecker {
         for (RecipeIngredient ingredient : recipe.ingredients()) {
             Optional<RejectionReason> rejection = checkIngredient(ingredient, pantry);
             if (rejection.isPresent()) {
-                return RecipeValidationResult.rejected(rejection.get());
+                return RecipeValidationResult.rejected(recipe, rejection.get(), ingredient.name());
             }
         }
         return RecipeValidationResult.accepted(recipe);

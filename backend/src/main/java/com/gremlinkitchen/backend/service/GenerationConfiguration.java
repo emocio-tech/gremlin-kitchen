@@ -20,6 +20,12 @@ public class GenerationConfiguration {
         return new LlmProxyRecipeGenerator(chatClientBuilder, properties);
     }
 
+    /** Second model (feature 016): same proxy as the generator, model chosen by {@code generation.corrector-model}. */
+    @Bean
+    public RecipeCorrector recipeCorrector(ChatClient.Builder chatClientBuilder, GenerationProperties properties) {
+        return new LlmProxyRecipeCorrector(chatClientBuilder, properties);
+    }
+
     /** Table des allergènes lue au démarrage ; un fichier mal formé fait échouer le démarrage. */
     @Bean
     AllergenTable allergenTable() {

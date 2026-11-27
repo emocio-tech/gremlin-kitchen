@@ -1,6 +1,7 @@
 package com.gremlinkitchen.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -60,7 +61,7 @@ class GenerationServiceCravingTest {
     private ProfileService profileService;
 
     private final RecipeResponseValidator responseValidator = new RecipeResponseValidator();
-    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
+    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null, null);
     private final PantryConsistencyChecker consistencyChecker = new PantryConsistencyChecker(properties);
 
     private final AllergenGuard allergenGuard = new AllergenGuard(new AllergenMatcher(AllergenTable.fromClasspath("allergen-table.txt")));
@@ -72,7 +73,7 @@ class GenerationServiceCravingTest {
 
     private GenerationService newService() {
         return new GenerationService(pantryReader, recipeGenerator, responseValidator, consistencyChecker, keyValidator, properties,
-                profileService, allergenGuard);
+                profileService, allergenGuard, CorrectorStubs.recoveringNothing());
     }
 
     private static PantryResponse pantryWithEgg() {
@@ -335,10 +336,10 @@ class GenerationServiceCravingTest {
 
     @Test
     void doesNotConsumeTheRateLimitQuotaWhenTheCravingIsTooLong() {
-        GenerationProperties oneGenerationPerHour = new GenerationProperties(null, null, 1, null, null, null);
+        GenerationProperties oneGenerationPerHour = new GenerationProperties(null, null, 1, null, null, null, null);
         GenerationService service = new GenerationService(
                 pantryReader, recipeGenerator, responseValidator, new PantryConsistencyChecker(oneGenerationPerHour),
-                keyValidator, oneGenerationPerHour, profileService, allergenGuard);
+                keyValidator, oneGenerationPerHour, profileService, allergenGuard, CorrectorStubs.recoveringNothing());
         givenReadyPantryAndKey();
         given(recipeGenerator.generate(any(), any())).willReturn(new RawGenerationResult.Success(List.of(recipeUsingEggs(2))));
 

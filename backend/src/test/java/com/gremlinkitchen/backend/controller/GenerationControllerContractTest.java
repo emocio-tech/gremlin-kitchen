@@ -80,6 +80,26 @@ class GenerationControllerContractTest {
         assertThat(body.size()).isEqualTo(1);
     }
 
+    /**
+     * Feature 016 (CT10, D10): a request whose rejected recipes were repaired by the corrector yields a plain
+     * success outcome (recipes only, no notice): the body keeps the 1.1.0 shape, with no correction field.
+     */
+    @Test
+    void successBodyAfterACorrectionHasNoNoticeNorCorrectionFieldAndValidatesAgainstTheSchema() throws Exception {
+        RawRecipe correctedRecipe = new RawRecipe(
+                "Riz sans crème", 2, 5, 5,
+                List.of(new RecipeIngredient("riz", BigDecimal.TEN, "unit")),
+                List.of("Cuire le riz."));
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Success(List.of(omelette(), correctedRecipe)));
+
+        JsonNode body = assertBodyValidatesAgainstSchema(status().isOk(), "GenerateRecipesResponse");
+
+        assertThat(body.fieldNames()).toIterable().containsExactly("recipes");
+        assertThat(body.get("recipes")).hasSize(2);
+        body.get("recipes").forEach(recipe -> assertThat(recipe.fieldNames()).toIterable()
+                .containsExactlyInAnyOrder("title", "servings", "prepTimeMinutes", "cookTimeMinutes", "ingredients", "steps"));
+    }
+
     @Test
     void allergenGenerationImpossibleBodyValidatesAgainstApiErrorSchema() throws Exception {
         given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(

@@ -31,7 +31,7 @@ public class RecipeResponseValidator {
         if (recipe != null && isStructurallyValid(recipe)) {
             return RecipeValidationResult.accepted(normalizeUnits(recipe));
         }
-        return RecipeValidationResult.rejected(RejectionReason.INVALID_STRUCTURE);
+        return RecipeValidationResult.rejected(recipe, RejectionReason.INVALID_STRUCTURE, "");
     }
 
     public boolean isResponseGloballyInvalid(List<RecipeValidationResult> validationResults) {

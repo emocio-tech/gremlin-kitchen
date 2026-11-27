@@ -199,6 +199,6 @@ class LlmProxyRecipeGeneratorTest {
     }
 
     private GenerationProperties generationPropertiesWithTimeout(int timeoutSeconds) {
-        return new GenerationProperties(null, timeoutSeconds, null, null, null, null);
+        return new GenerationProperties(null, timeoutSeconds, null, null, null, null, null);
     }
 }
