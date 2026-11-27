@@ -136,6 +136,24 @@ class AllergenGuardTest {
         assertThat(guard.matchingIngredients(recipeWith("lait de coco"), List.of("lactose"))).isEmpty();
     }
 
+    // ---- Ingrédient caché du garde-manger (spec 014, FR-012) ----
+
+    private static final AllergenGuard REAL_TABLE_GUARD =
+            new AllergenGuard(new AllergenMatcher(AllergenTable.fromClasspath("allergen-table.txt")));
+
+    @Test
+    void filterPantryDiscardsAHiddenGlutenIngredientAndNoticesIt() {
+        PantryResponse pantry = pantryOf("sauce soja", "riz");
+        List<String> declared = List.of("gluten");
+
+        AllergenGuard.FilteredPantry filtered = REAL_TABLE_GUARD.filterPantry(pantry, declared);
+
+        assertThat(filtered.pantry().ingredients()).extracting(IngredientResponse::name).containsExactly("riz");
+        assertThat(filtered.discarded()).containsExactly(new AllergenGuard.DiscardedIngredient("sauce soja", "gluten"));
+        assertThat(REAL_TABLE_GUARD.noticesFor(filtered, declared)).containsExactly(
+                "Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « gluten » : sauce soja.");
+    }
+
     // ---- Avis de génération (US5, research.md R9) ----
 
     private static final int MAX_NOTICE_CODE_POINTS = 200;
