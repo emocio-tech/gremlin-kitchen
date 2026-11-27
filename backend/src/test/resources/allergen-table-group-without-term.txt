@@ -1,0 +1,3 @@
+# Fichier de test : le groupe « lactose » ne déclare aucun terme.
+[lactose]
+alias: lactose | lait

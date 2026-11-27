@@ -34,6 +34,7 @@ export class RecipesComponent {
 
   readonly generationStatus = this.generationState.status;
   readonly generatedRecipes = this.generationState.recipes;
+  readonly generationNotices = this.generationState.notices;
   readonly generationError = this.generationState.error;
 
   readonly craving = this.generationState.craving;

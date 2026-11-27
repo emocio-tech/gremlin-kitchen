@@ -1,0 +1,5 @@
+# Fichier de test : l'exclusion ne contient aucun terme du groupe (faute de frappe probable).
+[lactose]
+alias: lactose
+term: lait
+exclude: beurre de cacahuète

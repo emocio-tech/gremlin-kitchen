@@ -29,6 +29,7 @@ interface Inputs {
   pantryStatus: PantryAvailability;
   status: GenerationStatus;
   recipes: readonly Recipe[];
+  notices: readonly string[];
   error: GenerationError | null;
   craving: string;
   cravingRemaining: number;
@@ -42,6 +43,7 @@ describe('RecipeGenerationPanelComponent', () => {
       pantryStatus: 'ready',
       status: 'idle',
       recipes: [],
+      notices: [],
       error: null,
       craving: '',
       cravingRemaining: 200,
@@ -141,6 +143,43 @@ describe('RecipeGenerationPanelComponent', () => {
       'Omelette',
       'Gratin',
     ]);
+  });
+
+  it('shows a notice next to the recipes, before them', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: ['Un ingrédient a été ignoré.'],
+    });
+    const notices = element.querySelector('app-generation-notices') as Element;
+    const firstCard = element.querySelector('app-recipe-card') as Element;
+
+    expect(notices.textContent).toContain('Un ingrédient a été ignoré.');
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
+    expect(
+      notices.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows several notices in the received order', async () => {
+    const { element } = await render({
+      status: 'success',
+      recipes: RECIPES,
+      notices: ['Deuxième.', 'Première.'],
+    });
+
+    expect(
+      Array.from(element.querySelectorAll('app-generation-notices li')).map((li) =>
+        li.textContent?.trim(),
+      ),
+    ).toEqual(['Deuxième.', 'Première.']);
+  });
+
+  it('shows no notice area at all without notice, and still shows the recipes', async () => {
+    const { element } = await render({ status: 'success', recipes: RECIPES, notices: [] });
+
+    expect(element.querySelector('app-generation-notices')).toBeNull();
+    expect(element.querySelectorAll('app-recipe-card').length).toBe(2);
   });
 
   it('renders no card without recipes', async () => {

@@ -17,7 +17,7 @@ import tools.jackson.core.JacksonException;
 import com.openai.errors.OpenAIServiceException;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
-import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 
@@ -43,9 +43,9 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
     }
 
     @Override
-    public RawGenerationResult generate(PantryResponse pantry, Craving craving) {
+    public RawGenerationResult generate(PantryResponse pantry, GenerationContext context) {
         try {
-            GeneratedRecipes generatedRecipes = callModelWithTimeout(pantry, craving);
+            GeneratedRecipes generatedRecipes = callModelWithTimeout(pantry, context);
             return new RawGenerationResult.Success(generatedRecipes == null ? null : generatedRecipes.recipes());
         } catch (TimeoutException timeoutException) {
             return failure(ProviderErrorCause.TIMEOUT, timeoutException);
@@ -72,16 +72,16 @@ final class LlmProxyRecipeGenerator implements RecipeGenerator {
         return false;
     }
 
-    private GeneratedRecipes callModelWithTimeout(PantryResponse pantry, Craving craving)
+    private GeneratedRecipes callModelWithTimeout(PantryResponse pantry, GenerationContext context)
             throws TimeoutException, ExecutionException, InterruptedException {
-        CompletableFuture<GeneratedRecipes> future = CompletableFuture.supplyAsync(() -> requestRecipes(pantry, craving));
+        CompletableFuture<GeneratedRecipes> future = CompletableFuture.supplyAsync(() -> requestRecipes(pantry, context));
         return future.get(properties.timeoutSeconds(), TimeUnit.SECONDS);
     }
 
-    private GeneratedRecipes requestRecipes(PantryResponse pantry, Craving craving) {
+    private GeneratedRecipes requestRecipes(PantryResponse pantry, GenerationContext context) {
         return chatClient.prompt()
                 .system(promptBuilder.systemPrompt())
-                .user(promptBuilder.userPrompt(pantry, craving))
+                .user(promptBuilder.userPrompt(pantry, context))
                 .call()
                 .entity(GeneratedRecipes.class);
     }

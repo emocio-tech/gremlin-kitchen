@@ -55,6 +55,41 @@ class GenerationControllerContractTest {
     }
 
     @Test
+    void successBodyWithNoticesValidatesAgainstGenerateRecipesResponseSchema() throws Exception {
+        List<String> notices = List.of(
+                "Ingrédient du garde-manger ignoré car il correspond à l'allergène déclaré « lactose » : crème.",
+                "Les synonymes de l'allergène « kiwi » ne sont pas couverts : seul son nom exact est contrôlé.");
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Success(List.of(omelette()), notices));
+
+        JsonNode body = assertBodyValidatesAgainstSchema(status().isOk(), "GenerateRecipesResponse");
+
+        assertThat(body.get("notices")).hasSize(2);
+        assertThat(body.get("notices").get(0).asText()).isEqualTo(notices.get(0));
+        assertThat(body.get("notices").get(1).asText()).isEqualTo(notices.get(1));
+    }
+
+    @Test
+    void successBodyWithoutNoticeOmitsTheNoticesFieldLikeVersion100() throws Exception {
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Success(List.of(omelette()), List.of()));
+
+        JsonNode body = assertBodyValidatesAgainstSchema(status().isOk(), "GenerateRecipesResponse");
+
+        assertThat(body.has("notices")).isFalse();
+        assertThat(body.size()).isEqualTo(1);
+    }
+
+    @Test
+    void allergenGenerationImpossibleBodyValidatesAgainstApiErrorSchema() throws Exception {
+        given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(
+                GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
+
+        JsonNode body = assertBodyValidatesAgainstSchema(status().isUnprocessableEntity(), "ApiError");
+
+        assertThat(body.get("code").asText()).isEqualTo("GENERATION_IMPOSSIBLE");
+        assertThat(body.has("notices")).isFalse();
+    }
+
+    @Test
     void generationImpossibleBodyValidatesAgainstApiErrorSchema() throws Exception {
         given(generationService.generate(any())).willReturn(new GenerationOutcome.Failure(
                 GenerationError.GENERATION_IMPOSSIBLE, GenerationError.GENERATION_IMPOSSIBLE.defaultMessage()));
@@ -78,7 +113,14 @@ class GenerationControllerContractTest {
         assertBodyValidatesAgainstSchema(status().isServiceUnavailable(), "ApiError");
     }
 
-    private void assertBodyValidatesAgainstSchema(ResultMatcher expectedStatus, String schemaName) throws Exception {
+    private static RawRecipe omelette() {
+        return new RawRecipe(
+                "Omelette", 2, 5, 5,
+                List.of(new RecipeIngredient("œuf", BigDecimal.TEN, "unit")),
+                List.of("Battre les œufs.", "Cuire."));
+    }
+
+    private JsonNode assertBodyValidatesAgainstSchema(ResultMatcher expectedStatus, String schemaName) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/recipes/generate"))
                 .andExpect(expectedStatus)
                 .andReturn();
@@ -88,5 +130,6 @@ class GenerationControllerContractTest {
         assertThat(ContractSchemas.schemaFor(schemaName, components).validate(body))
                 .as("response body must validate against %s", schemaName)
                 .isEmpty();
+        return body;
     }
 }

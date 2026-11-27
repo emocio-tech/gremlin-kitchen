@@ -1,0 +1,7 @@
+@if (notices().length > 0) {
+  <ul class="notices" aria-label="Avis sur la génération">
+    @for (notice of notices(); track $index) {
+      <li>{{ notice }}</li>
+    }
+  </ul>
+}

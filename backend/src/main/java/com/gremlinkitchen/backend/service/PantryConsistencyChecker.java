@@ -120,7 +120,6 @@ public class PantryConsistencyChecker {
     }
 
     private String normalize(String name) {
-        String lowerCase = TextNormalization.stripDiacriticsAndLowerCase(name);
-        return lowerCase.endsWith("s") ? lowerCase.substring(0, lowerCase.length() - 1) : lowerCase;
+        return IngredientNameNormalizer.singularKey(name);
     }
 }

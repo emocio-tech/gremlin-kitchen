@@ -37,6 +37,7 @@ Décisions actées (détail dans `CAHIER_DES_CHARGES.md`) :
 Contraintes d'architecture à garder en tête :
 - Les réponses du LLM sont non fiables : prévoir validation du JSON structuré et nouvelle tentative.
 - Le contrôle des allergènes se fait **côté back**, sans se fier au seul LLM (une recette contenant un allergène déclaré est rejetée).
+- Contrôle des allergènes (spec 009) : le profil (`/api/profile`, table `profile_allergen`) est **persistant** entre redémarrages, contrairement au garde-manger rechargé par `data.sql` (ne jamais ajouter `profile_allergen` à son `DELETE`). La correspondance ingrédient/allergène est pilotée par `backend/src/main/resources/allergen-table.txt` (synonymes + exclusions, mots entiers) : tout ajout ou retrait d'une ligne est un contenu de sécurité alimentaire, il doit avoir son test dans `AllergenMatcherTest` et être relu par un autre développeur. Profil illisible = génération refusée (503, fail-closed).
 - Le contrat back/front vit dans `contract/` (source de vérité : `contract/openapi.yaml`, exemples dans `contract/examples/`) et doit être figé au début du jalon 24h. Règle de gel : toute modification passe d'abord par une entrée de `contract/CHANGELOG.md`, avant de toucher au code. Test de conformité : back `./mvnw test -Dtest=ContractExamplesTest` (depuis `backend/`), front `ng test --watch=false --include=src/app/core/contract/contract-examples.spec.ts` (depuis `frontend/`).
 
 ## Conventions de code

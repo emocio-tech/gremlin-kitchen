@@ -19,6 +19,8 @@ import com.gremlinkitchen.backend.service.GenerationService;
 /**
  * {@code POST /api/recipes/generate}, conforming to {@code contract/openapi.yaml} v1.1.0
  * (200/400/422/502/503). The body is optional; its {@code craving} is passed to the service as received.
+ * A 200 carries the recipes and, when there is something to report, the generation {@code notices}
+ * (e.g. an allergen missing from the allergen table).
  */
 @RestController
 class GenerationController {
@@ -35,7 +37,7 @@ class GenerationController {
         String craving = request == null ? null : request.craving();
         return switch (generationService.generate(craving)) {
             case GenerationOutcome.Success success ->
-                    ResponseEntity.ok(new GenerateRecipesResponse(success.recipes()));
+                    ResponseEntity.ok(new GenerateRecipesResponse(success.recipes(), success.notices()));
             case GenerationOutcome.Failure failure ->
                     ResponseEntity.status(failure.error().httpStatus())
                             .body(new ApiErrorResponse(failure.error().name(), failure.message()));
