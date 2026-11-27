@@ -1,11 +1,15 @@
 package com.gremlinkitchen.backend.service;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.io.JsonStringEncoder;
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.model.Craving;
+import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.GenerationContext;
 
 /**
@@ -58,7 +62,10 @@ final class RecipePromptBuilder {
         String request = "Propose %d recettes candidates différentes, réalisables avec tout ou partie des ingrédients suivants : %s"
                 .formatted(properties.candidateRecipesRequested(), describeIngredients(pantry));
         String prompt = craving.isPresent() ? request + "\n" + describeCraving(craving) : request;
-        return context.allergens().isEmpty() ? prompt : prompt + "\n" + describeAllergens(context);
+        prompt = context.allergens().isEmpty() ? prompt : prompt + "\n" + describeAllergens(context);
+        return context.forbiddenIngredients().isEmpty()
+                ? prompt
+                : prompt + "\n" + describeForbiddenIngredients(context.forbiddenIngredients());
     }
 
     private String describeAllergens(GenerationContext context) {
@@ -66,6 +73,23 @@ final class RecipePromptBuilder {
                 .map(RecipePromptBuilder::asJsonLiteral)
                 .collect(Collectors.joining(", "));
         return "Tu dois éviter ces allergènes et leurs dérivés dans tous les ingrédients des recettes : %s.".formatted(allergens);
+    }
+
+    private String describeForbiddenIngredients(List<ForbiddenIngredient> forbiddenIngredients) {
+        String groups = groupIngredientLiteralsByAllergen(forbiddenIngredients).entrySet().stream()
+                .map(group -> "pour l'allergène %s : %s".formatted(asJsonLiteral(group.getKey()), group.getValue()))
+                .collect(Collectors.joining(" ; "));
+        return ("Les recettes précédentes contenaient des ingrédients interdits : %s. "
+                + "Ne propose plus ces ingrédients, ni leurs dérivés, dans aucune recette.").formatted(groups);
+    }
+
+    private static Map<String, String> groupIngredientLiteralsByAllergen(List<ForbiddenIngredient> forbiddenIngredients) {
+        return forbiddenIngredients.stream().collect(Collectors.groupingBy(
+                ForbiddenIngredient::allergen,
+                LinkedHashMap::new,
+                Collectors.mapping(
+                        ingredient -> asJsonLiteral(ingredient.ingredientName()),
+                        Collectors.joining(", "))));
     }
 
     private String describeIngredients(PantryResponse pantry) {
