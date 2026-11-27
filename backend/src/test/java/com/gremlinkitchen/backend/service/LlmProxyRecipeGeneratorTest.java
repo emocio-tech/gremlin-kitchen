@@ -86,7 +86,7 @@ class LlmProxyRecipeGeneratorTest {
         when(callResponseSpec.entity(any(Class.class)))
                 .thenReturn(new GeneratedRecipes(List.of(), List.of("safran", "truffe")));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
         assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients())
@@ -99,7 +99,7 @@ class LlmProxyRecipeGeneratorTest {
         when(callResponseSpec.entity(any(Class.class)))
                 .thenReturn(new GeneratedRecipes(List.of(), null));
 
-        RawGenerationResult result = generator.generate(samplePantry(), Craving.none());
+        RawGenerationResult result = generator.generate(samplePantry(), context(Craving.none()));
 
         assertThat(result).isInstanceOf(RawGenerationResult.Success.class);
         assertThat(((RawGenerationResult.Success) result).unavailableCravingIngredients()).isEmpty();
@@ -189,7 +189,7 @@ class LlmProxyRecipeGeneratorTest {
     @Test
     void sendsTheDeclaredAllergensToTheModel() {
         generator = new LlmProxyRecipeGenerator(chatClientBuilder, generationPropertiesWithTimeout(60));
-        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of()));
+        when(callResponseSpec.entity(any(Class.class))).thenReturn(new GeneratedRecipes(List.of(), null));
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
 
         generator.generate(samplePantry(), new GenerationContext(List.of("lactose"), Craving.none()));

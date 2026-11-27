@@ -198,7 +198,7 @@ describe('RecipeGenerationPanelComponent', () => {
       ],
     });
 
-    const noticeTexts = Array.from(element.querySelectorAll('.generation-notice')).map((notice) =>
+    const noticeTexts = Array.from(element.querySelectorAll('.notices li')).map((notice) =>
       notice.textContent?.trim(),
     );
     expect(noticeTexts).toEqual([
@@ -211,7 +211,7 @@ describe('RecipeGenerationPanelComponent', () => {
   it('renders no notice when notices is empty (T013)', async () => {
     const { element } = await render({ notices: [] });
 
-    expect(element.querySelectorAll('.generation-notice').length).toBe(0);
+    expect(element.querySelectorAll('.notices li').length).toBe(0);
   });
 
   const errors: GenerationError[] = [

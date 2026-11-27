@@ -5,8 +5,8 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -188,7 +188,7 @@ public class GenerationService {
                 .map(String::strip)
                 .filter(name -> !name.isEmpty())
                 .filter(name -> name.codePointCount(0, name.length()) <= MAX_NOTICE_NAME_LENGTH)
-                .filter(name -> seenKeys.add(IngredientNameNormalizer.matchKey(name)))
+                .filter(name -> seenKeys.add(IngredientNameNormalizer.singularKey(name)))
                 .filter(name -> !consistencyChecker.isToleratedBaseIngredient(name))
                 .filter(name -> !consistencyChecker.isAvailable(name, pantry))
                 .map(NOTICE_TEMPLATE::formatted)

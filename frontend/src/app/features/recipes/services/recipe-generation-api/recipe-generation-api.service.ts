@@ -48,9 +48,14 @@ function isRecipe(value: unknown): value is Recipe {
   );
 }
 
+// Mirrors `maxItems` of `notices` in openapi.yaml.
+const MAX_NOTICES = 5;
+
 /** Notices are optional and informative: a malformed field never prevents showing the recipes. */
 function toNotices(value: unknown): readonly string[] {
-  return Array.isArray(value) ? value.filter((notice) => typeof notice === 'string') : [];
+  return Array.isArray(value)
+    ? value.filter((notice) => typeof notice === 'string').slice(0, MAX_NOTICES)
+    : [];
 }
 
 function toGenerationResult(body: unknown): GenerationResult {
