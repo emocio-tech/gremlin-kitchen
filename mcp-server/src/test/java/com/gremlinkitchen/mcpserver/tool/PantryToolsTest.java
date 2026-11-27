@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -64,7 +65,7 @@ class PantryToolsTest {
         var request = new IngredientRequest("Farine", new BigDecimal("500"), UnitValue.G);
         when(client.addIngredient(request)).thenReturn(FLOUR);
 
-        assertThat(tools.addPantryIngredient("Farine", new BigDecimal("500"), UnitValue.G)).isEqualTo(FLOUR);
+        assertThat(tools.addPantryIngredient("Farine", new BigDecimal("500"), "g")).isEqualTo(FLOUR);
     }
 
     @Test
@@ -72,7 +73,7 @@ class PantryToolsTest {
         when(client.addIngredient(any())).thenThrow(status(HttpStatus.CONFLICT));
         when(translator.translate(any())).thenReturn("Cet ingrédient est déjà présent.");
 
-        assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, UnitValue.G))
+        assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, "g"))
                 .isInstanceOf(McpToolException.class)
                 .hasMessage("Cet ingrédient est déjà présent.");
     }
@@ -83,7 +84,7 @@ class PantryToolsTest {
         when(translator.translate(any()))
                 .thenReturn("Demande invalide. Unités valides : g, kg, ml, l, tsp, tbsp, unit.");
 
-        assertThatThrownBy(() -> tools.addPantryIngredient("", BigDecimal.ZERO, UnitValue.G))
+        assertThatThrownBy(() -> tools.addPantryIngredient("", BigDecimal.ZERO, "g"))
                 .isInstanceOf(McpToolException.class)
                 .hasMessageContaining("g, kg, ml, l, tsp, tbsp, unit");
     }
@@ -107,7 +108,7 @@ class PantryToolsTest {
         var expected = new PantryIngredient("id-1", "Sucre", BigDecimal.ONE, UnitValue.KG);
         when(client.updateIngredient("id-1", request)).thenReturn(expected);
 
-        assertThat(tools.updatePantryIngredient("id-1", "Sucre", BigDecimal.ONE, UnitValue.KG)).isEqualTo(expected);
+        assertThat(tools.updatePantryIngredient("id-1", "Sucre", BigDecimal.ONE, "kg")).isEqualTo(expected);
     }
 
     @Test
@@ -168,5 +169,13 @@ class PantryToolsTest {
         assertThatThrownBy(() -> tools.deletePantryIngredient("unknown"))
                 .isInstanceOf(McpToolException.class)
                 .hasMessage("Ingrédient introuvable, relistez le garde-manger.");
+    }
+
+    @Test
+    void rejectsUnknownUnitWithValidUnitsAndWithoutCallingBackEnd() {
+        assertThatThrownBy(() -> tools.addPantryIngredient("Farine", BigDecimal.ONE, "pinch"))
+                .isInstanceOf(McpToolException.class)
+                .hasMessageContaining("g, kg, ml, l, tsp, tbsp, unit");
+        verifyNoInteractions(client);
     }
 }

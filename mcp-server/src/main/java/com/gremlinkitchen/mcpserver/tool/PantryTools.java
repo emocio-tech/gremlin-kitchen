@@ -39,8 +39,8 @@ public class PantryTools {
     public PantryIngredient addPantryIngredient(
             @McpToolParam(description = "Nom de l'ingrédient", required = true) String name,
             @McpToolParam(description = "Quantité, strictement positive", required = true) BigDecimal quantity,
-            @McpToolParam(description = UNITS_HELP, required = true) UnitValue unit) {
-        return call(() -> client.addIngredient(new IngredientRequest(name, quantity, unit)));
+            @McpToolParam(description = UNITS_HELP, required = true) String unit) {
+        return call(() -> client.addIngredient(new IngredientRequest(name, quantity, parseUnit(unit))));
     }
 
     @McpTool(name = "update_pantry_ingredient",
@@ -53,7 +53,7 @@ public class PantryTools {
             @McpToolParam(description = "Nouvelle quantité, strictement positive (optionnelle)", required = false)
             BigDecimal quantity,
             @McpToolParam(description = "Nouvelle unité (optionnelle). " + UNITS_HELP, required = false)
-            UnitValue unit) {
+            String unit) {
         if (name == null && quantity == null && unit == null) {
             throw new McpToolException("Précisez au moins un champ à modifier parmi name, quantity et unit.");
         }
@@ -66,7 +66,7 @@ public class PantryTools {
             return client.updateIngredient(id, new IngredientRequest(
                     name != null ? name : current.name(),
                     quantity != null ? quantity : current.quantity(),
-                    unit != null ? unit : current.unit()));
+                    unit != null ? parseUnit(unit) : current.unit()));
         });
     }
 
@@ -79,6 +79,15 @@ public class PantryTools {
             return null;
         });
         return "Ingrédient supprimé du garde-manger (id " + id + ").";
+    }
+
+    /** The tool schema exposes the unit as plain text so that the lowercase contract values are accepted. */
+    private static UnitValue parseUnit(String unit) {
+        try {
+            return UnitValue.fromContractValue(unit.strip());
+        } catch (IllegalArgumentException e) {
+            throw new McpToolException("Unité « " + unit + " » invalide. " + UNITS_HELP);
+        }
     }
 
     private <T> T call(Supplier<T> backCall) {
