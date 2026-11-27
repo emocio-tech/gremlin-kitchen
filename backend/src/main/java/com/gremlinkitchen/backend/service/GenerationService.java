@@ -80,6 +80,7 @@ public class GenerationService {
      */
     public GenerationOutcome generate(String rawCraving) {
         if (Craving.isTooLong(rawCraving)) {
+            logAttemptsUsed(0);
             return new GenerationOutcome.Failure(GenerationError.INVALID_REQUEST, CRAVING_TOO_LONG_MESSAGE);
         }
         PantryResponse pantry = pantryReader.read();
@@ -262,9 +263,9 @@ public class GenerationService {
     /**
      * FR-015: logs how many attempts a request used, with no personal data (count only). Called on
      * every exit path of {@code generate}, including the early returns before {@link
-     * #attemptGeneration} is ever invoked (empty pantry, rate limit, missing provider key, unreadable
-     * profile, fully allergen-filtered pantry): those genuinely used zero attempts, so {@code 0} is
-     * the accurate count, not a placeholder.
+     * #attemptGeneration} is ever invoked (craving too long, empty pantry, rate limit, missing
+     * provider key, unreadable profile, fully allergen-filtered pantry): those genuinely used zero
+     * attempts, so {@code 0} is the accurate count, not a placeholder.
      */
     private void logAttemptsUsed(int attemptsUsed) {
         LOGGER.info("Generation request used {} attempt(s)", attemptsUsed);

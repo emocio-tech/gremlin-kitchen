@@ -28,6 +28,7 @@ import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
 import com.gremlinkitchen.backend.dto.ProfileDto;
 import com.gremlinkitchen.backend.errors.GenerationError;
+import com.gremlinkitchen.backend.model.Craving;
 import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
@@ -529,6 +530,16 @@ class GenerationServiceTest {
         List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
 
         assertThat(attemptLogs).containsExactly("Generation request used 2 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsWhenTheCravingIsTooLong() {
+        String tooLongCraving = "a".repeat(Craving.MAX_LENGTH + 1);
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(tooLongCraving));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+        verifyNoInteractions(pantryReader, recipeGenerator);
     }
 
     @Test
