@@ -17,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.BDDMockito;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
@@ -308,11 +309,11 @@ class GenerationServiceAllergenTest {
         givenAllergens("lactose");
         RawRecipe trapped = recipe("Piège", "riz", "crème");
         RawRecipe healthy = recipe("Riz", "riz");
-        given(recipeGenerator.generate(any(), any()))
-                .willReturn(candidates(trapped))
-                .willReturn(candidates(trapped))
-                .willReturn(candidates(trapped))
-                .willReturn(candidates(healthy));
+        BDDMockito.BDDMyOngoingStubbing<RawGenerationResult> stubbing = given(recipeGenerator.generate(any(), any()));
+        for (int attempt = 0; attempt < properties.maxAttempts(); attempt++) {
+            stubbing = stubbing.willReturn(candidates(trapped));
+        }
+        stubbing.willReturn(candidates(healthy));
 
         assertThat(service.generate(null)).isEqualTo(generationImpossible());
         assertThat(recipesOf(service.generate(null))).containsExactly(healthy);

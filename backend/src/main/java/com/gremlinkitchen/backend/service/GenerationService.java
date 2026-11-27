@@ -119,13 +119,21 @@ public class GenerationService {
         return attemptGeneration(filteredPantry, new GenerationContext(allergens, craving), notices);
     }
 
+    /**
+     * Runs the retry loop (feature 014): a structurally invalid response is retried silently, an
+     * all-rejected-for-allergen response is retried with the cumulated forbidden ingredients added to
+     * the next attempt's context. FR-008 tie-break: once attempts are exhausted, the returned error
+     * always reflects the LAST attempt's own classification, never a history of prior attempts — a last
+     * attempt that is structurally invalid yields MODEL_RESPONSE_INVALID even if earlier attempts were
+     * rejected for an allergen, and conversely a last attempt rejected for an allergen yields
+     * GENERATION_IMPOSSIBLE even if earlier attempts were structurally invalid.
+     */
     private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext initialContext, List<String> notices) {
         Set<ForbiddenIngredient> cumulativeForbiddenIngredients = new LinkedHashSet<>(initialContext.forbiddenIngredients());
         GenerationContext context = initialContext;
 
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            GenerationContext currentContext = context;
-            RawGenerationResult result = recipeGenerator.generate(pantry, currentContext);
+            RawGenerationResult result = recipeGenerator.generate(pantry, context);
 
             if (result instanceof RawGenerationResult.Failure failure) {
                 logAttemptsUsed(attempt);
@@ -147,50 +155,60 @@ public class GenerationService {
                     .map(RecipeValidationResult::recipe)
                     .toList();
 
-            if (currentContext.allergens().isEmpty()) {
+            if (context.allergens().isEmpty()) {
                 logAttemptsUsed(attempt);
                 return acceptConsistentRecipes(
-                        structurallyValidRecipes, pantry, currentContext, notices, success.unavailableCravingIngredients());
+                        structurallyValidRecipes, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
-            List<RawRecipe> safeRecipes = structurallyValidRecipes.stream()
-                    .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, currentContext.allergens()))
-                    .toList();
+            List<RawRecipe> allergenSafeRecipes = safeRecipesAmong(structurallyValidRecipes, context.allergens());
 
-            if (!safeRecipes.isEmpty()) {
+            if (!allergenSafeRecipes.isEmpty()) {
                 // FR-016 (009): at least one safe recipe in this attempt is enough, never retry for the others.
                 logAttemptsUsed(attempt);
                 return acceptConsistentRecipes(
-                        safeRecipes, pantry, currentContext, notices, success.unavailableCravingIngredients());
+                        allergenSafeRecipes, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
-            for (RawRecipe rejectedRecipe : structurallyValidRecipes) {
-                cumulativeForbiddenIngredients.addAll(allergenGuard.matchingIngredients(rejectedRecipe, currentContext.allergens()));
-            }
+            cumulativeForbiddenIngredients.addAll(forbiddenIngredientsOf(structurallyValidRecipes, context.allergens()));
 
             if (attempt == properties.maxAttempts()) {
-                logAttemptsUsed(attempt);
                 LOGGER.warn("Every structurally valid recipe still rejected for a declared allergen after {} attempts",
                         properties.maxAttempts());
+                logAttemptsUsed(attempt);
                 return generationImpossible(notices);
             }
 
             LOGGER.warn("Every structurally valid recipe rejected for a declared allergen (attempt {}/{}, {} forbidden ingredient(s) cumulated)",
                     attempt, properties.maxAttempts(), cumulativeForbiddenIngredients.size());
-            context = new GenerationContext(currentContext.allergens(), currentContext.craving(), List.copyOf(cumulativeForbiddenIngredients));
+            context = context.withForbiddenIngredients(List.copyOf(cumulativeForbiddenIngredients));
         }
 
-        logAttemptsUsed(properties.maxAttempts());
         LOGGER.warn("Model response still invalid after {} attempts", properties.maxAttempts());
+        logAttemptsUsed(properties.maxAttempts());
         return new GenerationOutcome.Failure(
                 GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage());
     }
 
-    /** Precondition: candidateRecipes are already allergen-safe (filtered by the caller). */
+    /** The structurally valid recipes among {@code recipes} not rejected by the allergen guard. */
+    private List<RawRecipe> safeRecipesAmong(List<RawRecipe> recipes, List<String> allergens) {
+        return recipes.stream()
+                .filter(recipe -> !allergenGuard.rejectsRecipe(recipe, allergens))
+                .toList();
+    }
+
+    /** The forbidden ingredients (one per allergen match) found across every recipe of {@code recipes}. */
+    private List<ForbiddenIngredient> forbiddenIngredientsOf(List<RawRecipe> recipes, List<String> allergens) {
+        return recipes.stream()
+                .flatMap(recipe -> allergenGuard.matchingIngredients(recipe, allergens).stream())
+                .toList();
+    }
+
+    /** Callers must have already filtered out recipes rejected by the allergen guard. */
     private GenerationOutcome acceptConsistentRecipes(
-            List<RawRecipe> candidateRecipes, PantryResponse pantry, GenerationContext context,
+            List<RawRecipe> allergenSafeRecipes, PantryResponse pantry, GenerationContext context,
             List<String> notices, List<String> unavailableCravingIngredients) {
-        List<RawRecipe> consistentRecipes = candidateRecipes.stream()
+        List<RawRecipe> consistentRecipes = allergenSafeRecipes.stream()
                 .map(recipe -> consistencyChecker.check(recipe, pantry))
                 .filter(RecipeValidationResult::isAccepted)
                 .map(RecipeValidationResult::recipe)

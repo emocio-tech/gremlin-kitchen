@@ -24,4 +24,12 @@ public record GenerationContext(List<String> allergens, Craving craving, List<Fo
     public GenerationContext(List<String> allergens, Craving craving) {
         this(allergens, craving, List.of());
     }
+
+    /**
+     * Copie de ce contexte (mêmes {@code allergens}/{@code craving}) avec la liste d'ingrédients
+     * interdits remplacée, pour construire le contexte de la tentative suivante d'une relance (feature 014).
+     */
+    public GenerationContext withForbiddenIngredients(List<ForbiddenIngredient> forbiddenIngredients) {
+        return new GenerationContext(allergens, craving, forbiddenIngredients);
+    }
 }

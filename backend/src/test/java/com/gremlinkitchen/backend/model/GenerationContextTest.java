@@ -104,6 +104,22 @@ class GenerationContextTest {
     }
 
     @Test
+    void withForbiddenIngredientsReturnsANewContextWithTheSameAllergensAndCravingButTheGivenForbiddenIngredients() {
+        GenerationContext original = new GenerationContext(
+                List.of("lactose"), Craving.of("un gâteau"), List.of(new ForbiddenIngredient("beurre", "lactose")));
+        List<ForbiddenIngredient> replacement = List.of(
+                new ForbiddenIngredient("beurre", "lactose"), new ForbiddenIngredient("farine", "gluten"));
+
+        GenerationContext updated = original.withForbiddenIngredients(replacement);
+
+        assertThat(updated.allergens()).containsExactly("lactose");
+        assertThat(updated.craving()).isEqualTo(Craving.of("un gâteau"));
+        assertThat(updated.forbiddenIngredients()).containsExactlyElementsOf(replacement);
+        // The original is unchanged (records are immutable).
+        assertThat(original.forbiddenIngredients()).containsExactly(new ForbiddenIngredient("beurre", "lactose"));
+    }
+
+    @Test
     void forbiddenIngredientIsAStructurallyEqualRecord() {
         ForbiddenIngredient forbidden = new ForbiddenIngredient("beurre", "lactose");
 

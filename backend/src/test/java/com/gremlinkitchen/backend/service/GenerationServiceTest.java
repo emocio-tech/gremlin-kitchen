@@ -373,12 +373,13 @@ class GenerationServiceTest {
 
     @Test
     void cumulatesForbiddenIngredientsAcrossRetriesWithoutDuplicates() {
-        // Edge case: the same forbidden ingredient rejected twice in a row
+        // Edge case: attempt 1 and attempt 2 each reject a DIFFERENT ingredient (no overlap), so only
+        // true cross-attempt accumulation (not a reset per attempt) can make the 3rd context hold both.
         given(pantryReader.read()).willReturn(pantryWithEgg());
         given(keyValidator.isKeyAvailable()).willReturn(true);
         declareAllergens(PEANUT_ALLERGEN);
         RawRecipe firstRejected = recipeWithIngredients("Tarte 1", "cacahuète");
-        RawRecipe secondRejected = recipeWithIngredients("Tarte 2", "cacahuète", "huile d'arachide");
+        RawRecipe secondRejected = recipeWithIngredients("Tarte 2", "huile d'arachide");
         RawRecipe safe = validRecipeUsingEggs(2);
         given(recipeGenerator.generate(any(), any()))
                 .willReturn(new RawGenerationResult.Success(List.of(firstRejected)))
@@ -391,9 +392,34 @@ class GenerationServiceTest {
 
         ArgumentCaptor<GenerationContext> contextCaptor = ArgumentCaptor.forClass(GenerationContext.class);
         verify(recipeGenerator, times(3)).generate(any(), contextCaptor.capture());
-        assertThat(contextCaptor.getAllValues().get(2).forbiddenIngredients()).containsExactlyInAnyOrder(
+        List<GenerationContext> capturedContexts = contextCaptor.getAllValues();
+        assertThat(capturedContexts.get(1).forbiddenIngredients())
+                .containsExactly(new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN));
+        assertThat(capturedContexts.get(2).forbiddenIngredients()).containsExactlyInAnyOrder(
                 new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN),
                 new ForbiddenIngredient("huile d'arachide", PEANUT_ALLERGEN));
+    }
+
+    @Test
+    void returnsModelResponseInvalidWhenTheLastAttemptIsStructurallyInvalidDespiteEarlierAllergenRejections() {
+        // FR-008 tie-break (ruling): the final error reflects the LAST attempt's own classification,
+        // never a history of prior attempts: attempts 1-2 are allergen-rejections, attempt 3 (the last,
+        // exhausting the budget) is structurally invalid, so MODEL_RESPONSE_INVALID is returned, not
+        // GENERATION_IMPOSSIBLE.
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        RawRecipe rejected = recipeWithForbiddenIngredient("cacahuète");
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(rejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(rejected)))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(any(), any());
     }
 
     @Test
