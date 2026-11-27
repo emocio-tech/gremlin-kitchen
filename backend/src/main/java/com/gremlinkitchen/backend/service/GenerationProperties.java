@@ -16,7 +16,8 @@ public record GenerationProperties(
         Integer maxGenerationsPerPeriod,
         Integer recipesPerRequest,
         Integer candidateRecipesRequested,
-        List<String> toleratedBaseIngredients) {
+        List<String> toleratedBaseIngredients,
+        String correctorModel) {
 
     private static final int DEFAULT_MAX_ATTEMPTS = 3;
     private static final int DEFAULT_TIMEOUT_SECONDS = 60;
@@ -25,6 +26,7 @@ public record GenerationProperties(
     private static final int CONTRACT_MAX_RECIPES = 3;
     private static final int DEFAULT_CANDIDATE_RECIPES_REQUESTED = 6;
     private static final List<String> DEFAULT_TOLERATED_BASE_INGREDIENTS = List.of("eau", "sel", "poivre", "huile");
+    private static final String DEFAULT_CORRECTOR_MODEL = "claude-haiku-4-5-20251001";
 
     public GenerationProperties {
         maxAttempts = requireAtLeastOne("generation.max-attempts", maxAttempts, DEFAULT_MAX_ATTEMPTS);
@@ -38,6 +40,7 @@ public record GenerationProperties(
         toleratedBaseIngredients = toleratedBaseIngredients == null
                 ? DEFAULT_TOLERATED_BASE_INGREDIENTS
                 : List.copyOf(toleratedBaseIngredients);
+        correctorModel = correctorModel == null || correctorModel.isBlank() ? DEFAULT_CORRECTOR_MODEL : correctorModel;
     }
 
     private static int requireAtLeastOne(String propertyKey, Integer value, int defaultValue) {

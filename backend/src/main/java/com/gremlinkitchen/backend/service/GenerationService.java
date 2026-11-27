@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -19,9 +20,12 @@ import com.gremlinkitchen.backend.model.ForbiddenIngredient;
 import com.gremlinkitchen.backend.model.GenerationContext;
 import com.gremlinkitchen.backend.model.GenerationOutcome;
 import com.gremlinkitchen.backend.errors.ProviderErrorCause;
+import com.gremlinkitchen.backend.model.RawCorrectionResult;
 import com.gremlinkitchen.backend.model.RawGenerationResult;
 import com.gremlinkitchen.backend.model.RawRecipe;
 import com.gremlinkitchen.backend.model.RecipeValidationResult;
+import com.gremlinkitchen.backend.model.RecipeValidationResult.RejectionReason;
+import com.gremlinkitchen.backend.model.RejectedRecipe;
 
 /**
  * Orchestrates recipe generation: reads the pantry, calls the configured {@link RecipeGenerator},
@@ -30,6 +34,8 @@ import com.gremlinkitchen.backend.model.RecipeValidationResult;
  * moment (feature 008) only orients the model: it never relaxes the pantry consistency check, which is
  * applied to every recipe, and it is never logged. The declared allergens (feature 009) filter the
  * pantry before the call and reject trapped recipes after it; an unreadable profile refuses the generation.
+ * Recipes rejected by those checks are handed once to the {@link RecipeCorrector} (feature 016) when fewer than
+ * {@code recipesPerRequest} valid recipes remain; every corrected recipe goes through all the checks again.
  */
 @Service
 public class GenerationService {
@@ -53,6 +59,7 @@ public class GenerationService {
     private final GenerationProperties properties;
     private final ProfileService profileService;
     private final AllergenGuard allergenGuard;
+    private final RecipeCorrector recipeCorrector;
 
     private final AtomicInteger generationsInWindow = new AtomicInteger();
     private volatile Instant windowStart = Instant.now();
@@ -65,7 +72,8 @@ public class GenerationService {
             ProviderKeyValidator keyValidator,
             GenerationProperties properties,
             ProfileService profileService,
-            AllergenGuard allergenGuard) {
+            AllergenGuard allergenGuard,
+            RecipeCorrector recipeCorrector) {
         this.pantryReader = pantryReader;
         this.recipeGenerator = recipeGenerator;
         this.responseValidator = responseValidator;
@@ -74,6 +82,7 @@ public class GenerationService {
         this.properties = properties;
         this.profileService = profileService;
         this.allergenGuard = allergenGuard;
+        this.recipeCorrector = recipeCorrector;
     }
 
     /**
@@ -135,10 +144,14 @@ public class GenerationService {
      * attempt that is structurally invalid yields MODEL_RESPONSE_INVALID even if earlier attempts were
      * rejected for an allergen, and conversely a last attempt rejected for an allergen yields
      * GENERATION_IMPOSSIBLE even if earlier attempts were structurally invalid.
+     * The corrector (feature 016) acts only once the retries are over, on the last attempt's rejected
+     * recipes (research R1, D17); when it recovers nothing, the error above is returned unchanged.
      */
     private GenerationOutcome attemptGeneration(PantryResponse pantry, GenerationContext initialContext, List<String> notices) {
         Set<ForbiddenIngredient> cumulativeForbiddenIngredients = new LinkedHashSet<>(initialContext.forbiddenIngredients());
         GenerationContext context = initialContext;
+        RawGenerationResult.Success lastInvalidResponse = null;
+        List<RecipeValidationResult> lastInvalidResults = List.of();
 
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
             RawGenerationResult result = recipeGenerator.generate(pantry, context);
@@ -155,6 +168,8 @@ public class GenerationService {
 
             if (responseValidator.isResponseGloballyInvalid(structuralResults)) {
                 LOGGER.warn("Model response structurally invalid (attempt {}/{})", attempt, properties.maxAttempts());
+                lastInvalidResponse = success;
+                lastInvalidResults = structuralResults;
                 continue;
             }
 
@@ -166,7 +181,7 @@ public class GenerationService {
             if (context.allergens().isEmpty()) {
                 logAttemptsUsed(attempt);
                 return acceptConsistentRecipes(
-                        structurallyValidRecipes, pantry, context, notices, success.unavailableCravingIngredients());
+                        structuralResults, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
             List<RawRecipe> allergenSafeRecipes = safeRecipesAmong(structurallyValidRecipes, context.allergens());
@@ -175,7 +190,7 @@ public class GenerationService {
                 // FR-016 (009): at least one safe recipe in this attempt is enough, never retry for the others.
                 logAttemptsUsed(attempt);
                 return acceptConsistentRecipes(
-                        allergenSafeRecipes, pantry, context, notices, success.unavailableCravingIngredients());
+                        structuralResults, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
             for (ForbiddenIngredient forbidden : forbiddenIngredientsOf(structurallyValidRecipes, context.allergens())) {
@@ -189,7 +204,8 @@ public class GenerationService {
                 LOGGER.warn("Every structurally valid recipe still rejected for a declared allergen after {} attempts",
                         properties.maxAttempts());
                 logAttemptsUsed(attempt);
-                return generationImpossible(notices);
+                return acceptConsistentRecipes(
+                        structuralResults, pantry, context, notices, success.unavailableCravingIngredients());
             }
 
             LOGGER.warn("Every structurally valid recipe rejected for a declared allergen (attempt {}/{}, {} forbidden ingredient(s) cumulated)",
@@ -199,8 +215,12 @@ public class GenerationService {
 
         LOGGER.warn("Model response still invalid after {} attempts", properties.maxAttempts());
         logAttemptsUsed(properties.maxAttempts());
-        return new GenerationOutcome.Failure(
-                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage());
+        List<RawRecipe> correctedRecipes = recipesAfterCorrection(lastInvalidResults, pantry, context);
+        if (correctedRecipes.isEmpty()) {
+            return new GenerationOutcome.Failure(
+                    GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage());
+        }
+        return success(correctedRecipes, pantry, context, notices, lastInvalidResponse.unavailableCravingIngredients());
     }
 
     /** The structurally valid recipes among {@code recipes} not rejected by the allergen guard. */
@@ -229,26 +249,96 @@ public class GenerationService {
         return new ForbiddenIngredient(name, forbidden.allergen());
     }
 
-    /** Callers must have already filtered out recipes rejected by the allergen guard. */
+    /**
+     * Applies the allergen then pantry checks to the structural results of a response and lets the corrector
+     * repair the rejected ones when needed; GENERATION_IMPOSSIBLE when no recipe is left.
+     */
     private GenerationOutcome acceptConsistentRecipes(
-            List<RawRecipe> allergenSafeRecipes, PantryResponse pantry, GenerationContext context,
+            List<RecipeValidationResult> structuralResults, PantryResponse pantry, GenerationContext context,
             List<String> notices, List<String> unavailableCravingIngredients) {
-        List<RawRecipe> consistentRecipes = allergenSafeRecipes.stream()
-                .map(recipe -> consistencyChecker.check(recipe, pantry))
-                .filter(RecipeValidationResult::isAccepted)
-                .map(RecipeValidationResult::recipe)
-                .limit(properties.recipesPerRequest())
-                .toList();
+        List<RawRecipe> consistentRecipes = recipesAfterCorrection(structuralResults, pantry, context);
 
         if (consistentRecipes.isEmpty()) {
             LOGGER.info("No recipe remained consistent with the pantry; returning GENERATION_IMPOSSIBLE");
             return generationImpossible(notices);
         }
+        return success(consistentRecipes, pantry, context, notices, unavailableCravingIngredients);
+    }
 
+    private GenerationOutcome success(
+            List<RawRecipe> recipes, PantryResponse pantry, GenerationContext context, List<String> notices,
+            List<String> unavailableCravingIngredients) {
         List<String> cravingNotices = context.craving().isPresent()
                 ? missingCravingIngredientNotices(unavailableCravingIngredients, pantry)
                 : List.of();
-        return new GenerationOutcome.Success(consistentRecipes, mergeNotices(notices, cravingNotices));
+        return new GenerationOutcome.Success(recipes, mergeNotices(notices, cravingNotices));
+    }
+
+    /**
+     * The valid recipes of a response (allergen then pantry checks applied to the structurally valid ones),
+     * completed, when some were rejected and fewer than {@code recipesPerRequest} are valid, by the recipes the
+     * corrector managed to repair: originals first, capped at {@code recipesPerRequest}.
+     */
+    private List<RawRecipe> recipesAfterCorrection(
+            List<RecipeValidationResult> structuralResults, PantryResponse pantry, GenerationContext context) {
+        List<RecipeValidationResult> checkedResults = structuralResults.stream()
+                .map(result -> checkAllergensAndPantry(result, pantry, context))
+                .toList();
+        List<RawRecipe> validRecipes = checkedResults.stream()
+                .filter(RecipeValidationResult::isAccepted)
+                .map(RecipeValidationResult::recipe)
+                .limit(properties.recipesPerRequest())
+                .toList();
+        List<RejectedRecipe> rejectedRecipes = checkedResults.stream()
+                .filter(result -> !result.isAccepted() && result.recipe() != null)
+                .map(result -> new RejectedRecipe(result.recipe(), result.rejectionReason(), result.offendingValue()))
+                .toList();
+
+        if (rejectedRecipes.isEmpty() || validRecipes.size() >= properties.recipesPerRequest()) {
+            return validRecipes;
+        }
+        return Stream.concat(validRecipes.stream(), correctedRecipes(rejectedRecipes, pantry, context).stream())
+                .limit(properties.recipesPerRequest())
+                .toList();
+    }
+
+    /** A structurally accepted result goes through the allergen then the pantry check; a rejected one is kept as is. */
+    private RecipeValidationResult checkAllergensAndPantry(
+            RecipeValidationResult structuralResult, PantryResponse pantry, GenerationContext context) {
+        if (!structuralResult.isAccepted()) {
+            return structuralResult;
+        }
+        RawRecipe recipe = structuralResult.recipe();
+        Optional<String> allergen = allergenGuard.firstRejectingAllergen(recipe, context.allergens());
+        if (allergen.isPresent()) {
+            return RecipeValidationResult.rejected(recipe, RejectionReason.ALLERGEN, allergen.get());
+        }
+        return consistencyChecker.check(recipe, pantry);
+    }
+
+    /**
+     * Asks the corrector once and keeps the corrected recipes that pass every check again. On a technical
+     * failure nothing is recovered: the caller falls back on the original valid recipes (D7). Logs exactly one
+     * line per call (D14): model, number of recipes sent, rejection reasons, number recovered or technical cause;
+     * never any recipe content, offending value or craving.
+     */
+    private List<RawRecipe> correctedRecipes(List<RejectedRecipe> rejectedRecipes, PantryResponse pantry, GenerationContext context) {
+        List<RejectionReason> reasons = rejectedRecipes.stream().map(RejectedRecipe::reason).toList();
+        RawCorrectionResult result = recipeCorrector.correct(rejectedRecipes, pantry, context);
+        if (result instanceof RawCorrectionResult.Failure failure) {
+            LOGGER.warn("Corrector (model {}) failed: {} recipe(s) sent, rejection reasons {}, cause {}: {}",
+                    properties.correctorModel(), rejectedRecipes.size(), reasons, failure.cause(), failure.technicalDetail());
+            return List.of();
+        }
+        List<RawRecipe> recovered = ((RawCorrectionResult.Success) result).recipes().stream()
+                .map(responseValidator::validateStructure)
+                .map(structuralResult -> checkAllergensAndPantry(structuralResult, pantry, context))
+                .filter(RecipeValidationResult::isAccepted)
+                .map(RecipeValidationResult::recipe)
+                .toList();
+        LOGGER.info("Corrector (model {}) answered: {} recipe(s) sent, rejection reasons {}, {} recipe(s) recovered",
+                properties.correctorModel(), rejectedRecipes.size(), reasons, recovered.size());
+        return recovered;
     }
 
     /** Allergen notices first, then craving notices (production order), capped at the contract's maximum. */

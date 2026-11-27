@@ -63,6 +63,28 @@ class RecipeResponseValidatorTest {
 
         assertThat(result.status()).isEqualTo(Status.REJECTED);
         assertThat(result.rejectionReason()).isEqualTo(RejectionReason.INVALID_STRUCTURE);
+        assertThat(result.recipe()).isEqualTo(recipe);
+        assertThat(result.offendingValue()).isEmpty();
+    }
+
+    @Test
+    void keepsTheRejectedRecipeWithAnEmptyOffendingValueForAStructuralRejection() {
+        RawRecipe recipe = new RawRecipe(
+                "Pancakes", 0, 10, 15, List.of(validIngredient()), List.of("Step"));
+
+        RecipeValidationResult result = validator.validateStructure(recipe);
+
+        assertThat(result.status()).isEqualTo(Status.REJECTED);
+        assertThat(result.recipe()).isSameAs(recipe);
+        assertThat(result.offendingValue()).isEmpty();
+    }
+
+    @Test
+    void rejectsANullRecipeWithoutKeepingAnything() {
+        RecipeValidationResult result = validator.validateStructure(null);
+
+        assertThat(result.status()).isEqualTo(Status.REJECTED);
+        assertThat(result.rejectionReason()).isEqualTo(RejectionReason.INVALID_STRUCTURE);
         assertThat(result.recipe()).isNull();
     }
 
@@ -196,7 +218,7 @@ class RecipeResponseValidatorTest {
         List<RecipeValidationResult> results = List.of(
                 RecipeValidationResult.accepted(validRecipe()),
                 RecipeValidationResult.accepted(validRecipe()),
-                RecipeValidationResult.rejected(RejectionReason.INVALID_STRUCTURE));
+                RecipeValidationResult.rejected(null, RejectionReason.INVALID_STRUCTURE, ""));
 
         boolean globallyInvalid = validator.isResponseGloballyInvalid(results);
 
@@ -206,8 +228,8 @@ class RecipeResponseValidatorTest {
     @Test
     void isGloballyInvalidWhenNoRecipeIsAccepted() {
         List<RecipeValidationResult> results = List.of(
-                RecipeValidationResult.rejected(RejectionReason.INVALID_STRUCTURE),
-                RecipeValidationResult.rejected(RejectionReason.INVALID_STRUCTURE));
+                RecipeValidationResult.rejected(null, RejectionReason.INVALID_STRUCTURE, ""),
+                RecipeValidationResult.rejected(null, RejectionReason.INVALID_STRUCTURE, ""));
 
         boolean globallyInvalid = validator.isResponseGloballyInvalid(results);
 

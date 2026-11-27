@@ -32,7 +32,7 @@ class GenerationServiceProfileUnreadableTest {
     private final RecipeGenerator recipeGenerator = mock(RecipeGenerator.class);
     private final ProviderKeyValidator keyValidator = mock(ProviderKeyValidator.class);
     private final ProfileService profileService = mock(ProfileService.class);
-    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
+    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null, null);
 
     /** Without a usable key the service answers 503 before reading the profile, which would hide what these tests check. */
     @BeforeEach
@@ -49,7 +49,8 @@ class GenerationServiceProfileUnreadableTest {
         GenerationService service = new GenerationService(
                 pantryReader, recipeGenerator, new RecipeResponseValidator(),
                 new PantryConsistencyChecker(properties), keyValidator, properties, profileService,
-                new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))));
+                new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))),
+                CorrectorStubs.recoveringNothing());
 
         GenerationOutcome outcome = service.generate(null);
 
@@ -84,6 +85,7 @@ class GenerationServiceProfileUnreadableTest {
         return new GenerationService(
                 pantryReader, recipeGenerator, new RecipeResponseValidator(),
                 new PantryConsistencyChecker(properties), keyValidator, properties, profileService,
-                new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))));
+                new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))),
+                CorrectorStubs.recoveringNothing());
     }
 }

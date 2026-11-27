@@ -16,7 +16,7 @@ import com.gremlinkitchen.backend.model.Unit;
 
 class PantryConsistencyCheckerTest {
 
-    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
+    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null, null);
     private final PantryConsistencyChecker checker = new PantryConsistencyChecker(properties);
 
     @Test
@@ -28,6 +28,8 @@ class PantryConsistencyCheckerTest {
 
         assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.REJECTED);
         assertThat(result.rejectionReason()).isEqualTo(RecipeValidationResult.RejectionReason.MISSING_INGREDIENT);
+        assertThat(result.recipe()).isSameAs(recipe);
+        assertThat(result.offendingValue()).isEqualTo("farine");
     }
 
     @Test
@@ -39,6 +41,8 @@ class PantryConsistencyCheckerTest {
 
         assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.REJECTED);
         assertThat(result.rejectionReason()).isEqualTo(RecipeValidationResult.RejectionReason.INSUFFICIENT_QUANTITY);
+        assertThat(result.recipe()).isSameAs(recipe);
+        assertThat(result.offendingValue()).isEqualTo("farine");
     }
 
     @Test
@@ -50,6 +54,21 @@ class PantryConsistencyCheckerTest {
 
         assertThat(result.status()).isEqualTo(RecipeValidationResult.Status.REJECTED);
         assertThat(result.rejectionReason()).isEqualTo(RecipeValidationResult.RejectionReason.INCOMPATIBLE_UNIT);
+        assertThat(result.recipe()).isSameAs(recipe);
+        assertThat(result.offendingValue()).isEqualTo("huile d'olive");
+    }
+
+    @Test
+    void reportsTheFirstFaultyIngredientAsOffendingValue() {
+        RawRecipe recipe = recipeWith(
+                new RecipeIngredient("farine", new BigDecimal("100"), "g"),
+                new RecipeIngredient("sucre", new BigDecimal("100"), "g"),
+                new RecipeIngredient("beurre", new BigDecimal("100"), "g"));
+        PantryResponse pantry = pantryWith(new IngredientResponse("id", "farine", new BigDecimal("200"), Unit.G));
+
+        RecipeValidationResult result = checker.check(recipe, pantry);
+
+        assertThat(result.offendingValue()).isEqualTo("sucre");
     }
 
     @Test

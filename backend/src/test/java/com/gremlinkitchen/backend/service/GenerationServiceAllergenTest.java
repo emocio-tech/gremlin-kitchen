@@ -45,12 +45,13 @@ class GenerationServiceAllergenTest {
     private final RecipeGenerator recipeGenerator = mock(RecipeGenerator.class);
     private final ProviderKeyValidator keyValidator = mock(ProviderKeyValidator.class);
     private final ProfileService profileService = mock(ProfileService.class);
-    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null);
+    private final GenerationProperties properties = new GenerationProperties(null, null, null, null, null, null, null);
 
     private final GenerationService service = new GenerationService(
             pantryReader, recipeGenerator, new RecipeResponseValidator(), new PantryConsistencyChecker(properties),
             keyValidator, properties, profileService,
-            new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))));
+            new AllergenGuard(new AllergenMatcher(AllergenTable.parse(new StringReader(TABLE)))),
+                CorrectorStubs.recoveringNothing());
 
     @BeforeEach
     void setUp() {
