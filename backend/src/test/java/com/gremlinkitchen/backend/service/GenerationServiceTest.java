@@ -18,6 +18,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import com.gremlinkitchen.backend.dto.IngredientResponse;
 import com.gremlinkitchen.backend.dto.PantryResponse;
@@ -443,5 +448,162 @@ class GenerationServiceTest {
         assertThat(contextCaptor.getAllValues().get(1).forbiddenIngredients()).containsExactlyInAnyOrder(
                 new ForbiddenIngredient("cacahuète", PEANUT_ALLERGEN),
                 new ForbiddenIngredient("farine", GLUTEN_ALLERGEN));
+    }
+
+    // --- Spec 014: shared attempt cap and logging (US3) ---
+
+    @Test
+    void neverExceedsMaxAttemptsWhateverTheMixOfRetryReasons() {
+        // SC-003 / FR-005: structurally-invalid and allergen-rejection retries share one counter.
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens(PEANUT_ALLERGEN);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())))
+                .willReturn(new RawGenerationResult.Success(List.of(recipeWithForbiddenIngredient("cacahuète"))))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
+        verify(recipeGenerator, times(properties.maxAttempts())).generate(any(), any());
+    }
+
+    @Test
+    void countsThePerPeriodRateLimitPerRequestNotPerInternalAttempt() {
+        // US3 AS2 / FR-006: several requests each consuming multiple internal attempts must exhaust
+        // the per-period cap after that many REQUESTS, not after that many underlying generator calls.
+        GenerationProperties limitedProperties = new GenerationProperties(2, null, 2, null, null, null);
+        PantryConsistencyChecker limitedConsistencyChecker = new PantryConsistencyChecker(limitedProperties);
+        GenerationService service = new GenerationService(pantryReader, recipeGenerator, responseValidator,
+                limitedConsistencyChecker, keyValidator, limitedProperties, profileService, allergenGuard);
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())));
+
+        GenerationOutcome firstRequest = service.generate(null);
+        GenerationOutcome secondRequest = service.generate(null);
+        GenerationOutcome thirdRequest = service.generate(null);
+
+        assertThat(firstRequest).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
+        assertThat(secondRequest).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.MODEL_RESPONSE_INVALID, GenerationError.MODEL_RESPONSE_INVALID.defaultMessage()));
+        assertThat(thirdRequest).isEqualTo(new GenerationOutcome.Failure(
+                GenerationError.SERVICE_UNAVAILABLE, GenerationError.SERVICE_UNAVAILABLE.defaultMessage()));
+        // 2 requests * 2 attempts each = 4 generator calls; the 3rd request is rate-limited before any
+        // further call, so the count never climbs past what the first 2 requests themselves used.
+        verify(recipeGenerator, times(4)).generate(any(), any());
+    }
+
+    @Test
+    void appliesTheExistingProviderFailureMappingWhenAFailureOccursDuringARetry() {
+        // US3 AS3: a provider failure surfacing on a retry attempt is mapped exactly like a first-attempt
+        // failure (mapProviderFailure), no new error code, no recipe returned.
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())))
+                .willReturn(new RawGenerationResult.Failure(ProviderErrorCause.UNAVAILABLE, "connection refused"));
+
+        GenerationOutcome outcome = newService().generate(null);
+
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Failure.class);
+        assertThat(((GenerationOutcome.Failure) outcome).error()).isEqualTo(GenerationError.SERVICE_UNAVAILABLE);
+        verify(recipeGenerator, times(2)).generate(any(), any());
+    }
+
+    // --- FR-015: attempt count logged on every exit path, including early returns before any attempt ---
+
+    @Test
+    void logsTheActualAttemptCountOnASuccessfulRetry() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        RawRecipe valid = validRecipeUsingEggs(2);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(structurallyInvalidRecipe())))
+                .willReturn(new RawGenerationResult.Success(List.of(valid)));
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 2 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsOnTheEmptyPantryEarlyReturn() {
+        given(pantryReader.read()).willReturn(new PantryResponse(List.of()));
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsWhenTheRateLimitIsReached() {
+        GenerationProperties limitedProperties = new GenerationProperties(1, null, 1, null, null, null);
+        PantryConsistencyChecker limitedConsistencyChecker = new PantryConsistencyChecker(limitedProperties);
+        GenerationService service = new GenerationService(pantryReader, recipeGenerator, responseValidator,
+                limitedConsistencyChecker, keyValidator, limitedProperties, profileService, allergenGuard);
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(recipeGenerator.generate(any(), any()))
+                .willReturn(new RawGenerationResult.Success(List.of(validRecipeUsingEggs(2))));
+        service.generate(null); // consumes the single generation allowed in this window
+
+        List<String> attemptLogs = captureAttemptLogs(() -> service.generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsWhenNoProviderKeyIsAvailable() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(false);
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsWhenTheProfileIsUnreadable() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        given(profileService.readProfile()).willThrow(new RuntimeException("boom"));
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+    }
+
+    @Test
+    void logsZeroAttemptsWhenEveryPantryIngredientMatchesADeclaredAllergen() {
+        given(pantryReader.read()).willReturn(pantryWithEgg());
+        given(keyValidator.isKeyAvailable()).willReturn(true);
+        declareAllergens("œuf");
+
+        List<String> attemptLogs = captureAttemptLogs(() -> newService().generate(null));
+
+        assertThat(attemptLogs).containsExactly("Generation request used 0 attempt(s)");
+    }
+
+    /** Captures the FR-015 attempt-count log lines emitted by {@code scenario} (ListAppender, Logback). */
+    private List<String> captureAttemptLogs(Runnable scenario) {
+        Logger logbackLogger = (Logger) LoggerFactory.getLogger(GenerationService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logbackLogger.addAppender(appender);
+        try {
+            scenario.run();
+        } finally {
+            logbackLogger.detachAppender(appender);
+            appender.stop();
+        }
+        return appender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(message -> message.contains("attempt(s)"))
+                .toList();
     }
 }

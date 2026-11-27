@@ -85,13 +85,16 @@ public class GenerationService {
         PantryResponse pantry = pantryReader.read();
         if (pantry.ingredients().isEmpty()) {
             LOGGER.info("Generation requested with an empty pantry; returning GENERATION_IMPOSSIBLE without calling the generator");
+            logAttemptsUsed(0);
             return generationImpossible();
         }
         if (isRateLimited()) {
             LOGGER.warn("Generation rate limit reached ({} per hour); returning SERVICE_UNAVAILABLE", properties.maxGenerationsPerPeriod());
+            logAttemptsUsed(0);
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }
         if (!keyValidator.isKeyAvailable()) {
+            logAttemptsUsed(0);
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }
 
@@ -102,6 +105,7 @@ public class GenerationService {
             // Fail closed on any profile read failure (ProfileUnreadableException or not): never generate
             // without a reliable allergen control. The try block holds only the profile read.
             LOGGER.warn("Profile unreadable; refusing to generate without allergen control", exception);
+            logAttemptsUsed(0);
             return serviceUnavailable(GenerationError.SERVICE_UNAVAILABLE.defaultMessage());
         }
         Craving craving = Craving.of(rawCraving);
@@ -114,6 +118,7 @@ public class GenerationService {
         List<String> notices = allergenGuard.noticesFor(filtered, allergens);
         if (filteredPantry.ingredients().isEmpty()) {
             LOGGER.info("Every pantry ingredient matches a declared allergen; returning GENERATION_IMPOSSIBLE without calling the generator");
+            logAttemptsUsed(0);
             return generationImpossible(notices);
         }
         return attemptGeneration(filteredPantry, new GenerationContext(allergens, craving), notices);
@@ -254,7 +259,13 @@ public class GenerationService {
                 .toList();
     }
 
-    /** FR-015: logs how many attempts a request used, with no personal data (count only). */
+    /**
+     * FR-015: logs how many attempts a request used, with no personal data (count only). Called on
+     * every exit path of {@code generate}, including the early returns before {@link
+     * #attemptGeneration} is ever invoked (empty pantry, rate limit, missing provider key, unreadable
+     * profile, fully allergen-filtered pantry): those genuinely used zero attempts, so {@code 0} is
+     * the accurate count, not a placeholder.
+     */
     private void logAttemptsUsed(int attemptsUsed) {
         LOGGER.info("Generation request used {} attempt(s)", attemptsUsed);
     }
